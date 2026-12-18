@@ -50,8 +50,8 @@ export const SURFACE_ALLOWED: Record<SurfaceKind, BlockType[]> = {
   folderDefeat: ['faceNote', 'pageTitle', 'lede', 'defeatBox'],
   folderReview: ['faceNote', 'pageTitle', 'step', 'nextPack'],
   folderBack: ['faceNote', 'pageTitle', 'lede', 'sectionTitle', 'echoLine', 'freeText', 'pocket'],
-  questFlap: ['faceNote', 'sectionTitle', 'counter', 'checkbox', 'track'],
-  characterFlap: ['faceNote', 'sectionTitle', 'traitBox', 'counter', 'gauge', 'checkbox', 'helpBox', 'freeText'],
+  questFlap: ['faceNote', 'sectionTitle', 'counter', 'checkbox', 'track', 'columnBreak'],
+  characterFlap: ['faceNote', 'sectionTitle', 'traitBox', 'counter', 'gauge', 'checkbox', 'helpBox', 'freeText', 'columnBreak'],
 };
 
 const FOLDER_SURFACES: Record<string, SurfaceKind> = {

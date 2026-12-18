@@ -163,6 +163,13 @@
           "name": "Compte à rebours de Joris",
           "boxes": 5,
           "countdown": true
+        },
+        {
+          "id": "tr0dy",
+          "name": "Jours",
+          "boxes": 7,
+          "countdown": false,
+          "perDay": true
         }
       ],
       "resources": [
@@ -3986,91 +3993,64 @@
                 ]
               },
               {
-                "id": "b06m",
+                "id": "b06h",
                 "type": "step",
                 "params": {
-                  "title": "Faire son sac"
+                  "title": "Épilogue"
                 },
                 "children": [
                   {
-                    "id": "b06k",
-                    "type": "paragraph",
+                    "id": "b06g",
+                    "type": "list",
                     "params": {
-                      "text": [
+                      "items": [
                         {
-                          "type": "text",
-                          "text": "Ton rabat Personnage te suit tel quel. Pour le reste, voici ce qui part avec toi et ce qui reste ici."
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "id": "b06l",
-                    "type": "sortColumns",
-                    "params": {
-                      "columns": [
-                        {
-                          "title": "Tu emportes",
-                          "items": [
-                            [
-                              {
-                                "type": "text",
-                                "text": "Tes notes et tes objets uniques, comme la lanterne de Joris"
-                              }
-                            ],
-                            [
-                              {
-                                "type": "text",
-                                "text": "Cette chemise, avec tes échos au dos : range-la, les aventures suivantes y renverront"
-                              }
-                            ]
-                          ]
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si Joris est vivant, Bertille t'attend au bord du puits. Elle te serre dans ses bras et refuse de te laisser repartir sans un repas chaud."
+                            }
+                          ],
+                          "sub": []
                         },
                         {
-                          "title": "Tu vends tout de suite",
-                          "items": [
-                            [
-                              {
-                                "type": "text",
-                                "text": "Éclats de cristal : 3 or chacun, à la veuve Ferrand"
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Pompe réparée",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm006"
                               }
-                            ],
-                            [
-                              {
-                                "type": "text",
-                                "text": "Poudre noire inutilisée : 2 or"
-                              }
-                            ],
-                            [
-                              {
-                                "type": "text",
-                                "text": "Plaques non rendues : Aubin t'en donne 1 or chacune"
-                              }
-                            ]
-                          ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " et que le Ver-Chantre vit encore, Aubin rouvre les galeries hautes dès la semaine suivante. Le village respire."
+                            }
+                          ],
+                          "sub": []
                         },
                         {
-                          "title": "Tu laisses à Creuxval",
-                          "items": [
-                            [
-                              {
-                                "type": "text",
-                                "text": "Tous les repères du pack : carte, rumeurs, pompe, nid, rampeur, chemin, charge, point faible, Ver furieux, berceuse, conseil des cristaux"
-                              }
-                            ],
-                            [
-                              {
-                                "type": "text",
-                                "text": "Le compte à rebours et les quêtes du pack, avec la feuille de quêtes, dans la pochette"
-                              }
-                            ],
-                            [
-                              {
-                                "type": "text",
-                                "text": "Ta fatigue : remets-la à 0, et tes PV au maximum, sauf si tu es tombé contre le Ver (encart ■)"
-                              }
-                            ]
-                          ]
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si le Ver-Chantre est mort, la mine ne chante plus, mais l'argent semble s'être éteint avec lui. Creuxval devra trouver autre chose."
+                            }
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si le Ver-Chantre est bercé ou rendormi, les anciens recommencent à chanter chaque soir à l'entrée du puits. Personne ne sait combien de temps ça suffira."
+                            }
+                          ],
+                          "sub": []
                         }
                       ]
                     }
@@ -4078,37 +4058,330 @@
                 ],
                 "effects": [
                   {
+                    "verb": "requires",
+                    "target": {
+                      "kind": "landmark",
+                      "id": "lm006"
+                    },
+                    "quantity": "",
+                    "certainty": "possible"
+                  }
+                ]
+              },
+              {
+                "id": "b06j",
+                "type": "step",
+                "params": {
+                  "title": "Récompenses"
+                },
+                "children": [
+                  {
+                    "id": "b06i",
+                    "type": "list",
+                    "params": {
+                      "items": [
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as tué ou bercé le Ver-Chantre, ajoute 1 point à la caractéristique de ton choix."
+                            }
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Coche tes échos au dos de la chemise, un choix par ligne :"
+                            }
+                          ],
+                          "sub": [
+                            [
+                              {
+                                "type": "text",
+                                "text": "Joris",
+                                "marks": [
+                                  "bold"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " : "
+                              },
+                              {
+                                "type": "text",
+                                "text": "sauvé",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " si tu avais promis et qu'il est vivant, "
+                              },
+                              {
+                                "type": "text",
+                                "text": "perdu",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " si tu avais promis et qu'il est mort, "
+                              },
+                              {
+                                "type": "text",
+                                "text": "abandonné",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " si tu n'avais rien promis."
+                              }
+                            ],
+                            [
+                              {
+                                "type": "text",
+                                "text": "Le Ver-Chantre",
+                                "marks": [
+                                  "bold"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " : "
+                              },
+                              {
+                                "type": "text",
+                                "text": "tué",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": ", "
+                              },
+                              {
+                                "type": "text",
+                                "text": "bercé",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": ", ou "
+                              },
+                              {
+                                "type": "text",
+                                "text": "rendormi",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " si tu es tombé contre lui."
+                              }
+                            ],
+                            [
+                              {
+                                "type": "text",
+                                "text": "Creuxval",
+                                "marks": [
+                                  "bold"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " : "
+                              },
+                              {
+                                "type": "text",
+                                "text": "ami",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " si tu as "
+                              },
+                              {
+                                "type": "keyword",
+                                "label": "Ami d'Aubin",
+                                "ref": {
+                                  "kind": "landmark",
+                                  "id": "lm001"
+                                }
+                              },
+                              {
+                                "type": "text",
+                                "text": " ou si tu as rendu 3 plaques, sauf si Joris est perdu : alors "
+                              },
+                              {
+                                "type": "text",
+                                "text": "méfiant",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": ". Sinon, "
+                              },
+                              {
+                                "type": "text",
+                                "text": "indifférent",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": "."
+                              }
+                            ],
+                            [
+                              {
+                                "type": "text",
+                                "text": "La mine",
+                                "marks": [
+                                  "bold"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " : "
+                              },
+                              {
+                                "type": "text",
+                                "text": "fermée",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " si tu as tué le Ver-Chantre, car l'argent s'est éteint avec lui. Sinon, "
+                              },
+                              {
+                                "type": "text",
+                                "text": "rouverte",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " si tu as "
+                              },
+                              {
+                                "type": "keyword",
+                                "label": "Pompe réparée",
+                                "ref": {
+                                  "kind": "landmark",
+                                  "id": "lm006"
+                                }
+                              },
+                              {
+                                "type": "text",
+                                "text": ", ou "
+                              },
+                              {
+                                "type": "text",
+                                "text": "noyée",
+                                "marks": [
+                                  "italic"
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": "."
+                              }
+                            ]
+                          ]
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Les packs suivants y renverront ainsi : « Si tu as "
+                            },
+                            {
+                              "type": "echoRef",
+                              "subject": "Joris",
+                              "outcome": "sauvé",
+                              "pack": "",
+                              "ref": "ec00t"
+                            },
+                            {
+                              "type": "text",
+                              "text": "… ». Il te suffira de reprendre la chemise de cette aventure."
+                            }
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Remplis le résumé au dos de la chemise, puis range ta feuille de quêtes dans la pochette."
+                            }
+                          ],
+                          "sub": []
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "effects": [
+                  {
+                    "verb": "requires",
+                    "target": {
+                      "kind": "landmark",
+                      "id": "lm001"
+                    },
+                    "quantity": "",
+                    "certainty": "possible"
+                  },
+                  {
                     "verb": "gives",
                     "target": {
-                      "kind": "resource",
-                      "id": "game:or"
+                      "kind": "echo",
+                      "id": "ec00t"
                     },
                     "quantity": "",
                     "certainty": "possible"
                   },
                   {
-                    "verb": "consumes",
+                    "verb": "gives",
                     "target": {
-                      "kind": "resource",
-                      "id": "rs00o"
+                      "kind": "echo",
+                      "id": "ec00u"
                     },
                     "quantity": "",
                     "certainty": "possible"
                   },
                   {
-                    "verb": "consumes",
+                    "verb": "gives",
                     "target": {
-                      "kind": "resource",
-                      "id": "rs00p"
+                      "kind": "echo",
+                      "id": "ec00v"
                     },
                     "quantity": "",
                     "certainty": "possible"
                   },
                   {
-                    "verb": "consumes",
+                    "verb": "gives",
                     "target": {
-                      "kind": "resource",
-                      "id": "rs00q"
+                      "kind": "echo",
+                      "id": "ec00w"
                     },
                     "quantity": "",
                     "certainty": "possible"
@@ -4120,7 +4393,7 @@
                 "type": "endBanner",
                 "params": {
                   "title": "Fin du pack",
-                  "instruction": "Range les feuilles et ouvre la face 3 de la chemise."
+                  "instruction": "Range les feuilles et ouvre la face 3 de la chemise pour faire ton sac."
                 }
               }
             ]
@@ -4137,13 +4410,6 @@
         {
           "id": "f05x",
           "blocks": [
-            {
-              "id": "b061",
-              "type": "faceNote",
-              "params": {
-                "text": "Face 1 · couverture"
-              }
-            },
             {
               "id": "b062",
               "type": "packNumber",
@@ -4179,13 +4445,6 @@
         {
           "id": "f05y",
           "blocks": [
-            {
-              "id": "b067",
-              "type": "faceNote",
-              "params": {
-                "text": "Face 2 · revers de la couverture"
-              }
-            },
             {
               "id": "b068",
               "type": "pageTitle",
@@ -4239,13 +4498,6 @@
           "id": "f05z",
           "blocks": [
             {
-              "id": "b06e",
-              "type": "faceNote",
-              "params": {
-                "text": "Face 3 · visible une fois toutes les feuilles jouées"
-              }
-            },
-            {
               "id": "b06f",
               "type": "pageTitle",
               "params": {
@@ -4253,348 +4505,91 @@
               }
             },
             {
-              "id": "b06h",
+              "id": "b06m",
               "type": "step",
               "params": {
-                "title": "Épilogue"
+                "title": "Faire son sac"
               },
               "children": [
                 {
-                  "id": "b06g",
-                  "type": "list",
+                  "id": "b06k",
+                  "type": "paragraph",
                   "params": {
-                    "items": [
+                    "text": [
                       {
-                        "text": [
-                          {
-                            "type": "text",
-                            "text": "Si Joris est vivant, Bertille t'attend au bord du puits. Elle te serre dans ses bras et refuse de te laisser repartir sans un repas chaud."
-                          }
-                        ],
-                        "sub": []
-                      },
-                      {
-                        "text": [
-                          {
-                            "type": "text",
-                            "text": "Si tu as "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Pompe réparée",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm006"
-                            }
-                          },
-                          {
-                            "type": "text",
-                            "text": " et que le Ver-Chantre vit encore, Aubin rouvre les galeries hautes dès la semaine suivante. Le village respire."
-                          }
-                        ],
-                        "sub": []
-                      },
-                      {
-                        "text": [
-                          {
-                            "type": "text",
-                            "text": "Si le Ver-Chantre est mort, la mine ne chante plus, mais l'argent semble s'être éteint avec lui. Creuxval devra trouver autre chose."
-                          }
-                        ],
-                        "sub": []
-                      },
-                      {
-                        "text": [
-                          {
-                            "type": "text",
-                            "text": "Si le Ver-Chantre est bercé ou rendormi, les anciens recommencent à chanter chaque soir à l'entrée du puits. Personne ne sait combien de temps ça suffira."
-                          }
-                        ],
-                        "sub": []
+                        "type": "text",
+                        "text": "Ton rabat Personnage te suit tel quel. Pour le reste, voici ce qui part avec toi et ce qui reste ici."
                       }
                     ]
                   }
-                }
-              ],
-              "effects": [
+                },
                 {
-                  "verb": "requires",
-                  "target": {
-                    "kind": "landmark",
-                    "id": "lm006"
-                  },
-                  "quantity": "",
-                  "certainty": "possible"
-                }
-              ]
-            },
-            {
-              "id": "b06j",
-              "type": "step",
-              "params": {
-                "title": "Récompenses"
-              },
-              "children": [
-                {
-                  "id": "b06i",
-                  "type": "list",
+                  "id": "b06l",
+                  "type": "sortColumns",
                   "params": {
-                    "items": [
+                    "columns": [
                       {
-                        "text": [
-                          {
-                            "type": "text",
-                            "text": "Si tu as tué ou bercé le Ver-Chantre, ajoute 1 point à la caractéristique de ton choix."
-                          }
-                        ],
-                        "sub": []
-                      },
-                      {
-                        "text": [
-                          {
-                            "type": "text",
-                            "text": "Coche tes échos au dos de la chemise, un choix par ligne :"
-                          }
-                        ],
-                        "sub": [
+                        "title": "Tu emportes",
+                        "items": [
                           [
                             {
                               "type": "text",
-                              "text": "Joris",
-                              "marks": [
-                                "bold"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": " : "
-                            },
-                            {
-                              "type": "text",
-                              "text": "sauvé",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": " si tu avais promis et qu'il est vivant, "
-                            },
-                            {
-                              "type": "text",
-                              "text": "perdu",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": " si tu avais promis et qu'il est mort, "
-                            },
-                            {
-                              "type": "text",
-                              "text": "abandonné",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": " si tu n'avais rien promis."
+                              "text": "Tes notes et tes objets uniques, comme la lanterne de Joris"
                             }
                           ],
                           [
                             {
                               "type": "text",
-                              "text": "Le Ver-Chantre",
-                              "marks": [
-                                "bold"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": " : "
-                            },
-                            {
-                              "type": "text",
-                              "text": "tué",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": ", "
-                            },
-                            {
-                              "type": "text",
-                              "text": "bercé",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": ", ou "
-                            },
-                            {
-                              "type": "text",
-                              "text": "rendormi",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": " si tu es tombé contre lui."
-                            }
-                          ],
-                          [
-                            {
-                              "type": "text",
-                              "text": "Creuxval",
-                              "marks": [
-                                "bold"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": " : "
-                            },
-                            {
-                              "type": "text",
-                              "text": "ami",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": " si tu as "
-                            },
-                            {
-                              "type": "keyword",
-                              "label": "Ami d'Aubin",
-                              "ref": {
-                                "kind": "landmark",
-                                "id": "lm001"
-                              }
-                            },
-                            {
-                              "type": "text",
-                              "text": " ou si tu as rendu 3 plaques, sauf si Joris est perdu : alors "
-                            },
-                            {
-                              "type": "text",
-                              "text": "méfiant",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": ". Sinon, "
-                            },
-                            {
-                              "type": "text",
-                              "text": "indifférent",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": "."
-                            }
-                          ],
-                          [
-                            {
-                              "type": "text",
-                              "text": "La mine",
-                              "marks": [
-                                "bold"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": " : "
-                            },
-                            {
-                              "type": "text",
-                              "text": "fermée",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": " si tu as tué le Ver-Chantre, car l'argent s'est éteint avec lui. Sinon, "
-                            },
-                            {
-                              "type": "text",
-                              "text": "rouverte",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": " si tu as "
-                            },
-                            {
-                              "type": "keyword",
-                              "label": "Pompe réparée",
-                              "ref": {
-                                "kind": "landmark",
-                                "id": "lm006"
-                              }
-                            },
-                            {
-                              "type": "text",
-                              "text": ", ou "
-                            },
-                            {
-                              "type": "text",
-                              "text": "noyée",
-                              "marks": [
-                                "italic"
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": "."
+                              "text": "Cette chemise, avec tes échos au dos : range-la, les aventures suivantes y renverront"
                             }
                           ]
                         ]
                       },
                       {
-                        "text": [
-                          {
-                            "type": "text",
-                            "text": "Les packs suivants y renverront ainsi : « Si tu as "
-                          },
-                          {
-                            "type": "echoRef",
-                            "subject": "Joris",
-                            "outcome": "sauvé",
-                            "pack": "",
-                            "ref": "ec00t"
-                          },
-                          {
-                            "type": "text",
-                            "text": "… ». Il te suffira de reprendre la chemise de cette aventure."
-                          }
-                        ],
-                        "sub": []
+                        "title": "Tu vends tout de suite",
+                        "items": [
+                          [
+                            {
+                              "type": "text",
+                              "text": "Éclats de cristal : 3 or chacun, à la veuve Ferrand"
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "Poudre noire inutilisée : 2 or"
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "Plaques non rendues : Aubin t'en donne 1 or chacune"
+                            }
+                          ]
+                        ]
                       },
                       {
-                        "text": [
-                          {
-                            "type": "text",
-                            "text": "Remplis le résumé au dos de la chemise, puis range ta feuille de quêtes dans la pochette."
-                          }
-                        ],
-                        "sub": []
+                        "title": "Tu laisses à Creuxval",
+                        "items": [
+                          [
+                            {
+                              "type": "text",
+                              "text": "Tous les repères du pack : carte, rumeurs, pompe, nid, rampeur, chemin, charge, point faible, Ver furieux, berceuse, conseil des cristaux"
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "Le compte à rebours et les quêtes du pack, avec la feuille de quêtes, dans la pochette"
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "Ta fatigue : remets-la à 0, et tes PV au maximum, sauf si tu es tombé contre le Ver (encart ■)"
+                            }
+                          ]
+                        ]
                       }
                     ]
                   }
@@ -4602,46 +4597,37 @@
               ],
               "effects": [
                 {
-                  "verb": "requires",
+                  "verb": "gives",
                   "target": {
-                    "kind": "landmark",
-                    "id": "lm001"
+                    "kind": "resource",
+                    "id": "game:or"
                   },
                   "quantity": "",
                   "certainty": "possible"
                 },
                 {
-                  "verb": "gives",
+                  "verb": "consumes",
                   "target": {
-                    "kind": "echo",
-                    "id": "ec00t"
+                    "kind": "resource",
+                    "id": "rs00o"
                   },
                   "quantity": "",
                   "certainty": "possible"
                 },
                 {
-                  "verb": "gives",
+                  "verb": "consumes",
                   "target": {
-                    "kind": "echo",
-                    "id": "ec00u"
+                    "kind": "resource",
+                    "id": "rs00p"
                   },
                   "quantity": "",
                   "certainty": "possible"
                 },
                 {
-                  "verb": "gives",
+                  "verb": "consumes",
                   "target": {
-                    "kind": "echo",
-                    "id": "ec00v"
-                  },
-                  "quantity": "",
-                  "certainty": "possible"
-                },
-                {
-                  "verb": "gives",
-                  "target": {
-                    "kind": "echo",
-                    "id": "ec00w"
+                    "kind": "resource",
+                    "id": "rs00q"
                   },
                   "quantity": "",
                   "certainty": "possible"
@@ -4667,13 +4653,6 @@
         {
           "id": "f060",
           "blocks": [
-            {
-              "id": "b06o",
-              "type": "faceNote",
-              "params": {
-                "text": "Face 4 · dos, visible chemise fermée"
-              }
-            },
             {
               "id": "b06p",
               "type": "pageTitle",
@@ -4784,11 +4763,10 @@
               "id": "b04w",
               "type": "track",
               "params": {
-                "track": "",
+                "track": "tr0dy",
                 "label": "Jours",
                 "boxes": 7,
-                "countdown": false,
-                "perDay": true
+                "countdown": false
               }
             },
             {
@@ -4855,7 +4833,7 @@
               "id": "b059",
               "type": "faceNote",
               "params": {
-                "text": "À vendre ou à laisser à la fin du pack (§17)."
+                "text": "À vendre ou à laisser à la fin du pack (§19)."
               }
             },
             {

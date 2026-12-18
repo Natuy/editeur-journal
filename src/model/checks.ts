@@ -3,7 +3,6 @@
  * block the export; warnings do not. Each issue points to the face, and to
  * the component when there is one, so that the list can lead to it.
  */
-import { TEMPLATES } from '../config/formats';
 import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
 import { effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
@@ -156,17 +155,16 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     }
   }
 
-  // ---- Une ligne d'écho n'a pas de règle d'attribution sur la face bilan ----
-  const review = (TEMPLATES.folder.faceRoles ?? []).indexOf('review');
+  // ---- Une ligne d'écho n'a pas de règle d'attribution ----
+  // The cahier puts the rule on the face bilan; Récompenses, which attributes
+  // the echoes, may also close the last day (author's decision): any step counts.
   const attributed = new Set<string>();
-  if (review >= 0)
-    walk(pack.folder.faces[review]?.blocks ?? [], (b) =>
-      (b.effects ?? []).forEach((e) => e.target.kind === 'echo' && e.verb !== 'requires' && e.verb !== 'consumes' && attributed.add(e.target.id)),
-    );
+  for (const { block } of places)
+    (block.effects ?? []).forEach((e) => e.target.kind === 'echo' && e.verb !== 'requires' && e.verb !== 'consumes' && attributed.add(e.target.id));
   for (const { sheet, faceIndex, top, block } of places) {
     if (block.type !== 'echoLine' || !echoIds.has(block.params.echo) || attributed.has(block.params.echo)) continue;
     const echo = data.echoes.find((e) => e.id === block.params.echo)!;
-    add('warning', `L'écho « ${echo.subject} » n'a pas de règle d'attribution sur la face bilan (effet « Donne » sur cet écho).`, sheet, faceIndex, top, block);
+    add('warning', `L'écho « ${echo.subject} » n'a pas de règle d'attribution (effet « Donne » sur cet écho, dans les Récompenses par exemple).`, sheet, faceIndex, top, block);
   }
 
   // ---- Effects in reading order: landmarks and resources ----

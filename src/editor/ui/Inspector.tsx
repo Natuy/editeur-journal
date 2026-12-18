@@ -6,7 +6,7 @@ import { toPlain } from '../../model/richtext';
 import type { Block, Pack, PackData, Sheet } from '../../model/types';
 import { FORMATS, TEMPLATES, type FormatId } from '../../config/formats';
 import * as actions from '../actions';
-import { exportGame, importGame, publishPackEchoes } from '../game';
+import { exportGame, importGame, publishPackEchoes, resetCharacterFlap } from '../game';
 import { getGame } from '../../model/game';
 import { useStore } from '../store';
 import { EffectsEditor } from './Effects';
@@ -172,6 +172,16 @@ function CharacterFlapPanel() {
         </button>
         <button type="button" class="small" onClick={() => gameInput.current?.click()}>
           Importer un fichier du jeu…
+        </button>
+        <button
+          type="button"
+          class="small"
+          title="Remplacer ce rabat par le rabat par défaut (version imprimée). Annulable."
+          onClick={() => {
+            if (confirm('Remplacer le rabat personnage par le rabat par défaut ? (Ctrl+Z pour annuler)')) resetCharacterFlap();
+          }}
+        >
+          Rétablir le rabat par défaut
         </button>
         <input
           ref={gameInput}

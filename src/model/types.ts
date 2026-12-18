@@ -130,8 +130,6 @@ export interface BlockParams {
     label: string;
     boxes: number;
     countdown: boolean;
-    /** One box per day of the pack, numbered (« Jours » of the quest flap); `boxes` is then unused. */
-    perDay?: boolean;
   };
   /** Bloc ennemi. Side tracks are its children (Piste de cases). */
   enemy: {
@@ -145,6 +143,8 @@ export interface BlockParams {
     intents: ResultRow[];
   };
   sectionTitle: { text: string };
+  /** Saut de colonne: what follows starts at the top of the next column (faces in columns: the flaps). */
+  columnBreak: Record<string, never>;
   /** Compteur. Linked to a resource of the pack data, or free. */
   counter: { resource: string; label: string; start: number | null; max: number | null };
   /** Case à cocher. Linked to a landmark, quest or quest step, or free. */
@@ -235,6 +235,8 @@ export interface TrackData {
   name: string;
   boxes: number;
   countdown: boolean;
+  /** One box per day of the pack, numbered (« Jours »): `boxes` is then unused. */
+  perDay?: boolean;
 }
 
 export interface Resource {

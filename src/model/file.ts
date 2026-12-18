@@ -77,6 +77,7 @@ export function parse(json: string): PackFile {
   pack.folder ??= createFolder();
   pack.questFlap ??= createQuestFlap();
   pack.characterFlap = characterFlapCopy();
+  declareDayTracks(pack);
   allSheets(pack).forEach((sheet, s) => {
     if (!Array.isArray(sheet.faces)) throw new PackFileError(`Feuille ${s + 1} sans faces.`);
     sheet.faces.forEach((face, f) => face.blocks.forEach((b, i) => checkBlock(b, `feuille ${s + 1}, face ${f + 1}, bloc ${i + 1}`)));
@@ -123,6 +124,27 @@ function migrateV2(pack: Pack): void {
     b.children?.forEach(visit);
   };
   [...pack.sheets, pack.questFlap].forEach((s) => s?.faces?.forEach((f) => f.blocks?.forEach(visit)));
+}
+
+/**
+ * A free Piste de cases « une case par jour » (briefly offered on the block)
+ * becomes the declared track « Jours », which the blocks then point to.
+ */
+function declareDayTracks(pack: Pack): void {
+  const visit = (b: Block) => {
+    const p = b.params as Record<string, unknown>;
+    if (b.type === 'track' && p.perDay) {
+      let days = pack.data.tracks.find((t) => t.perDay);
+      if (!days) {
+        days = { id: newId(), name: 'Jours', boxes: 7, countdown: false, perDay: true };
+        pack.data.tracks.push(days);
+      }
+      p.track = days.id;
+    }
+    if (b.type === 'track') delete p.perDay;
+    b.children?.forEach(visit);
+  };
+  allSheets(pack).forEach((s) => s.faces.forEach((f) => f.blocks.forEach(visit)));
 }
 
 /** Image paths used by the pack. */

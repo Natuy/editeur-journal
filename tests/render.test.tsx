@@ -144,12 +144,11 @@ describe('example pack (Creuxval in full)', () => {
 
   it('numbers its steps §0 to §19 in reading order, the review face last', () => {
     expect([...numbers.values()]).toEqual([...Array(20).keys()]);
+    // Épilogue and Récompenses close day 7; « Faire son sac », common to the packs, is on the review face.
+    const day7 = pack.sheets[5].faces[1].blocks.filter((b) => b.type === 'step');
+    expect(day7.map((b) => b.type === 'step' && `${numbers.get(b.id)} ${b.params.title}`)).toEqual(['17 Épilogue', '18 Récompenses']);
     const review = pack.folder.faces[2].blocks.filter((b) => b.type === 'step');
-    expect(review.map((b) => numbers.get(b.id))).toEqual([18, 19]);
-    // « Faire son sac » moved to the verso of day 7, so that the review face fits.
-    const bag = pack.sheets[5].faces[1].blocks.find((b) => b.type === 'step')!;
-    expect(bag.type === 'step' && bag.params.title).toBe('Faire son sac');
-    expect(numbers.get(bag.id)).toBe(17);
+    expect(review.map((b) => b.type === 'step' && `${numbers.get(b.id)} ${b.params.title}`)).toEqual(['19 Faire son sac']);
   });
 
   it('has the creation sheet, the 7 days and the quest flap', () => {

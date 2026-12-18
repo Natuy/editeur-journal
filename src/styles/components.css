@@ -25,7 +25,7 @@
  *   Zone de texte libre .free-text · Encart de trait .trait-box · Jauge .gauge
  *   Encart d'aide .help-box (.help-button)
  *   Rabats .face--flap (rabat quêtes A5 paysage .face--quest, titre généré .flap-title) · Titre de rubrique .section-title
- *   Compteur .counter (.counter-value) · Case à cocher .check (.check-box)
+ *   Saut de colonne .column-break · Compteur .counter (.counter-value) · Case à cocher .check (.check-box)
  *   Inline: Balise de test .test-tag · Mot-clé .keyword
  *   Badge d'environnement .env-badge · Badge de défaite .defeat-badge
  *   Symbole d'encart .box-symbol · Renvoi d'étape .step-ref · Renvoi d'écho .echo-ref
@@ -685,6 +685,11 @@
 .face--quest .face-flow {
   columns: var(--quest-columns);
   column-gap: var(--quest-gap);
+}
+.face--flap .face-flow > .column-break {
+  break-before: column;
+  height: 0;
+  margin: 0;
 }
 .face--flap .flap-title {
   column-span: all;

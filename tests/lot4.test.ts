@@ -30,12 +30,12 @@ describe('step map', () => {
   });
 
   it('has one column per step, grouped by day as in the prototype', () => {
-    // The prototype's §17 « Épilogue et récompenses » is §18 and §19 here:
-    // « Faire son sac » became §17 on the Jour 7 verso (lot 3).
+    // The prototype's §17 « Épilogue et récompenses » is §17 and §18 here, on
+    // the Jour 7 verso; « Faire son sac » is §19, on the review face.
     expect(map.columns.map((c) => c.number)).toEqual([...Array(20).keys()]);
     const groups = map.columns.map((c) => c.group);
     expect(groups.slice(0, 17)).toEqual(proto.cols.slice(0, 17).map((c) => c[1]));
-    expect(groups.slice(17)).toEqual(['Jour 7', 'Bilan', 'Bilan']);
+    expect(groups.slice(17)).toEqual(['Jour 7', 'Jour 7', 'Bilan']);
   });
 
   it('matches the prototype map, row by row', () => {
@@ -145,13 +145,13 @@ describe('each check', () => {
     expect(m.some((x) => x.includes("L'encart de défaite ne vise aucun encart"))).toBe(true);
   });
 
-  it('echo line without attribution on the review face', () => {
+  it('echo line without attribution', () => {
     const pack = examplePack();
     const rewards = blocksOf(pack).find((b) => b.type === 'step' && b.params.title === 'Récompenses')!;
     const joris = pack.data.echoes.find((e) => e.subject === 'Joris')!;
     rewards.effects = rewards.effects!.filter((e) => e.target.id !== joris.id);
     expect(messages(pack)).toEqual([
-      "warning Chemise · Dos : L'écho « Joris » n'a pas de règle d'attribution sur la face bilan (effet « Donne » sur cet écho).",
+      "warning Chemise · Dos : L'écho « Joris » n'a pas de règle d'attribution (effet « Donne » sur cet écho, dans les Récompenses par exemple).",
     ]);
   });
 

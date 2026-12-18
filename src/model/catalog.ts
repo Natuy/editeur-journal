@@ -293,13 +293,12 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     label: 'Piste de cases',
     family: 'Blocs de jeu',
     fields: [
-      { kind: 'boolean', key: 'perDay', label: 'Une case par jour du pack, numérotée', when: (v) => !v.track },
-      { kind: 'data', key: 'track', label: 'Piste déclarée', source: 'tracks', none: 'Aucune (piste libre)', when: (v) => !v.perDay },
+      { kind: 'data', key: 'track', label: 'Piste déclarée', source: 'tracks', none: 'Aucune (piste libre)' },
       { kind: 'text', key: 'label', label: 'Libellé (vide : nom de la piste)' },
-      { kind: 'number', key: 'boxes', label: 'Nombre de cases', min: 1, max: 40, when: (v) => !v.track && !v.perDay },
+      { kind: 'number', key: 'boxes', label: 'Nombre de cases', min: 1, max: 40, when: (v) => !v.track },
       { kind: 'boolean', key: 'countdown', label: 'Style compte à rebours', when: (v) => !v.track },
     ],
-    defaults: () => ({ track: '', label: 'Piste', boxes: 3, countdown: false, perDay: false }),
+    defaults: () => ({ track: '', label: 'Piste', boxes: 3, countdown: false }),
   },
   enemy: {
     type: 'enemy',
@@ -364,6 +363,14 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     family: 'Rabats',
     fields: [{ kind: 'text', key: 'text', label: 'Texte' }],
     defaults: () => ({ text: 'Rubrique' }),
+  },
+  columnBreak: {
+    type: 'columnBreak',
+    label: 'Saut de colonne',
+    family: 'Rabats',
+    fields: [],
+    note: 'Sur une face en colonnes (les rabats), ce qui suit commence en haut de la colonne suivante. Rien ne s’imprime.',
+    defaults: () => ({}),
   },
   counter: {
     type: 'counter',
@@ -496,7 +503,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     label: 'Encart de trait',
     family: 'Rabats',
     fields: [{ kind: 'text', key: 'placeholder', label: 'Texte tant que le joueur n’a pas choisi' }],
-    defaults: () => ({ placeholder: 'Aucun trait choisi : commence par la feuille de création.' }),
+    defaults: () => ({ placeholder: 'Trait choisi sur la feuille de création :' }),
   },
   gauge: {
     type: 'gauge',
@@ -554,6 +561,7 @@ export const DESCRIPTIONS: Record<BlockType, string> = {
   track: 'Rangée de cases à cocher (compte à rebours, berceuse…), libre ou liée à une piste déclarée.',
   enemy: 'Bloc de combat : PV en cases, préparation, ton attaque et table d’intention de l’ennemi.',
   sectionTitle: 'Petit titre de rubrique en petites capitales, couleur accent.',
+  columnBreak: 'Sur une face en colonnes (rabats), fait passer la suite en haut de la colonne suivante.',
   counter: 'Libellé à gauche, valeur à droite, filet en pointillé. Peut montrer une ressource déclarée.',
   checkbox: 'Case et libellé, avec un rappel d’effet facultatif en petit dessous.',
   packNumber: '« Pack N » en petit, couleur claire, au-dessus du titre de la couverture.',

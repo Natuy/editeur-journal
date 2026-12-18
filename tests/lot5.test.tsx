@@ -88,3 +88,45 @@ describe('quest flap: A5 landscape, one box per day', () => {
     expect(html).not.toContain('Jour en cours');
   });
 });
+
+import { parse as parseFile } from '../src/model/file';
+import { createBlock } from '../src/model/pack';
+import { allowedTypes } from '../src/model/placement';
+
+describe('day track and column break', () => {
+  it('the days are a declared track, one numbered box per day', () => {
+    const days = pack.data.tracks.find((t) => t.perDay)!;
+    expect(days.name).toBe('Jours');
+    const block = pack.questFlap.faces[0].blocks.find((b) => b.type === 'track' && b.params.track === days.id);
+    expect(block).toBeDefined();
+  });
+
+  it('a free « une case par jour » track of an earlier file becomes the declared track', () => {
+    const p = examplePack();
+    p.data.tracks = p.data.tracks.filter((t) => !t.perDay);
+    const old = createBlock('track', { track: '', label: 'Jours', boxes: 7, countdown: false });
+    (old.params as Record<string, unknown>).perDay = true;
+    p.questFlap.faces[0].blocks = [old];
+    const back = parseFile(serialize(p)).pack;
+    const days = back.data.tracks.find((t) => t.perDay)!;
+    expect(days).toMatchObject({ name: 'Jours', perDay: true });
+    const track = back.questFlap.faces[0].blocks[0];
+    expect(track.type === 'track' && track.params.track).toBe(days.id);
+    expect('perDay' in track.params).toBe(false);
+  });
+
+  it('a column break is allowed on the flaps only, and prints nothing', () => {
+    expect(allowedTypes('questFlap')).toContain('columnBreak');
+    expect(allowedTypes('characterFlap')).toContain('columnBreak');
+    expect(allowedTypes('dayFace')).not.toContain('columnBreak');
+    const p = examplePack();
+    const br = createBlock('columnBreak');
+    p.questFlap.faces[0].blocks.splice(3, 0, br);
+    const html = renderToString(
+      <RenderContext.Provider value={{ numbers: stepNumbers(p), data: p.data, nightRows: p.nightRows, pack: packSheetOf(p), resolveAsset: () => undefined }}>
+        <Face sheet={p.questFlap} faceIndex={0} />
+      </RenderContext.Provider>,
+    );
+    expect(html).toContain(`<div class="column-break" data-block-id="${br.id}"></div>`);
+  });
+});
