@@ -17,6 +17,7 @@ import Text from '@tiptap/extension-text';
 import { normalize, resolveInline, toPlain, type InlineContext } from '../model/richtext';
 import type { DataRefKind, DefeatSymbol, Inline, Mark, RichText } from '../model/types';
 import { SuggestExtension } from './suggest';
+import { TypographyExtension } from './typing';
 
 const SingleParagraph = Document.extend({ content: 'paragraph' });
 
@@ -164,7 +165,7 @@ export function createRichTextEditor(
 ): Editor {
   return new Editor({
     element,
-    extensions: [SingleParagraph, Paragraph, Text, Bold, Italic, ...NODES, SuggestExtension],
+    extensions: [SingleParagraph, Paragraph, Text, Bold, Italic, ...NODES, SuggestExtension, TypographyExtension],
     content: toDoc(value),
     editorProps: { attributes: { class: 'rt-input', 'data-placeholder': placeholder, spellcheck: 'true', lang: 'fr' } },
     onUpdate: ({ editor }) => onChange(fromDoc(editor.getJSON())),
@@ -186,7 +187,9 @@ export function createInlineEditor(
   rich: boolean,
   onChange: (value: RichText | string) => void,
 ): Editor {
-  const extensions = rich ? [SingleParagraph, InlineParagraph, Text, Bold, Italic, ...NODES, SuggestExtension] : [SingleParagraph, InlineParagraph, Text];
+  const extensions = rich
+    ? [SingleParagraph, InlineParagraph, Text, Bold, Italic, ...NODES, SuggestExtension, TypographyExtension]
+    : [SingleParagraph, InlineParagraph, Text, TypographyExtension];
   const doc = typeof value === 'string' ? toDoc(value ? [{ type: 'text', text: value }] : []) : toDoc(value);
   return new Editor({
     element,

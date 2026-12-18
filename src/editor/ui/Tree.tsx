@@ -83,6 +83,14 @@ export function Tree() {
         <button type="button" class={`tree-page${page === 'checks' ? ' current' : ''}`} onClick={() => actions.showPage('checks')}>
           Contrôles
         </button>
+        <button
+          type="button"
+          class={`tree-page${page === 'text' ? ' current' : ''}`}
+          title="Relire, rechercher et remplacer dans tout le pack (Ctrl+Maj+F)"
+          onClick={() => actions.showPage('text')}
+        >
+          Texte du pack
+        </button>
       </div>
       <div class="tree-folder">
         <div class="tree-sheet-head">

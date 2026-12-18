@@ -9,6 +9,7 @@ import * as ops from '../model/pack';
 import { allowedTypes, checkFace, surfaceOf } from '../model/placement';
 import { newId } from '../model/ids';
 import { linkBlock, linkData, refIndex } from '../model/refs';
+import { setText, type TextEntry, type TextValue } from '../model/texts';
 import type { Block, BlockType, DataRef, Effect, Pack, PackData, TemplateId } from '../model/types';
 import { revokeAll, type AssetMap } from './assets';
 import { getState, pack, PANEL_WIDTH, saveLayout, setState, type ViewRef } from './store';
@@ -113,7 +114,7 @@ export function showFace(sheetId: string, faceIndex: number): void {
 }
 
 /** Carte des étapes, Contrôles or the test mode, in the centre. */
-export function showPage(page: 'map' | 'checks' | 'play' | 'landmarks'): void {
+export function showPage(page: 'map' | 'checks' | 'play' | 'landmarks' | 'text'): void {
   setState({ page, selectedBlockId: undefined, inlineEdit: undefined });
 }
 
@@ -404,4 +405,25 @@ export function setNightRows(rows: Pack['nightRows'], field: string): void {
 /** Leaves a generated page (test mode): back to the faces. */
 export function closePage(): void {
   setState({ page: undefined });
+}
+
+/**
+ * Changes several texts in one step (Rechercher et remplacer, typography
+ * pass): one undo puts them all back. The « §N » and « jour N » written in
+ * the new texts become renvois, as when typed.
+ */
+export function replaceTexts(changes: { entry: Pick<TextEntry, 'owner' | 'path'>; value: TextValue }[]): boolean {
+  if (!changes.length) return false;
+  let next = pack();
+  for (const c of changes) next = setText(next, c.entry, c.value);
+  const index = refIndex(next);
+  for (const id of new Set(changes.flatMap((c) => (c.entry.owner.kind === 'block' ? [c.entry.owner.id] : [])))) {
+    const loc = ops.findBlock(next, id);
+    const linked = loc && linkBlock(loc.block, index);
+    if (loc && linked !== loc.block) next = ops.replaceBlock(next, linked!);
+  }
+  next = { ...next, data: linkData(next.data, index) };
+  if (!apply(next)) return false;
+  setState((s) => ({ externalRevision: s.externalRevision + 1 }));
+  return true;
 }

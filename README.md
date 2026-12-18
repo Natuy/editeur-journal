@@ -45,6 +45,12 @@ Un pack est un dossier : `pack.json` (le contenu) et `images/` (les illustration
 - La copie de travail est sauvegardée automatiquement dans le navigateur.
 - Les fichiers des formats 1 et 2 (lots 1 et 2) s'ouvrent toujours : ils sont convertis au format 3 à l'ouverture, et reçoivent une chemise par défaut.
 
+## Texte du pack
+
+La page *Texte du pack* (arborescence, ou Ctrl+Maj+F) montre tous les textes du pack sans la mise en page, dans l'ordre de l'arborescence : faces, fiche du pack, lignes de nuit communes et données du pack. On y relit, on cherche (avec ou sans majuscules et accents, mot entier) et on remplace dans tout le pack en un seul pas d'annulation. Les composants en ligne et les renvois ne sont jamais modifiés par un remplacement ; le rabat personnage, commun à tous les packs, non plus. *Copier tout le texte* sert à passer le pack dans un correcteur orthographique.
+
+La typographie française est appliquée pendant la saisie (espace insécable avant « ; : ! ? » et dans les guillemets, guillemets « » pour "…", « … » pour « ... »), et peut être corrigée en une fois sur tout le pack depuis la même page. La correction pendant la saisie se désactive sur cette page.
+
 ## Fichier du jeu
 
 Le rabat personnage et la bibliothèque des échos des packs publiés sont communs à tous les packs : ils ne sont pas dans `pack.json`. Le navigateur les garde ; le panneau du rabat personnage les exporte et les importe dans un fichier `jeu.json`.
@@ -59,6 +65,7 @@ Le rabat personnage et la bibliothèque des échos des packs publiés sont commu
 | `src/styles/components.css` | Charte graphique des composants, reprise du prototype, en pt et mm |
 | `src/styles/app.css` | Interface de l'éditeur (écran seulement) |
 | `src/editor/` | Interface : arborescence, palette, panneau de paramètres (onglet Effets), données du pack, texte riche avec autocomplétion « @ » et « / », fichiers, sauvegarde automatique |
+| `src/model/texts.ts`, `src/model/typography.ts` | Index de tous les textes du pack (relecture, recherche et remplacement), typographie française |
 | `src/layout/overflow.ts` | Mesure du débordement des faces |
 | `src/layout/resolution.ts` | Contrôle de résolution des illustrations à leur largeur imprimée |
 | `src/export/pdf.ts` | Interface unique « pack → PDF » (impression navigateur pour l'instant) |

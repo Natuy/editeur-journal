@@ -1073,3 +1073,115 @@ button.primary {
 .palette-model {
   font-style: italic;
 }
+
+/* ---- Texte du pack ---- */
+.text-page {
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  border-radius: 4px;
+  padding: 1.25rem 1.5rem;
+  max-width: 60rem;
+}
+.text-page h2 {
+  font: 700 1.8rem 'Alegreya SC', Georgia, serif;
+  margin: 0 0 0.3rem;
+}
+.text-page .lede {
+  color: var(--ui-mute);
+  margin: 0 0 0.9rem;
+}
+.text-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.text-field {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+  color: var(--ui-mute);
+}
+.text-field input {
+  width: 16rem;
+  font-size: 1rem;
+}
+.text-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.text-locked-note {
+  font-weight: 400;
+  color: var(--ui-mute);
+}
+.text-typo {
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.text-typo summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.text-typo summary small {
+  font-weight: 400;
+  color: var(--ui-mute);
+}
+.text-typo p {
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+}
+.text-actions {
+  margin-bottom: 0.5rem;
+}
+.text-list h3 {
+  font: 700 1.1rem 'Alegreya SC', Georgia, serif;
+  margin: 1.1rem 0 0.4rem;
+  border-bottom: 1px solid var(--ui-line);
+}
+.text-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+.text-entry-open {
+  flex: 1;
+  display: grid;
+  gap: 0.05rem;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+.text-entry-open:hover {
+  border-color: var(--ui-accent);
+}
+.text-entry-label {
+  font-size: 0.78rem;
+  color: var(--ui-mute);
+}
+.text-entry-text {
+  white-space: pre-wrap;
+  user-select: text;
+}
+.text-entry-text mark {
+  background: #ffe27a;
+  color: inherit;
+}
+.text-entry-text mark.text-mark--locked {
+  background: #dcdcdc;
+}
+.text-entry-replace {
+  margin-top: 0.4rem;
+}

@@ -16,6 +16,7 @@ import { createRichTextEditor, insertKeyword, insertTest, setEditorContext, star
 import { STATS } from '../suggestions';
 import { getState, pack, setState, useStore } from '../store';
 import { notify } from '../actions';
+import { typeset } from '../typing';
 
 /** Change callback: the new value, and a key naming the edited field (to merge typing in the undo history). */
 type OnChange<T> = (value: T, fieldKey: string) => void;
@@ -40,7 +41,7 @@ export function TextField(props: {
         value={props.value}
         placeholder={props.placeholder}
         rows={props.multiline ? 3 : undefined}
-        onInput={(e) => props.onChange((e.currentTarget as HTMLInputElement).value)}
+        onInput={(e) => props.onChange(typeset(e))}
       />
     </div>
   );
@@ -355,7 +356,10 @@ function TextListField(props: { field: Extract<Field, { kind: 'textlist' }>; val
           <input
             aria-label={`${field.itemLabel} ${i + 1}`}
             value={item}
-            onInput={(e) => props.onChange(value.map((it, j) => (j === i ? (e.currentTarget as HTMLInputElement).value : it)), `${field.key}[${i}]`)}
+            onInput={(e) => {
+              const v = typeset(e);
+              props.onChange(value.map((it, j) => (j === i ? v : it)), `${field.key}[${i}]`);
+            }}
           />
           <ItemActions
             index={i}
