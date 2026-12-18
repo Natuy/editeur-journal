@@ -3984,6 +3984,136 @@
                 ]
               },
               {
+                "id": "b06m",
+                "type": "step",
+                "params": {
+                  "title": "Faire son sac"
+                },
+                "children": [
+                  {
+                    "id": "b06k",
+                    "type": "paragraph",
+                    "params": {
+                      "text": [
+                        {
+                          "type": "text",
+                          "text": "Ton rabat Personnage te suit tel quel. Pour le reste, voici ce qui part avec toi et ce qui reste ici."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "b06l",
+                    "type": "sortColumns",
+                    "params": {
+                      "columns": [
+                        {
+                          "title": "Tu emportes",
+                          "items": [
+                            [
+                              {
+                                "type": "text",
+                                "text": "Tes notes et tes objets uniques, comme la lanterne de Joris"
+                              }
+                            ],
+                            [
+                              {
+                                "type": "text",
+                                "text": "Cette chemise, avec tes échos au dos : range-la, les aventures suivantes y renverront"
+                              }
+                            ]
+                          ]
+                        },
+                        {
+                          "title": "Tu vends tout de suite",
+                          "items": [
+                            [
+                              {
+                                "type": "text",
+                                "text": "Éclats de cristal : 3 or chacun, à la veuve Ferrand"
+                              }
+                            ],
+                            [
+                              {
+                                "type": "text",
+                                "text": "Poudre noire inutilisée : 2 or"
+                              }
+                            ],
+                            [
+                              {
+                                "type": "text",
+                                "text": "Plaques non rendues : Aubin t'en donne 1 or chacune"
+                              }
+                            ]
+                          ]
+                        },
+                        {
+                          "title": "Tu laisses à Creuxval",
+                          "items": [
+                            [
+                              {
+                                "type": "text",
+                                "text": "Tous les repères du pack : carte, rumeurs, pompe, nid, rampeur, chemin, charge, point faible, Ver furieux, berceuse, conseil des cristaux"
+                              }
+                            ],
+                            [
+                              {
+                                "type": "text",
+                                "text": "Le compte à rebours et les quêtes du pack, avec la feuille de quêtes, dans la pochette"
+                              }
+                            ],
+                            [
+                              {
+                                "type": "text",
+                                "text": "Ta fatigue : remets-la à 0, et tes PV au maximum, sauf si tu es tombé contre le Ver (encart ■)"
+                              }
+                            ]
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "effects": [
+                  {
+                    "verb": "gives",
+                    "target": {
+                      "kind": "resource",
+                      "id": "game:or"
+                    },
+                    "quantity": "",
+                    "certainty": "possible"
+                  },
+                  {
+                    "verb": "consumes",
+                    "target": {
+                      "kind": "resource",
+                      "id": "rs00o"
+                    },
+                    "quantity": "",
+                    "certainty": "possible"
+                  },
+                  {
+                    "verb": "consumes",
+                    "target": {
+                      "kind": "resource",
+                      "id": "rs00p"
+                    },
+                    "quantity": "",
+                    "certainty": "possible"
+                  },
+                  {
+                    "verb": "consumes",
+                    "target": {
+                      "kind": "resource",
+                      "id": "rs00q"
+                    },
+                    "quantity": "",
+                    "certainty": "possible"
+                  }
+                ]
+              },
+              {
                 "id": "b04u",
                 "type": "endBanner",
                 "params": {
@@ -4517,136 +4647,6 @@
               ]
             },
             {
-              "id": "b06m",
-              "type": "step",
-              "params": {
-                "title": "Faire son sac"
-              },
-              "children": [
-                {
-                  "id": "b06k",
-                  "type": "paragraph",
-                  "params": {
-                    "text": [
-                      {
-                        "type": "text",
-                        "text": "Ton rabat Personnage te suit tel quel. Pour le reste, voici ce qui part avec toi et ce qui reste ici."
-                      }
-                    ]
-                  }
-                },
-                {
-                  "id": "b06l",
-                  "type": "sortColumns",
-                  "params": {
-                    "columns": [
-                      {
-                        "title": "Tu emportes",
-                        "items": [
-                          [
-                            {
-                              "type": "text",
-                              "text": "Tes notes et tes objets uniques, comme la lanterne de Joris"
-                            }
-                          ],
-                          [
-                            {
-                              "type": "text",
-                              "text": "Cette chemise, avec tes échos au dos : range-la, les aventures suivantes y renverront"
-                            }
-                          ]
-                        ]
-                      },
-                      {
-                        "title": "Tu vends tout de suite",
-                        "items": [
-                          [
-                            {
-                              "type": "text",
-                              "text": "Éclats de cristal : 3 or chacun, à la veuve Ferrand"
-                            }
-                          ],
-                          [
-                            {
-                              "type": "text",
-                              "text": "Poudre noire inutilisée : 2 or"
-                            }
-                          ],
-                          [
-                            {
-                              "type": "text",
-                              "text": "Plaques non rendues : Aubin t'en donne 1 or chacune"
-                            }
-                          ]
-                        ]
-                      },
-                      {
-                        "title": "Tu laisses à Creuxval",
-                        "items": [
-                          [
-                            {
-                              "type": "text",
-                              "text": "Tous les repères du pack : carte, rumeurs, pompe, nid, rampeur, chemin, charge, point faible, Ver furieux, berceuse, conseil des cristaux"
-                            }
-                          ],
-                          [
-                            {
-                              "type": "text",
-                              "text": "Le compte à rebours et les quêtes du pack, avec la feuille de quêtes, dans la pochette"
-                            }
-                          ],
-                          [
-                            {
-                              "type": "text",
-                              "text": "Ta fatigue : remets-la à 0, et tes PV au maximum, sauf si tu es tombé contre le Ver (encart ■)"
-                            }
-                          ]
-                        ]
-                      }
-                    ]
-                  }
-                }
-              ],
-              "effects": [
-                {
-                  "verb": "gives",
-                  "target": {
-                    "kind": "resource",
-                    "id": "game:or"
-                  },
-                  "quantity": "",
-                  "certainty": "possible"
-                },
-                {
-                  "verb": "consumes",
-                  "target": {
-                    "kind": "resource",
-                    "id": "rs00o"
-                  },
-                  "quantity": "",
-                  "certainty": "possible"
-                },
-                {
-                  "verb": "consumes",
-                  "target": {
-                    "kind": "resource",
-                    "id": "rs00p"
-                  },
-                  "quantity": "",
-                  "certainty": "possible"
-                },
-                {
-                  "verb": "consumes",
-                  "target": {
-                    "kind": "resource",
-                    "id": "rs00q"
-                  },
-                  "quantity": "",
-                  "certainty": "possible"
-                }
-              ]
-            },
-            {
               "id": "b06n",
               "type": "nextPack",
               "params": {
@@ -4907,7 +4907,7 @@
               "id": "b059",
               "type": "faceNote",
               "params": {
-                "text": "À vendre ou à laisser à la fin du pack (§19)."
+                "text": "À vendre ou à laisser à la fin du pack (§17)."
               }
             },
             {

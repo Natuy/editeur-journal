@@ -61,15 +61,21 @@ describe('chemise', () => {
     expect(text).toContain('Test Agilité ND 8');
   });
 
-  it('renders the review face: steps §17–19, nested list, echo reference, sort columns, next pack', () => {
+  it('renders the review face: steps §18–19, nested list, echo reference, next pack', () => {
     const html = render(pack.folder, 2);
     const text = plain(html);
-    expect(text).toContain('17Épilogue');
-    expect(text).toContain('19Faire son sac');
+    expect(text).toContain('18Épilogue');
+    expect(text).toContain('19Récompenses');
+    expect(text).not.toContain('Faire son sac');
     expect(html).toMatch(/<li><span>Coche tes échos au dos de la chemise, un choix par ligne :<\/span><ul><li>/);
     expect(html).toContain('<span class="echo-ref"><b>Joris : sauvé</b> (Le chant sous Creuxval)</span>');
-    expect(html).toContain('class="sort-columns"');
     expect(text).toContain('Pack 2 · Les marais de sel');
+  });
+
+  it('has « Faire son sac » and its sort columns on the verso of day 7, before the end banner', () => {
+    const html = render(pack.sheets[5], 1);
+    expect(plain(html)).toMatch(/17Faire son sac.*Tu emportes.*Fin du pack/s);
+    expect(html).toContain('class="sort-columns"');
   });
 
   it('renders the back: echo lines, journal and pocket', () => {
