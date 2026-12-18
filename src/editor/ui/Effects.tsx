@@ -1,8 +1,10 @@
 /** « Effets » tab: what a step (or consequences, or night) gives, consumes or requires. */
+import { conditionChoices, conditionLabel, conditionValue } from '../../model/balance';
 import { EFFECT_TARGET_LABELS, EFFECT_VERB_LABELS, EFFECT_VERB_SYMBOLS, effectTargetName, effectTargets } from '../../model/data';
 import { proposedEffects, readChecks } from '../../model/effects';
 import { EFFECT_VERBS, type Block, type Effect, type EffectTargetKind, type Pack } from '../../model/types';
 import * as actions from '../actions';
+import { CombatEditor } from './CombatEditor';
 
 const targetKey = (t: Effect['target']) => `${t.kind}|${t.id}|${t.outcome ?? ''}`;
 
@@ -17,14 +19,26 @@ export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
   const groups = [...new Set(targets.map((t) => t.kind))];
   const set = (next: Effect[], field: string) => actions.setEffects(block.id, next, field);
   const update = (i: number, patch: Partial<Effect>) => set(effects.map((e, j) => (j === i ? { ...e, ...patch } : e)), `${i}`);
+  const choices = conditionChoices(pack, block.id);
+  /** Sets the « Certitude » menu: a condition makes the effect possible. */
+  const setCertainty = (i: number, value: string) => {
+    const choice = choices.find((c) => c.value === value);
+    if (!choice) return;
+    const { condition: _old, ...rest } = effects[i];
+    const next: Effect = choice.condition ? { ...rest, certainty: 'possible', condition: choice.condition } : { ...rest, certainty: value as Effect['certainty'] };
+    set(effects.map((e, j) => (j === i ? next : e)), `${i}`);
+  };
   const proposals = proposedEffects(block);
   const checks = readChecks(block);
 
   return (
     <div class="effects">
+      {block.type === 'enemy' && <CombatEditor block={block} pack={pack} />}
+      {block.type === 'enemy' && <h3 class="effects-title">Autres effets</h3>}
       <p class="muted small">
-        Le texte reste libre : ces effets servent aux contrôles de cohérence et à la carte des étapes. Symboles : + donne, − consomme, si
-        requiert, ± donne puis peut retirer.
+        Le texte reste libre : ces effets servent aux contrôles de cohérence, à la carte des étapes et à l'équilibrage. Symboles : + donne, −
+        consomme, si requiert, ± donne puis peut retirer. La conséquence d'un test ou d'un combat de l'étape se déclare avec la condition
+        « Si réussite », « Si échec », « Si victoire » ou « Si défaite ».
       </p>
       {effects.map((e, i) => (
         <div class="effect" key={i}>
@@ -58,9 +72,15 @@ export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
             value={e.quantity}
             onInput={(ev) => update(i, { quantity: ev.currentTarget.value })}
           />
-          <select aria-label="Certitude" value={e.certainty} onChange={(ev) => update(i, { certainty: ev.currentTarget.value as Effect['certainty'] })}>
-            <option value="always">Toujours</option>
-            <option value="possible">Possible</option>
+          <select aria-label="Certitude ou condition" value={conditionValue(e)} onChange={(ev) => setCertainty(i, ev.currentTarget.value)}>
+            {e.condition && !choices.some((c) => c.value === conditionValue(e)) && (
+              <option value={conditionValue(e)}>{conditionLabel(pack, e.condition)} (absent de l'étape)</option>
+            )}
+            {choices.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
           </select>
           <button type="button" class="icon" title="Supprimer l'effet" onClick={() => set(effects.filter((_, j) => j !== i), 'remove')}>
             ×
@@ -88,7 +108,8 @@ export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
       )}
       {checks.length > 0 && (
         <p class="muted small">
-          Lu dans le texte, sans rien déclarer : {checks.join(', ')}.
+          Tests et combats lus dans le texte : {checks.join(', ')}. Déclare leurs conséquences avec les conditions « Si réussite », « Si échec »,
+          « Si victoire » ou « Si défaite ».
         </p>
       )}
     </div>

@@ -68,6 +68,40 @@ export interface ShopItem {
 export interface ResultRow {
   range: string;
   text: RichText;
+  /** Intention of a Bloc ennemi with a die range: what it does, declared (the text stays free). */
+  effect?: IntentEffect;
+  /** Named state of a Bloc ennemi (« Rage »): when it applies and what it adds, declared. */
+  state?: StateEffect;
+}
+
+/** What an enemy's intention does: PV the player loses, PV the enemy regains, modifier of the player's next attack. */
+export interface IntentEffect {
+  damage: number;
+  heal: number;
+  nextAttack: number;
+}
+
+/** A named state of an enemy: at `hpAtMost` PV or less, its attacks inflict `bonusDamage` more. */
+export interface StateEffect {
+  hpAtMost: number;
+  bonusDamage: number;
+}
+
+/**
+ * The fight of a Bloc ennemi, declared in its « Effets » tab: the printed
+ * text stays free, this is what the checks and the balance page use.
+ */
+export interface EnemyCombat {
+  /** Characteristic of the player's attack (2d6 + it). */
+  stat: string;
+  /** Total the attack must reach. */
+  threshold: number;
+  /** Damage of a hit. */
+  damage: number;
+  /** « Avec Point faible, il suffit de ≥ 7 et tu infliges +1 dégât »: a landmark of the pack data. */
+  variant: { landmark: string; threshold: number | null; bonusDamage: number } | null;
+  /** « Si tu n'as pas Nid alerté, coche 2 cases d'office »: boxes ticked before the fight, when the player has (or lacks) a landmark. */
+  preparation: { landmark: string; ifMissing: boolean; boxes: number } | null;
 }
 
 export interface CardItem {
@@ -143,6 +177,8 @@ export interface BlockParams {
     /** Shown after « Son intention », e.g. « à lancer après ton attaque ». */
     intentNote: string;
     intents: ResultRow[];
+    /** The fight, declared (« Effets » tab); null until declared. */
+    combat: EnemyCombat | null;
   };
   sectionTitle: { text: string };
   /** Saut de colonne: what follows starts at the top of the next column (faces in columns: the flaps). */
@@ -202,12 +238,23 @@ export type EffectVerb = (typeof EFFECT_VERBS)[number];
 
 export type EffectTargetKind = 'landmark' | 'resource' | 'track' | 'questStep' | 'echo';
 
+/**
+ * When a possible effect happens: on the success or the failure of a test
+ * of its step (a Balise de test, named by characteristic and ND), or when
+ * the player wins or loses the fight of a Bloc ennemi of its step.
+ */
+export type EffectCondition =
+  | { kind: 'testSuccess' | 'testFailure'; stat: string; nd: number }
+  | { kind: 'combatWin' | 'combatLoss'; enemy: string };
+
 export interface Effect {
   verb: EffectVerb;
   target: { kind: EffectTargetKind; id: string; /** Echo outcome. */ outcome?: string };
   /** Number or range (« +2 à +4 »); optional for a landmark. */
   quantity: string;
+  /** An effect with a condition is « possible ». */
   certainty: 'always' | 'possible';
+  condition?: EffectCondition;
 }
 
 // ---- Pack data ----

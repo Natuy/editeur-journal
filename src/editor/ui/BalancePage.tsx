@@ -14,11 +14,25 @@ import {
   type EnemyReading,
   type EnemyUse,
 } from '../../model/balance';
-import { GAME_RESOURCES } from '../../model/data';
+import { EFFECT_VERB_SYMBOLS, effectTargetName, GAME_RESOURCES } from '../../model/data';
+import type { Effect, Pack } from '../../model/types';
 import * as actions from '../actions';
 import { useStore } from '../store';
 
 const STATS = [1, 2, 3];
+
+/** « −1 PV, + Ami d'Aubin »: declared consequences, short. */
+function effectsText(pack: Pack, effects: Effect[]): string {
+  return (
+    effects
+      .map((e) => {
+        const name = effectTargetName(pack, e.target) ?? '?';
+        const q = e.quantity.trim().replace(/^[+−-]/, '');
+        return `${EFFECT_VERB_SYMBOLS[e.verb]}${q ? `${q} ` : ' '}${name}`;
+      })
+      .join(', ') || '—'
+  );
+}
 const pct = (x: number) => `${Math.round(x * 100)} %`;
 const one = (x: number) => x.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 
@@ -90,11 +104,9 @@ function Reading({ enemy }: { enemy: EnemyReading }) {
           {enemy.rage.label} : à {enemy.rage.hpAtMost} PV ou moins, +{enemy.rage.bonusDamage} dégât à ses attaques
         </li>
       )}
-      {enemy.unread.map((u) => (
-        <li key={u} class="bal-unread">
-          Non lu, ignoré par la simulation : {u}
-        </li>
-      ))}
+      {enemy.undeclared.length > 0 && (
+        <li class="bal-unread">Sans effet déclaré, comptée comme « rien » : {enemy.undeclared.join(', ')}</li>
+      )}
     </ul>
   );
 }
@@ -159,7 +171,13 @@ function EnemyCard({ use, settings }: { use: EnemyUse; settings: Settings }) {
           </tbody>
         </table>
       ) : (
-        <p class="bal-unread">L'attaque n'a pas pu être lue : écris-la sous la forme « 2d6 + Force ≥ 7 inflige 2 dégâts ».</p>
+        <p class="bal-unread">
+          Combat non déclaré : ouvre le bloc ennemi, onglet « Effets », et déclare l'attaque et les intentions (ou « Remplir d'après le
+          texte »).{' '}
+          <button type="button" class="link" onClick={() => actions.selectBlock(enemy.id)}>
+            Ouvrir le bloc
+          </button>
+        </p>
       )}
     </article>
   );
@@ -179,8 +197,9 @@ export function BalancePage() {
       <section class="balance" aria-label="Équilibrage">
         <h2>Équilibrage</h2>
         <p class="lede">
-          Ce que les dés font du pack, calculé à partir de ce qui est déjà saisi : les balises de test, les blocs ennemis et les effets des
-          étapes. Règles du jeu : 2d6 + caractéristique, réussi si le total atteint le seuil. Clique une étape pour l'ouvrir.
+          Ce que les dés font du pack, calculé à partir de ce qui est déclaré : les balises de test et leurs conséquences, les combats des
+          blocs ennemis et les effets des étapes. Règles du jeu : 2d6 + caractéristique, réussi si le total atteint le seuil. Clique une étape
+          pour l'ouvrir.
         </p>
         <div class="bal-settings">
           <NumberInput label="PV au début du combat" value={settings.pv} min={1} max={40} onChange={(pv) => set({ pv })} />
@@ -212,6 +231,8 @@ export function BalancePage() {
                 {STATS.map((s) => (
                   <th key={s}>Caractéristique {s}</th>
                 ))}
+                <th>Si réussite</th>
+                <th>Si échec</th>
               </tr>
             </thead>
             <tbody>
@@ -233,6 +254,20 @@ export function BalancePage() {
                   {STATS.map((s) => (
                     <Chance key={s} value={testChance(s, t.nd, settings.rollModifier)} />
                   ))}
+                  {!t.success ? (
+                    <td colSpan={2} class="bal-fx">
+                      <small>dans un encart : pas d'effets</small>
+                    </td>
+                  ) : !t.success.length && !t.failure?.length ? (
+                    <td colSpan={2} class="bal-fx bal-unread">
+                      non déclarées
+                    </td>
+                  ) : (
+                    <>
+                      <td class="bal-fx">{effectsText(pack, t.success)}</td>
+                      <td class="bal-fx">{effectsText(pack, t.failure ?? [])}</td>
+                    </>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -252,8 +287,10 @@ export function BalancePage() {
         <h3>Ressources jour après jour</h3>
         <p class="map-note">
           Valeur la plus basse et la plus haute possibles à la fin de chaque journée, nuit comprise. Lues dans les effets des étapes (un effet
-          sans quantité compte pour 1, un effet « possible » n'est compté que dans un sens) et dans les lignes de nuit (« +2 fatigue » sur une
-          ligne obligatoire est certain). Les PV perdus en test ou en combat ne sont pas des effets déclarés : ils n'apparaissent pas ici.
+          sans quantité compte pour 1 ; un effet « possible » ou soumis à une réussite, un échec, une victoire ou une défaite n'est compté que
+          dans un sens) et dans les lignes de nuit (« +2 fatigue » sur une ligne obligatoire est certain). Chaque combat déclaré coûte de 0 PV
+          aux PV perdus dans le pire dixième des combats (un combat perdu coûte tous les PV), en début de partie (caractéristique 1, sans
+          variante ni préparation).
         </p>
         {curve.resources.length ? (
           <div class="bal-scroll">

@@ -53,11 +53,18 @@ La typographie française est appliquée pendant la saisie (espace insécable av
 
 ## Équilibrage
 
-La page *Équilibrage* (arborescence) calcule ce que les dés font du pack, à partir de ce qui est déjà saisi :
+Les tests et les combats se déclarent comme des **effets**, à part du texte imprimé qui reste libre :
 
-- **Tests** : la chance de réussir chaque Balise de test (2d6 + caractéristique ≥ ND), pour une caractéristique de 1 à 3.
-- **Combats** : chaque Bloc ennemi est joué 4 000 fois. L'attaque (« 2d6 + Force ≥ 7 inflige 2 dégâts »), la variante liée à un repère, la préparation (« coche 2 cases d'office »), les intentions (« tu perds 3 PV », « regagne 2 PV », « ta prochaine attaque prend −1 ») et l'état nommé comme « Rage » sont lus dans son texte ; ce qui n'a pas pu être lu est signalé.
-- **Ressources** : la valeur la plus basse et la plus haute possibles à la fin de chaque journée, lues dans les effets des étapes et dans les lignes de nuit.
+- **Conséquences d'un test ou d'un combat** : dans l'onglet *Effets* d'une étape, le menu *Certitude* propose, en plus de *Toujours* et *Possible*, « Si réussite », « Si échec » pour chaque Balise de test de l'étape et « Si victoire », « Si défaite » pour chaque Bloc ennemi. Un Encart de conséquences propose aussi ceux de l'étape précédente.
+- **Combat d'un Bloc ennemi** : son onglet *Effets* déclare l'attaque (2d6 + caractéristique ≥ seuil, dégâts), la variante liée à un repère, la préparation (cases cochées d'office si l'on a, ou n'a pas, un repère), et pour chaque ligne de la table d'intention les PV que tu perds, ceux qu'il regagne et le modificateur de ta prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. *Remplir d'après le texte* propose une déclaration à vérifier.
+
+Les contrôles signalent un combat non déclaré, une intention sans effet et un test sans conséquence (avertissements). La carte des étapes laisse de côté les effets « Si échec » et « Si défaite », comme celle du prototype.
+
+La page *Équilibrage* (arborescence) calcule ce que les dés font du pack, à partir de ces déclarations :
+
+- **Tests** : la chance de réussir chaque Balise de test (2d6 + caractéristique ≥ ND), pour une caractéristique de 1 à 3, et ses conséquences déclarées.
+- **Combats** : chaque combat déclaré est joué 4 000 fois : part des combats gagnés, durée, PV perdus.
+- **Ressources** : la valeur la plus basse et la plus haute possibles à la fin de chaque journée, lues dans les effets des étapes, les lignes de nuit et le coût en PV de chaque combat.
 
 Les PV de départ, un modificateur des jets (−2 dans l'Obscur) et un bonus aux dégâts se règlent en haut de la page.
 

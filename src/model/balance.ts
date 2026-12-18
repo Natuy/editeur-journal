@@ -14,7 +14,7 @@ import { richTexts } from './effects';
 import { stepNumbers } from './pack';
 import { toPlain } from './richtext';
 import { groupOf, stepUnits } from './stepmap';
-import type { Block, BlockOf, Effect, NightRow, Pack, RichText } from './types';
+import type { Block, BlockOf, Effect, EnemyCombat, NightRow, Pack, PackData, ResultRow, RichText } from './types';
 
 // ---- Dice ----
 
@@ -40,17 +40,50 @@ export interface TestUse {
   group: string;
   /** Step to open, when the test is in a step. */
   stepId?: string;
+  /** Effects of its step declared on its success and on its failure. Undefined where effects cannot be declared (encarts de défaite). */
+  success?: Effect[];
+  failure?: Effect[];
+}
+
+/** Every effect of some blocks and their children. */
+export function blockEffects(blocks: Block[]): Effect[] {
+  const out: Effect[] = [];
+  const visit = (b: Block) => {
+    out.push(...(b.effects ?? []));
+    b.children?.forEach(visit);
+  };
+  blocks.forEach(visit);
+  return out;
+}
+
+/** Effects declared on a test's success or failure, among the effects of its step. */
+export function testConsequences(effects: Effect[], stat: string, nd: number, kind: 'testSuccess' | 'testFailure'): Effect[] {
+  return effects.filter((e) => e.condition?.kind === kind && e.condition.stat === stat && e.condition.nd === nd);
 }
 
 /** Every Balise de test of the pack, in reading order: the steps, then the encarts de défaite. */
 export function listTests(pack: Pack): TestUse[] {
   const out: TestUse[] = [];
-  for (const unit of stepUnits(pack)) {
+  const units = stepUnits(pack);
+  units.forEach((unit, u) => {
     const { stepId, number, title, group } = unit.column;
+    // Consequences may be told in the Encart de conséquences of the next step.
+    const next = units[u + 1]?.blocks.filter((b) => b.type === 'consequences') ?? [];
+    const effects = blockEffects([...unit.blocks, ...next]);
     for (const b of unit.blocks)
       for (const rt of richTexts(b))
-        for (const item of rt) if (item.type === 'test') out.push({ stat: item.stat, nd: item.nd, where: `§${number} ${title}`, group, stepId });
-  }
+        for (const item of rt)
+          if (item.type === 'test')
+            out.push({
+              stat: item.stat,
+              nd: item.nd,
+              where: `§${number} ${title}`,
+              group,
+              stepId,
+              success: testConsequences(effects, item.stat, item.nd, 'testSuccess'),
+              failure: testConsequences(effects, item.stat, item.nd, 'testFailure'),
+            });
+  });
   for (const defeat of pack.data.defeats)
     for (const rt of defeat.text)
       for (const item of rt) if (item.type === 'test') out.push({ stat: item.stat, nd: item.nd, where: `${defeat.symbol} ${defeat.title}`, group: 'Encarts de défaite' });
@@ -72,82 +105,113 @@ export interface IntentRow {
   nextAttack: number;
 }
 
+/** A Bloc ennemi as the simulation uses it: its declared fight. */
 export interface EnemyReading {
+  id: string;
   name: string;
   hp: number;
-  /** The attack as read: 2d6 + stat ≥ threshold inflicts damage. Undefined when not understood. */
+  /** 2d6 + stat ≥ threshold inflicts damage. Undefined while the fight is not declared. */
   attack?: { stat: string; threshold: number; damage: number };
-  /** « Avec Point faible, il suffit de ≥ 7 et tu infliges +1 dégât. » */
   variant?: { label: string; threshold?: number; bonusDamage: number };
-  /** « Si tu n'as pas Nid alerté, coche 2 cases d'office » : boxes ticked before the fight. */
   preparation?: { label: string; boxes: number };
   /** Faces of the intention die. */
   dieFaces: number;
   intents: IntentRow[];
-  /** Named state such as « Rage »: at `hpAtMost` PV or less, its attacks inflict +`bonusDamage`. */
   rage?: { label: string; hpAtMost: number; bonusDamage: number };
-  /** What could not be read, shown to the author. */
-  unread: string[];
+  /** Rows of the intention table with no declared effect (« 3–4 »). */
+  undeclared: string[];
 }
 
 const num = (s: string | undefined) => (s ? Number(s) : 0);
 
 /** « 1–2 », « 3-4 », « 6 » → [from, to]; undefined for a named row (« Rage »). */
-function parseRange(range: string): [number, number] | undefined {
+export function parseRange(range: string): [number, number] | undefined {
   const m = /^\s*(\d+)\s*(?:[–—-]\s*(\d+))?\s*$/.exec(range);
   return m ? [num(m[1]), m[2] ? num(m[2]) : num(m[1])] : undefined;
 }
 
-/** The text after the last keyword of a rich text, with the keyword's label. */
-function afterKeyword(rt: RichText): { label: string; text: string } | undefined {
+const landmarkName = (data: PackData, id: string) => data.landmarks.find((l) => l.id === id)?.name ?? '?';
+
+/** The declared fight of a Bloc ennemi. */
+export function enemyOf(block: BlockOf<'enemy'>, data: PackData): EnemyReading {
+  const p = block.params;
+  const c = p.combat ?? null;
+  const out: EnemyReading = { id: block.id, name: p.name, hp: p.hp, dieFaces: num(/^\s*1d(\d+)/i.exec(p.intentDie)?.[1]) || 6, intents: [], undeclared: [] };
+  if (c) {
+    out.attack = { stat: c.stat, threshold: c.threshold, damage: c.damage };
+    if (c.variant) out.variant = { label: landmarkName(data, c.variant.landmark), threshold: c.variant.threshold ?? undefined, bonusDamage: c.variant.bonusDamage };
+    if (c.preparation)
+      out.preparation = { label: `Si tu ${c.preparation.ifMissing ? "n'as pas" : 'as'} ${landmarkName(data, c.preparation.landmark)}`, boxes: c.preparation.boxes };
+  }
+  for (const row of p.intents) {
+    const range = parseRange(row.range);
+    if (!range) {
+      if (row.state) out.rage = { label: row.range.trim(), ...row.state };
+      else out.undeclared.push(row.range.trim() || '(sans plage)');
+      continue;
+    }
+    if (!row.effect) out.undeclared.push(row.range.trim());
+    out.intents.push({ from: range[0], to: range[1], text: toPlain(row.text), ...(row.effect ?? { damage: 0, heal: 0, nextAttack: 0 }) });
+  }
+  return out;
+}
+
+/** The text after the last keyword of a rich text, with the keyword. */
+function afterKeyword(rt: RichText): { ref?: string; text: string } | undefined {
   let i = rt.length - 1;
   while (i >= 0 && rt[i].type !== 'keyword') i--;
   if (i < 0) return undefined;
   const kw = rt[i] as Extract<RichText[number], { type: 'keyword' }>;
-  return { label: kw.label, text: toPlain(rt.slice(i + 1)) };
+  return { ref: kw.ref?.kind === 'landmark' ? kw.ref.id : undefined, text: toPlain(rt.slice(i + 1)) };
 }
 
-export function readEnemy(block: BlockOf<'enemy'>): EnemyReading {
+/**
+ * A proposal for the fight of a Bloc ennemi, read in its text (« 2d6 +
+ * Force ≥ 7 inflige 2 dégâts », « tu perds 3 PV », « regagne 2 PV »…), for
+ * the author to check: the declaration, and the intention rows with their
+ * effect. `unread`: what could not be read.
+ */
+export function proposeCombat(block: BlockOf<'enemy'>): { combat: EnemyCombat | null; intents: ResultRow[]; unread: string[] } {
   const p = block.params;
   const unread: string[] = [];
-  const out: EnemyReading = { name: p.name, hp: p.hp, dieFaces: num(/^\s*1d(\d+)/i.exec(p.intentDie)?.[1]) || 6, intents: [], unread };
-
+  let combat: EnemyCombat | null = null;
   const attackText = toPlain(p.attack);
   const a = /2d6\s*\+\s*([\p{L}]+)\s*(?:≥|>=)\s*(\d+)[^.]*?(\d+)\s*dégâts?/iu.exec(attackText);
-  if (a) out.attack = { stat: a[1], threshold: num(a[2]), damage: num(a[3]) };
-  else if (attackText.trim()) unread.push(`Attaque : « ${attackText.trim()} »`);
-  const v = afterKeyword(p.attack);
-  if (v && out.attack) {
-    const threshold = /(?:≥|>=)\s*(\d+)/.exec(v.text)?.[1];
-    const bonus = /\+\s*(\d+)\s*dégâts?/.exec(v.text)?.[1];
-    if (threshold || bonus) out.variant = { label: v.label, threshold: threshold ? num(threshold) : undefined, bonusDamage: num(bonus) };
-  }
+  if (a) {
+    combat = { stat: a[1], threshold: num(a[2]), damage: num(a[3]), variant: null, preparation: null };
+    const v = afterKeyword(p.attack);
+    const threshold = v && /(?:≥|>=)\s*(\d+)/.exec(v.text)?.[1];
+    const bonus = v && /\+\s*(\d+)\s*dégâts?/.exec(v.text)?.[1];
+    if (v?.ref && (threshold || bonus)) combat.variant = { landmark: v.ref, threshold: threshold ? num(threshold) : null, bonusDamage: num(bonus) };
+    for (const line of p.preparation) {
+      const boxes = /coche\s+(\d+)\s+cases?/i.exec(toPlain(line))?.[1];
+      const kw = line.find((x) => x.type === 'keyword' && x.ref?.kind === 'landmark') as Extract<RichText[number], { type: 'keyword' }> | undefined;
+      if (boxes && kw?.ref) {
+        const before = toPlain(line.slice(0, line.indexOf(kw)));
+        combat.preparation = { landmark: kw.ref.id, ifMissing: /n'as pas|n’as pas|sans/i.test(before), boxes: num(boxes) };
+      }
+    }
+  } else if (attackText.trim()) unread.push(`Attaque : « ${attackText.trim()} »`);
 
-  for (const line of p.preparation) {
-    const boxes = /coche\s+(\d+)\s+cases?/i.exec(toPlain(line))?.[1];
-    if (boxes) out.preparation = { label: toPlain(line).trim(), boxes: num(boxes) };
-  }
-
-  for (const row of p.intents) {
+  const intents = p.intents.map((row): ResultRow => {
     const text = toPlain(row.text);
-    const range = parseRange(row.range);
-    if (!range) {
+    if (!parseRange(row.range)) {
       const at = /(\d+)\s*PV\s+ou\s+moins/i.exec(text)?.[1];
       const bonus = /\+\s*(\d+)\s*dégâts?/.exec(text)?.[1];
-      if (at && bonus) out.rage = { label: row.range.trim(), hpAtMost: num(at), bonusDamage: num(bonus) };
-      else unread.push(`${row.range} : « ${text} »`);
-      continue;
+      if (at && bonus) return { ...row, state: { hpAtMost: num(at), bonusDamage: num(bonus) } };
+      unread.push(`${row.range} : « ${text} »`);
+      return row;
     }
-    out.intents.push({
-      from: range[0],
-      to: range[1],
-      text,
-      damage: num(/perds?\s+(\d+)\s*PV/i.exec(text)?.[1]),
-      heal: num(/regagne\w*\s+(\d+)\s*PV/i.exec(text)?.[1]),
-      nextAttack: -num(/prochaine attaque prend\s*[−-]\s*(\d+)/i.exec(text)?.[1]),
-    });
-  }
-  return out;
+    return {
+      ...row,
+      effect: {
+        damage: num(/perds?\s+(\d+)\s*PV/i.exec(text)?.[1]),
+        heal: num(/regagne\w*\s+(\d+)\s*PV/i.exec(text)?.[1]),
+        nextAttack: 0 - num(/prochaine attaque prend\s*[−-]\s*(\d+)/i.exec(text)?.[1]) || 0,
+      },
+    };
+  });
+  return { combat, intents, unread };
 }
 
 export interface CombatSettings {
@@ -174,6 +238,8 @@ export interface CombatResult {
   pvLost: number;
   /** PV lost in the worst tenth of the fights won (90th percentile). */
   pvLostBad: number;
+  /** PV lost in the worst tenth of all the fights, a lost fight costing every PV. */
+  pvLostBadAll: number;
 }
 
 /** Small seeded generator: the same pack gives the same figures. */
@@ -205,6 +271,7 @@ export function simulateCombat(enemy: EnemyReading, settings: CombatSettings, ru
   let wins = 0;
   let rounds = 0;
   const lost: number[] = [];
+  const all: number[] = [];
   for (let run = 0; run < runs; run++) {
     let pv = settings.pv;
     let hp = startHp;
@@ -228,13 +295,16 @@ export function simulateCombat(enemy: EnemyReading, settings: CombatSettings, ru
       wins++;
       lost.push(settings.pv - pv);
     }
+    all.push(hp <= 0 && pv > 0 ? settings.pv - pv : settings.pv);
   }
   lost.sort((x, y) => x - y);
+  all.sort((x, y) => x - y);
   return {
     win: wins / runs,
     rounds: rounds / runs,
     pvLost: lost.length ? lost.reduce((s, x) => s + x, 0) / lost.length : 0,
     pvLostBad: lost.length ? lost[Math.min(lost.length - 1, Math.floor(lost.length * 0.9))] : 0,
+    pvLostBadAll: all[Math.min(all.length - 1, Math.floor(all.length * 0.9))],
   };
 }
 
@@ -250,7 +320,7 @@ export function listEnemies(pack: Pack): EnemyUse[] {
   const numbers = stepNumbers(pack);
   for (const unit of stepUnits(pack)) {
     const visit = (b: Block) => {
-      if (b.type === 'enemy') out.push({ enemy: readEnemy(b), where: `§${numbers.get(unit.column.stepId)} ${unit.column.title}`, stepId: unit.column.stepId });
+      if (b.type === 'enemy') out.push({ enemy: enemyOf(b, pack.data), where: `§${numbers.get(unit.column.stepId)} ${unit.column.title}`, stepId: unit.column.stepId });
       b.children?.forEach(visit);
     };
     unit.blocks.forEach(visit);
@@ -285,6 +355,20 @@ function nightRowEffects(row: NightRow, pack: Pack): Effect[] {
     });
   }
   return out;
+}
+
+/** Starting value of a game resource. */
+const gameStart = (id: string, fallback: number) => GAME_RESOURCES.find((r) => r.id === id)?.start ?? fallback;
+
+/**
+ * PV a declared fight costs, as an effect: from none to the loss of the
+ * worst tenth of the fights (a lost fight costs every PV), at the start of
+ * the game (characteristic 1, starting PV, no variant nor preparation).
+ */
+export function combatCost(block: BlockOf<'enemy'>, pack: Pack): Effect[] {
+  const result = simulateCombat(enemyOf(block, pack.data), { pv: gameStart('game:pv', 10), stat: 1, rollModifier: 0, damageBonus: 0, variant: false, preparation: false });
+  if (!result || !result.pvLostBadAll) return [];
+  return [{ verb: 'consumes', target: { kind: 'resource', id: 'game:pv' }, quantity: `0 à ${result.pvLostBadAll}`, certainty: 'always' }];
 }
 
 export interface ResourceRange {
@@ -326,6 +410,7 @@ export function resourceCurve(pack: Pack): ResourceCurve {
         const group = groupOf(sheet, day);
         const visit = (b: Block) => {
           add(group, b.effects ?? []);
+          if (b.type === 'enemy') add(group, combatCost(b, pack));
           if (b.type === 'nightList') add(group, [...(b.params.common ? common : []), ...b.params.rows.flatMap((r) => nightRowEffects(r, pack))]);
           b.children?.forEach(visit);
         };
@@ -360,4 +445,73 @@ export function resourceCurve(pack: Pack): ResourceCurve {
     resources.push({ id, name: r.name, start: r.start, ranges });
   }
   return { groups, resources };
+}
+
+// ---- Conditions an effect may take ----
+
+export interface ConditionChoice {
+  value: string;
+  label: string;
+  condition?: Effect['condition'];
+}
+
+/** Value of an effect's « Certitude » menu: always, possible, or one of its conditions. */
+export function conditionValue(e: Pick<Effect, 'certainty' | 'condition'>): string {
+  const c = e.condition;
+  if (!c) return e.certainty;
+  return 'stat' in c ? `${c.kind}|${c.stat}|${c.nd}` : `${c.kind}|${c.enemy}`;
+}
+
+/**
+ * What the « Certitude » menu offers for an effect of this block: always,
+ * possible, and the success or failure of each test, the win or loss of
+ * each fight, of its step (the step and the blocks read with it).
+ */
+export function conditionChoices(pack: Pack, blockId: string): ConditionChoice[] {
+  const contains = (b: Block): boolean => b.id === blockId || !!b.children?.some(contains);
+  const units = stepUnits(pack);
+  const u = units.findIndex((x) => x.blocks.some(contains));
+  // An Encart de conséquences tells what came of the previous step (« ↻ Ce que tu ne savais pas »): its tests and fights count too.
+  const inConsequences = u >= 0 && units[u].blocks.some((b) => b.type === 'consequences' && contains(b));
+  const blocks = u < 0 ? [] : [...(inConsequences && u > 0 ? units[u - 1].blocks : []), ...units[u].blocks];
+  const tests = new Map<string, { stat: string; nd: number }>();
+  const enemies: { id: string; name: string }[] = [];
+  const visit = (b: Block) => {
+    if (b.type === 'enemy') enemies.push({ id: b.id, name: b.params.name });
+    b.children?.forEach(visit);
+  };
+  for (const b of blocks) {
+    for (const rt of richTexts(b)) for (const item of rt) if (item.type === 'test') tests.set(`${item.stat}|${item.nd}`, { stat: item.stat, nd: item.nd });
+    visit(b);
+  }
+  const out: ConditionChoice[] = [
+    { value: 'always', label: 'Toujours' },
+    { value: 'possible', label: 'Possible' },
+  ];
+  for (const t of tests.values()) {
+    out.push({ value: `testSuccess|${t.stat}|${t.nd}`, label: `Si réussite : ${t.stat} ND ${t.nd}`, condition: { kind: 'testSuccess', ...t } });
+    out.push({ value: `testFailure|${t.stat}|${t.nd}`, label: `Si échec : ${t.stat} ND ${t.nd}`, condition: { kind: 'testFailure', ...t } });
+  }
+  for (const e of enemies) {
+    out.push({ value: `combatWin|${e.id}`, label: `Si victoire : ${e.name}`, condition: { kind: 'combatWin', enemy: e.id } });
+    out.push({ value: `combatLoss|${e.id}`, label: `Si défaite : ${e.name}`, condition: { kind: 'combatLoss', enemy: e.id } });
+  }
+  return out;
+}
+
+/** Label of a condition, for an effect whose test or fight may be gone from its step. */
+export function conditionLabel(pack: Pack, c: NonNullable<Effect['condition']>): string {
+  if ('stat' in c) return `${c.kind === 'testSuccess' ? 'Si réussite' : 'Si échec'} : ${c.stat} ND ${c.nd}`;
+  const name = findEnemyName(pack, c.enemy);
+  return `${c.kind === 'combatWin' ? 'Si victoire' : 'Si défaite'} : ${name ?? 'ennemi supprimé'}`;
+}
+
+function findEnemyName(pack: Pack, id: string): string | undefined {
+  let name: string | undefined;
+  const visit = (b: Block) => {
+    if (b.id === id && b.type === 'enemy') name = b.params.name;
+    b.children?.forEach(visit);
+  };
+  for (const sheet of [...pack.sheets, pack.folder]) for (const f of sheet.faces) f.blocks.forEach(visit);
+  return name;
 }

@@ -144,6 +144,8 @@ function declareDayTracks(pack: Pack): void {
       p.track = days.id;
     }
     if (b.type === 'track') delete p.perDay;
+    // Packs saved before the fight could be declared.
+    if (b.type === 'enemy') p.combat ??= null;
     b.children?.forEach(visit);
   };
   allSheets(pack).forEach((s) => s.faces.forEach((f) => f.blocks.forEach(visit)));

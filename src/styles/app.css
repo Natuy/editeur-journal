@@ -1309,3 +1309,60 @@ button.primary {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* ---- Combat déclaré (onglet Effets du Bloc ennemi) ---- */
+.combat {
+  border-bottom: 1px solid var(--ui-line);
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.combat h3,
+.effects-title {
+  font-size: 1rem;
+  margin: 0.2rem 0 0.3rem;
+}
+.combat h4 {
+  font-size: 0.88rem;
+  margin: 0.7rem 0 0.25rem;
+}
+.combat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
+}
+.combat-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+}
+.combat-num input {
+  width: 3.6rem;
+}
+.combat-intent {
+  padding: 0.35rem 0;
+  border-bottom: 1px dashed var(--ui-line);
+}
+.combat-intent-text {
+  font-size: 0.88rem;
+  margin-bottom: 0.2rem;
+}
+.combat-undeclared {
+  color: var(--ui-bad-ink);
+  font-size: 0.85rem;
+}
+.bal-fx {
+  text-align: start !important;
+  font-size: 0.85rem;
+}
+.panel .combat select {
+  width: auto;
+  max-width: 100%;
+}
+.panel .combat .combat-num input {
+  width: 3.6rem;
+}
+.combat-num {
+  white-space: nowrap;
+}
