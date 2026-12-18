@@ -1,7 +1,7 @@
 /** The faces of the current view, scaled to the zoom, with their overflow indicator. */
 import { useMemo } from 'preact/hooks';
 import { describe } from '../../layout/overflow';
-import { folio, stepNumbers } from '../../model/pack';
+import { allSheets, faceName, stepNumbers } from '../../model/pack';
 import { RenderContext, type RenderContextValue } from '../../render/context';
 import { Face } from '../../render/Face';
 import * as actions from '../actions';
@@ -12,7 +12,10 @@ export function useRenderContext(selectedId?: string): RenderContextValue {
   const pack = useStore((s) => s.history.present);
   const assets = useStore((s) => s.assets);
   const numbers = useMemo(() => stepNumbers(pack), [pack]);
-  return useMemo(() => ({ numbers, resolveAsset: (p: string) => assets.get(p), selectedId }), [numbers, assets, selectedId]);
+  return useMemo(
+    () => ({ numbers, data: pack.data, nightRows: pack.nightRows, resolveAsset: (p: string) => assets.get(p), selectedId }),
+    [numbers, pack.data, pack.nightRows, assets, selectedId],
+  );
 }
 
 export function Canvas() {
@@ -24,7 +27,7 @@ export function Canvas() {
   const selectedId = useStore((s) => s.selectedBlockId);
   const ctx = useRenderContext(selectedId);
 
-  const sheet = view && pack.sheets.find((s) => s.id === view.sheetId);
+  const sheet = view && allSheets(pack).find((s) => s.id === view.sheetId);
   if (!sheet || !view) {
     return (
       <div class="canvas-empty">
@@ -53,10 +56,10 @@ export function Canvas() {
             return (
               <div class={`face-slot${bad ? ' bad' : ''}${spread && face.id === activeFaceId ? ' active' : ''}`} key={face.id}>
                 <output class={`indicator${bad ? ' bad' : ''}`} aria-live="polite">
-                  {folio(sheet, faceIndex)}
+                  {faceName(sheet, faceIndex)}
                   {result ? ` · ${describe(result)}` : ''}
                 </output>
-                <div class="face-frame" onClick={(e) => onClick(e as unknown as MouseEvent, face.id)}>
+                <div class={`face-frame${sheet.template === 'questFlap' ? ' face-frame--flap' : ''}`} onClick={(e) => onClick(e as unknown as MouseEvent, face.id)}>
                   <Face sheet={sheet} faceIndex={faceIndex} side={spread ? (i === 0 ? 'left' : 'right') : undefined} />
                 </div>
               </div>

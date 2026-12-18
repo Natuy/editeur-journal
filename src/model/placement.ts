@@ -1,23 +1,20 @@
 /**
  * Where components may be placed, and the order rules (cahier des charges,
- * « Emplacements et imbrication »). The surfaces of lot 3 (folder, flaps)
- * are listed by name only until their components exist.
+ * « Emplacements et imbrication »). The folder and the character flap come
+ * with their components in lot 3.
  */
 import { CATALOG } from './catalog';
 import type { Block, BlockType, Face, SheetRole } from './types';
 
-export type SurfaceKind = 'dayFace' | 'creationSheet';
+export type SurfaceKind = 'dayFace' | 'creationSheet' | 'questFlap';
 
 export const SURFACE_LABELS: Record<SurfaceKind, string> = {
   dayFace: 'Face de jour',
   creationSheet: 'Feuille de création',
+  questFlap: 'Rabat quêtes',
 };
 
-/**
- * Components allowed directly on each surface. Catalogue components not
- * built yet (Bloc ennemi, Encart de règles, Choix en cartes) are left out
- * and will be added with them in lot 2.
- */
+/** Components allowed directly on each surface. */
 const DAY_FACE: BlockType[] = [
   'dayHeader',
   'pageTitle',
@@ -25,6 +22,7 @@ const DAY_FACE: BlockType[] = [
   'illustration',
   'paragraph',
   'step',
+  'enemy',
   'consequences',
   'endBanner',
   'nightList',
@@ -34,11 +32,12 @@ const DAY_FACE: BlockType[] = [
 
 export const SURFACE_ALLOWED: Record<SurfaceKind, BlockType[]> = {
   dayFace: DAY_FACE,
-  creationSheet: [...DAY_FACE],
+  creationSheet: [...DAY_FACE, 'rulesBox', 'cardChoice'],
+  questFlap: ['faceNote', 'sectionTitle', 'counter', 'checkbox', 'track'],
 };
 
 export function surfaceOf(role: SheetRole): SurfaceKind {
-  return role === 'creation' ? 'creationSheet' : 'dayFace';
+  return role === 'creation' ? 'creationSheet' : role === 'questFlap' ? 'questFlap' : 'dayFace';
 }
 
 /** Types allowed at a position: on the face itself or inside a container. */
@@ -60,14 +59,7 @@ export function checkFace(face: Face, surface: SurfaceKind): PlacementIssue[] {
     if (!allowed.includes(block.type)) {
       issues.push({ blockId: block.id, message: `« ${CATALOG[block.type].label} » n'est pas autorisé ici.` });
     }
-    for (const child of block.children ?? []) {
-      if (!(CATALOG[block.type].accepts ?? []).includes(child.type)) {
-        issues.push({
-          blockId: child.id,
-          message: `« ${CATALOG[child.type].label} » ne peut pas être dans « ${CATALOG[block.type].label} ».`,
-        });
-      }
-    }
+    checkChildren(block, issues);
     if (block.type === 'nightList' && face.blocks[i - 1]?.type !== 'endBanner') {
       issues.push({ blockId: block.id, message: 'Une liste de nuit suit toujours un bandeau de fin.' });
     }
@@ -76,4 +68,16 @@ export function checkFace(face: Face, surface: SurfaceKind): PlacementIssue[] {
     }
   });
   return issues;
+}
+
+function checkChildren(block: Block, issues: PlacementIssue[]): void {
+  for (const child of block.children ?? []) {
+    if (!(CATALOG[block.type].accepts ?? []).includes(child.type)) {
+      issues.push({
+        blockId: child.id,
+        message: `« ${CATALOG[child.type].label} » ne peut pas être dans « ${CATALOG[block.type].label} ».`,
+      });
+    }
+    checkChildren(child, issues);
+  }
 }

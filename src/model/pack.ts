@@ -4,11 +4,11 @@
  */
 import { TEMPLATES } from '../config/formats';
 import { CATALOG } from './catalog';
-import type { Block, BlockParams, BlockType, Face, Pack, Sheet, SheetRole, TemplateId } from './types';
+import { emptyData } from './data';
+import { newId } from './ids';
+import type { Block, BlockParams, BlockType, Face, NightRow, Pack, PackData, Sheet, SheetRole, TemplateId } from './types';
 
-export function newId(): string {
-  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-}
+export { newId };
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -44,6 +44,19 @@ export function createBlock<T extends BlockType>(type: T, params?: Partial<Block
   return block;
 }
 
+/** Night rows of the prototype, common to every night. */
+export function defaultNightRows(): NightRow[] {
+  return [
+    { action: 'Journée', status: 'mandatory', effect: '+2 fatigue', quest: false },
+    { action: 'Ration', status: 'optional', effect: '+1 PV', quest: false },
+    { action: 'Torche', status: 'optional', effect: '−3 fatigue', quest: false },
+  ];
+}
+
+export function createQuestFlap(): Sheet {
+  return createSheet('questFlap', 'questFlap');
+}
+
 export function createPack(): Pack {
   return {
     id: newId(),
@@ -52,8 +65,16 @@ export function createPack(): Pack {
     synopsis: '',
     newRule: '',
     firstStepNumber: 0,
+    nightRows: defaultNightRows(),
+    data: emptyData(),
     sheets: [createSheet('double', 'day', [1])],
+    questFlap: createQuestFlap(),
   };
+}
+
+/** Every sheet with faces to edit: the pack's sheets, then the quest flap. */
+export function allSheets(pack: Pack): Sheet[] {
+  return [...pack.sheets, pack.questFlap];
 }
 
 // ---- Lookup ----
@@ -71,24 +92,41 @@ export interface BlockLocation {
   block: Block;
 }
 
-export function findBlock(pack: Pack, id: string): BlockLocation | undefined {
-  for (const [sheetIndex, sheet] of pack.sheets.entries()) {
-    for (const [faceIndex, face] of sheet.faces.entries()) {
-      for (const [index, block] of face.blocks.entries()) {
-        if (block.id === id) return { sheet, sheetIndex, face, faceIndex, list: face.blocks, index, block };
-        const children = block.children ?? [];
-        const ci = children.findIndex((c) => c.id === id);
-        if (ci >= 0) {
-          return { sheet, sheetIndex, face, faceIndex, parent: block, list: children, index: ci, block: children[ci] };
-        }
-      }
+function searchList(
+  list: Block[],
+  id: string,
+  parent: Block | undefined,
+): { parent?: Block; list: Block[]; index: number; block: Block } | undefined {
+  for (const [index, block] of list.entries()) {
+    if (block.id === id) return { parent, list, index, block };
+    if (block.children) {
+      const found = searchList(block.children, id, block);
+      if (found) return found;
     }
   }
   return undefined;
 }
 
+/** Finds a block anywhere: on a face or inside containers, at any depth. */
+export function findBlock(pack: Pack, id: string): BlockLocation | undefined {
+  for (const [sheetIndex, sheet] of allSheets(pack).entries()) {
+    for (const [faceIndex, face] of sheet.faces.entries()) {
+      const found = searchList(face.blocks, id, undefined);
+      if (found) return { sheet, sheetIndex, face, faceIndex, ...found };
+    }
+  }
+  return undefined;
+}
+
+/** Top-level block of a face that holds the block (itself when on the face). */
+export function topBlock(pack: Pack, id: string): Block | undefined {
+  let loc = findBlock(pack, id);
+  while (loc?.parent) loc = findBlock(pack, loc.parent.id);
+  return loc?.block;
+}
+
 export function findFace(pack: Pack, faceId: string): { sheet: Sheet; face: Face; faceIndex: number } | undefined {
-  for (const sheet of pack.sheets) {
+  for (const sheet of allSheets(pack)) {
     const faceIndex = sheet.faces.findIndex((f) => f.id === faceId);
     if (faceIndex >= 0) return { sheet, face: sheet.faces[faceIndex], faceIndex };
   }
@@ -110,7 +148,7 @@ export function insertBlock(pack: Pack, block: Block, at: InsertPosition): Pack 
     if (!found) throw new Error(`Face ${at.faceId} not found`);
     let list = found.face.blocks;
     if (at.parentId) {
-      const parent = list.find((b) => b.id === at.parentId);
+      const parent = searchList(list, at.parentId, undefined)?.block;
       if (!parent?.children) throw new Error(`Container ${at.parentId} not found`);
       list = parent.children;
     }
@@ -126,7 +164,9 @@ export function removeBlock(pack: Pack, id: string): Pack {
 }
 
 function withNewIds(block: Block): Block {
-  return { ...block, id: newId(), children: block.children?.map(withNewIds) } as Block;
+  const copy = { ...block, id: newId() } as Block;
+  if (block.children) copy.children = block.children.map(withNewIds);
+  return copy;
 }
 
 export function duplicateBlock(pack: Pack, id: string): { pack: Pack; id?: string } {
@@ -162,8 +202,21 @@ export function updateParams(pack: Pack, id: string, patch: Record<string, unkno
 
 // ---- Sheet and pack operations ----
 
-export function updatePack(pack: Pack, patch: Partial<Omit<Pack, 'sheets' | 'id'>>): Pack {
-  return { ...pack, ...patch };
+export function updatePack(pack: Pack, patch: Partial<Omit<Pack, 'sheets' | 'id' | 'questFlap'>>): Pack {
+  return { ...pack, ...structuredClone(patch) };
+}
+
+export function updateData<K extends keyof PackData>(pack: Pack, kind: K, items: PackData[K]): Pack {
+  return { ...pack, data: { ...pack.data, [kind]: clone(items) } };
+}
+
+export function setEffects(pack: Pack, id: string, effects: Block['effects']): Pack {
+  return produce(pack, (draft) => {
+    const loc = findBlock(draft, id);
+    if (!loc) return;
+    if (effects?.length) loc.block.effects = clone(effects);
+    else delete loc.block.effects;
+  });
 }
 
 export function addSheet(pack: Pack, sheet: Sheet, index = pack.sheets.length): Pack {
@@ -235,9 +288,26 @@ export function stepNumbers(pack: Pack): Map<string, number> {
   return numbers;
 }
 
-/** Folio printed at the foot of a face: « Recto », « Face 2 »… */
+/** Folio printed at the foot of a face: « Recto », « Face 2 »…; empty for the flap. */
 export function folio(sheet: Sheet, faceIndex: number): string {
+  if (!TEMPLATES[sheet.template].folio) return '';
   return faceLabels(sheet.template)[faceIndex] ?? '';
+}
+
+/** Name of a face for the author: « Face 2 », « Rabat quêtes ». */
+export function faceName(sheet: Sheet, faceIndex: number): string {
+  return faceLabels(sheet.template)[faceIndex] ?? '';
+}
+
+/** Step numbers and the steps themselves, in reading order (for renvois d'étape). */
+export function listSteps(pack: Pack): { id: string; number: number; title: string }[] {
+  const numbers = stepNumbers(pack);
+  const out: { id: string; number: number; title: string }[] = [];
+  for (const sheet of pack.sheets)
+    for (const face of sheet.faces)
+      for (const block of face.blocks)
+        if (block.type === 'step') out.push({ id: block.id, number: numbers.get(block.id)!, title: block.params.title });
+  return out;
 }
 
 /** Fiche technique, computed: number of days and sheets. */

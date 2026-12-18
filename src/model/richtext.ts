@@ -1,4 +1,5 @@
-import type { Inline, Mark, RichText } from './types';
+import { refName } from './data';
+import type { DataRef, DefeatSymbol, Inline, Mark, PackData, RichText } from './types';
 
 /** Plain text run. */
 export function text(value: string, marks?: Mark[]): RichText {
@@ -6,8 +7,38 @@ export function text(value: string, marks?: Mark[]): RichText {
 }
 
 export const bold = (value: string): Inline => ({ type: 'text', text: value, marks: ['bold'] });
-export const keyword = (label: string): Inline => ({ type: 'keyword', label });
+export const keyword = (label: string, ref?: DataRef): Inline => (ref ? { type: 'keyword', label, ref } : { type: 'keyword', label });
 export const testTag = (stat: string, nd: number): Inline => ({ type: 'test', stat, nd });
+export const envBadge = (ref: string): Inline => ({ type: 'env', ref });
+export const defeatBadge = (symbol: DefeatSymbol): Inline => ({ type: 'defeat', symbol });
+export const boxSymbol = (symbol: DefeatSymbol): Inline => ({ type: 'symbol', symbol });
+export const stepRef = (ref: string): Inline => ({ type: 'stepRef', ref });
+
+/** What inline components need to show their text: the pack data and the step numbers. */
+export interface InlineContext {
+  data: PackData;
+  numbers: Map<string, number>;
+}
+
+/** CSS class of each inline component (the charter), and the text it shows. */
+export function resolveInline(item: Exclude<Inline, { type: 'text' }>, ctx?: InlineContext): { cls: string; text: string } {
+  switch (item.type) {
+    case 'keyword':
+      return { cls: 'keyword', text: (item.ref && ctx && refName(ctx.data, item.ref)) || item.label };
+    case 'test':
+      return { cls: 'test-tag', text: `Test ${item.stat} ND ${item.nd}` };
+    case 'env': {
+      const env = ctx?.data.environments.find((e) => e.id === item.ref);
+      return { cls: 'env-badge', text: env ? [env.icon.trim(), env.name.trim()].filter(Boolean).join(' ') : '?' };
+    }
+    case 'defeat':
+      return { cls: 'defeat-badge', text: `0 PV : encart ${item.symbol}` };
+    case 'symbol':
+      return { cls: 'box-symbol', text: item.symbol };
+    case 'stepRef':
+      return { cls: 'step-ref', text: `§${ctx?.numbers.get(item.ref) ?? '?'}` };
+  }
+}
 
 /**
  * Builds rich text from strings and inline components:
@@ -22,10 +53,8 @@ export function isEmpty(rt: RichText | undefined): boolean {
 }
 
 /** Text as read, inline components included (for search, tests, tree labels). */
-export function toPlain(rt: RichText): string {
-  return rt
-    .map((i) => (i.type === 'text' ? i.text : i.type === 'keyword' ? i.label : `Test ${i.stat} ND ${i.nd}`))
-    .join('');
+export function toPlain(rt: RichText, ctx?: InlineContext): string {
+  return rt.map((i) => (i.type === 'text' ? i.text : resolveInline(i, ctx).text)).join('');
 }
 
 const sameMarks = (a?: Mark[], b?: Mark[]) => [...(a ?? [])].sort().join() === [...(b ?? [])].sort().join();

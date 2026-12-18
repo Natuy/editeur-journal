@@ -20,9 +20,11 @@
  *   Annonce du pack suivant .next-pack · Bandeau de fin .end-banner
  *   Liste de nuit .night-list · Choix en cartes .card-choice
  *   Colonnes de tri .sort-columns · Pochette .pocket
+ *   Rabats .face--flap (titre généré .flap-title) · Titre de rubrique .section-title
+ *   Compteur .counter (.counter-value) · Case à cocher .check (.check-box)
  *   Inline: Balise de test .test-tag · Mot-clé .keyword
  *   Badge d'environnement .env-badge · Badge de défaite .defeat-badge
- *   Symbole d'encart .box-symbol
+ *   Symbole d'encart .box-symbol · Renvoi d'étape .step-ref
  */
 
 .face {
@@ -515,4 +517,56 @@
     box-shadow: inset 13.5pt 0 16.5pt -13.5pt #0004;
     border-left: 0.75pt solid var(--line);
   }
+}
+
+/* ---- Rabats (prototype .flap: one column, grey card, 15px text) ---- */
+.face.face--flap {
+  width: var(--flap-w);
+  background: var(--card);
+  font-size: 11.25pt;
+}
+.face--flap .flap-title {
+  font-size: 18pt;
+  margin-bottom: 7.5pt;
+}
+.face--flap .section-title {
+  font-size: 12.75pt;
+  margin: 12pt 0 4.5pt;
+}
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6pt;
+  min-height: 33.75pt;
+  padding: 3pt 0;
+  border-bottom: 0.75pt dashed var(--line);
+}
+.counter-value {
+  min-width: 2.2em;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13.5pt;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6pt;
+  min-height: 27pt;
+}
+.check-box {
+  display: block;
+  flex: none;
+  width: 16.5pt;
+  height: 16.5pt;
+  border: 1.5pt solid var(--ink);
+  border-radius: 2.25pt;
+  background: var(--paper);
+}
+.check small {
+  display: block;
+  font-size: 9.75pt;
+  color: var(--mute);
+  line-height: 1.3;
 }

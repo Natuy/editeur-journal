@@ -32,6 +32,8 @@ export interface EditorState {
   selectedBlockId?: string;
   /** Sheet whose settings are shown when no block is selected. */
   inspectSheetId?: string;
+  /** The pack data panel is shown in place of the parameters. */
+  dataPanel: boolean;
   formatId: FormatId;
   zoom: number;
   /** Overflow of every face of the pack, by face id. */
@@ -57,6 +59,7 @@ let state: EditorState = {
   overflow: new Map(),
   externalRevision: 0,
   dirty: false,
+  dataPanel: false,
 };
 
 const listeners = new Set<() => void>();

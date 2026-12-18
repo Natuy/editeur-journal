@@ -9,14 +9,25 @@ export function Tree() {
   const pack = useStore((s) => s.history.present);
   const view = useStore((s) => s.view);
   const overflow = useStore((s) => s.overflow);
+  const dataPanel = useStore((s) => s.dataPanel);
+  const selected = useStore((s) => s.selectedBlockId);
+  const flap = pack.questFlap;
+  const flapCurrent = view?.sheetId === flap.id;
+  const flapBad = overflow.get(flap.faces[0].id)?.fits === false;
   const [dragged, setDragged] = useState<string | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
 
   return (
     <nav class="tree" aria-label="Arborescence du pack">
-      <button type="button" class={`tree-pack${view ? '' : ' current'}`} onClick={actions.showPack}>
+      <button type="button" class={`tree-pack${view || dataPanel ? '' : ' current'}`} onClick={actions.showPack}>
         <small>Pack {pack.number}</small>
         {pack.title || 'Sans titre'}
+      </button>
+      <button type="button" class={`tree-data${dataPanel && !selected ? ' current' : ''}`} onClick={actions.showData}>
+        Données du pack
+        <small>
+          {pack.data.landmarks.length} repères · {pack.data.quests.length} quêtes
+        </small>
       </button>
       <ol class="tree-sheets">
         {pack.sheets.map((sheet, index) => {
@@ -51,7 +62,7 @@ export function Tree() {
               <div class="tree-sheet-head" title="Glisser pour réordonner">
                 <span class="grip" aria-hidden="true">⋮⋮</span>
                 <span>
-                  {formatDays(sheet.days)}
+                  {sheet.role === 'creation' ? 'Création' : formatDays(sheet.days)}
                   <small> · {TEMPLATES[sheet.template].id === 'double' ? 'double page' : 'simple page'}</small>
                 </span>
               </div>
@@ -91,6 +102,15 @@ export function Tree() {
           }}
         />
       </ol>
+      <button
+        type="button"
+        class={`tree-view tree-flap${flapCurrent ? ' current' : ''}${flapBad ? ' bad' : ''}`}
+        aria-current={flapCurrent ? 'page' : undefined}
+        onClick={() => actions.showView({ sheetId: flap.id, view: 0 })}
+      >
+        Rabat quêtes
+        {flapBad && <span class="dot" title="Le rabat dépasse" aria-label="dépasse" />}
+      </button>
       <div class="tree-add">
         <button type="button" class="small" onClick={() => actions.addSheet('single')}>
           + Feuille simple
