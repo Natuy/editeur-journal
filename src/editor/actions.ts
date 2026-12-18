@@ -1,0 +1,249 @@
+/**
+ * Editor actions. Every change of the pack goes through `apply`, which
+ * checks the placement rules, records the undo step and marks the pack dirty.
+ */
+import { TEMPLATES, type FormatId } from '../config/formats';
+import { CATALOG } from '../model/catalog';
+import { commit, initHistory, redo as redoHistory, undo as undoHistory } from '../model/history';
+import * as ops from '../model/pack';
+import { allowedTypes, checkFace, surfaceOf } from '../model/placement';
+import type { Block, BlockType, Pack, TemplateId } from '../model/types';
+import { revokeAll, type AssetMap } from './assets';
+import { getState, pack, setState, type ViewRef } from './store';
+
+let noticeId = 0;
+export function notify(text: string, kind: 'info' | 'error' = 'info'): void {
+  setState({ notice: { text, kind, id: ++noticeId } });
+}
+
+function issueCount(p: Pack): number {
+  let n = 0;
+  for (const sheet of p.sheets) for (const face of sheet.faces) n += checkFace(face, surfaceOf(sheet.role)).length;
+  return n;
+}
+
+/**
+ * Applies a new version of the pack. Refused (returns false) if it breaks a
+ * placement rule that held before. `key` merges quick edits of one field.
+ */
+export function apply(next: Pack, key?: string): boolean {
+  const current = pack();
+  if (next === current) return true;
+  if (issueCount(next) > issueCount(current)) {
+    const before = new Set(current.sheets.flatMap((s) => s.faces.flatMap((f) => checkFace(f, surfaceOf(s.role)).map((i) => i.message))));
+    const msg = next.sheets
+      .flatMap((s) => s.faces.flatMap((f) => checkFace(f, surfaceOf(s.role))))
+      .find((i) => !before.has(i.message))?.message;
+    notify(msg ?? 'Cette opération enfreint une règle de placement.', 'error');
+    return false;
+  }
+  setState((s) => ({ history: commit(s.history, next, key), dirty: true }));
+  return true;
+}
+
+export function undo(): void {
+  setState((s) => ({ history: undoHistory(s.history), dirty: true, externalRevision: s.externalRevision + 1 }));
+  fixSelection();
+}
+
+export function redo(): void {
+  setState((s) => ({ history: redoHistory(s.history), dirty: true, externalRevision: s.externalRevision + 1 }));
+  fixSelection();
+}
+
+/** Drops a selection or view that no longer exists (after undo, delete…). */
+function fixSelection(): void {
+  const { selectedBlockId, view, inspectSheetId } = getState();
+  const p = pack();
+  const patch: Partial<ReturnType<typeof getState>> = {};
+  if (selectedBlockId && !ops.findBlock(p, selectedBlockId)) patch.selectedBlockId = undefined;
+  if (view && !p.sheets.some((s) => s.id === view.sheetId)) patch.view = undefined;
+  if (inspectSheetId && !p.sheets.some((s) => s.id === inspectSheetId)) patch.inspectSheetId = undefined;
+  if (Object.keys(patch).length) setState(patch);
+}
+
+/** Replaces the whole pack (new, opened, imported): starts a new history. */
+export function loadPack(next: Pack, assets: AssetMap, folder?: FileSystemDirectoryHandle): void {
+  revokeAll(getState().assets);
+  const first = next.sheets[0];
+  setState({
+    externalRevision: getState().externalRevision + 1,
+    history: initHistory(next),
+    assets,
+    folder,
+    dirty: false,
+    selectedBlockId: undefined,
+    view: first ? { sheetId: first.id, view: 0 } : undefined,
+    activeFaceId: first?.faces[0]?.id,
+    inspectSheetId: first?.id,
+  });
+}
+
+// ---- Views and selection ----
+
+/** Face indexes shown by each view of a template: [[0], [1, 2], [3]] for a double sheet. */
+export function viewFaces(template: TemplateId): number[][] {
+  let i = 0;
+  return TEMPLATES[template].layout.map((entry) => (Array.isArray(entry) ? entry.map(() => i++) : [i++]));
+}
+
+export function viewLabel(template: TemplateId, view: number): string {
+  const entry = TEMPLATES[template].layout[view];
+  return Array.isArray(entry) ? `Faces ${entry.map((e) => e.replace(/^\D+/, '')).join('–')}` : entry;
+}
+
+export function showView(view: ViewRef): void {
+  const sheet = pack().sheets.find((s) => s.id === view.sheetId);
+  if (!sheet) return;
+  const faceIndex = viewFaces(sheet.template)[view.view][0];
+  setState({ view, activeFaceId: sheet.faces[faceIndex].id, selectedBlockId: undefined, inspectSheetId: sheet.id });
+}
+
+export function showPack(): void {
+  setState({ view: undefined, selectedBlockId: undefined, inspectSheetId: undefined });
+}
+
+export function selectBlock(id: string | undefined): void {
+  if (!id) {
+    setState({ selectedBlockId: undefined });
+    return;
+  }
+  const loc = ops.findBlock(pack(), id);
+  if (!loc) return;
+  const views = viewFaces(loc.sheet.template);
+  const view = views.findIndex((faces) => faces.includes(loc.faceIndex));
+  setState({
+    selectedBlockId: id,
+    activeFaceId: loc.face.id,
+    inspectSheetId: loc.sheet.id,
+    view: { sheetId: loc.sheet.id, view },
+  });
+}
+
+export function setActiveFace(faceId: string): void {
+  setState({ activeFaceId: faceId, selectedBlockId: undefined });
+}
+
+export function setFormat(formatId: FormatId): void {
+  setState({ formatId });
+}
+
+export function setZoom(zoom: number): void {
+  setState({ zoom });
+}
+
+// ---- Blocks ----
+
+/**
+ * Where a new block of this type goes, given the selection:
+ * - inside the selected container if it accepts the type;
+ * - otherwise after the selected block (or its container), on the same level;
+ * - otherwise at the end of the active face, before a trailing turn hint.
+ * A turn hint always goes last; a night list right after an end banner.
+ */
+export function insertionPoint(type: BlockType, into: boolean): ops.InsertPosition | undefined {
+  const { selectedBlockId, activeFaceId } = getState();
+  const p = pack();
+  const loc = selectedBlockId ? ops.findBlock(p, selectedBlockId) : undefined;
+
+  if (loc && into) {
+    if (!CATALOG[loc.block.type].accepts?.includes(type)) return undefined;
+    return { faceId: loc.face.id, parentId: loc.block.id, index: loc.block.children?.length ?? 0 };
+  }
+  if (loc?.parent) {
+    if (!CATALOG[loc.parent.type].accepts?.includes(type)) {
+      // Not a child type: goes after the container, on the face.
+      const parentIndex = loc.face.blocks.findIndex((b) => b.id === loc.parent!.id);
+      return clampToFace(loc.face.blocks, type, { faceId: loc.face.id, index: parentIndex + 1 });
+    }
+    return { faceId: loc.face.id, parentId: loc.parent.id, index: loc.index + 1 };
+  }
+  const faceId = loc?.face.id ?? activeFaceId;
+  const found = faceId ? ops.findFace(p, faceId) : undefined;
+  if (!found) return undefined;
+  const index = loc ? loc.index + 1 : found.face.blocks.length;
+  return clampToFace(found.face.blocks, type, { faceId: found.face.id, index });
+}
+
+function clampToFace(blocks: Block[], type: BlockType, at: ops.InsertPosition): ops.InsertPosition {
+  if (type === 'turnHint') return { ...at, index: blocks.length };
+  const last = blocks[blocks.length - 1];
+  if (last?.type === 'turnHint' && at.index >= blocks.length) return { ...at, index: blocks.length - 1 };
+  return at;
+}
+
+export function insert(type: BlockType, into = false): void {
+  const at = insertionPoint(type, into);
+  if (!at) {
+    notify(`Impossible de placer « ${CATALOG[type].label} » ici.`, 'error');
+    return;
+  }
+  const block = ops.createBlock(type);
+  if (apply(ops.insertBlock(pack(), block, at))) selectBlock(block.id);
+}
+
+export function updateBlock(id: string, patch: Record<string, unknown>, field: string): void {
+  apply(ops.updateParams(pack(), id, patch), `${id}:${field}`);
+}
+
+export function removeSelected(): void {
+  const id = getState().selectedBlockId;
+  if (!id) return;
+  const loc = ops.findBlock(pack(), id);
+  if (!loc) return;
+  const next = loc.list[loc.index + 1] ?? loc.list[loc.index - 1] ?? loc.parent;
+  if (apply(ops.removeBlock(pack(), id))) setState({ selectedBlockId: next?.id });
+}
+
+export function duplicateSelected(): void {
+  const id = getState().selectedBlockId;
+  if (!id) return;
+  const { pack: next, id: copyId } = ops.duplicateBlock(pack(), id);
+  if (apply(next)) selectBlock(copyId);
+}
+
+export function moveSelected(delta: -1 | 1): void {
+  const id = getState().selectedBlockId;
+  if (id) apply(ops.moveBlock(pack(), id, delta));
+}
+
+// ---- Sheets and pack ----
+
+export function addSheet(template: TemplateId): void {
+  const p = pack();
+  const lastDay = Math.max(0, ...p.sheets.flatMap((s) => s.days));
+  const sheet = ops.createSheet(template, 'day', [lastDay + 1]);
+  if (apply(ops.addSheet(p, sheet))) showView({ sheetId: sheet.id, view: 0 });
+}
+
+export function removeSheet(sheetId: string): void {
+  if (apply(ops.removeSheet(pack(), sheetId))) {
+    const first = pack().sheets[0];
+    if (first) showView({ sheetId: first.id, view: 0 });
+    else showPack();
+  }
+}
+
+export function moveSheet(sheetId: string, toIndex: number): void {
+  apply(ops.moveSheet(pack(), sheetId, toIndex));
+}
+
+export function setSheetDays(sheetId: string, days: number[]): void {
+  apply(ops.updateSheet(pack(), sheetId, { days }), `${sheetId}:days`);
+}
+
+export function updatePack(patch: Parameters<typeof ops.updatePack>[1], field: string): void {
+  apply(ops.updatePack(pack(), patch), `pack:${field}`);
+}
+
+/** Whether a block of this type can be inserted at the current position without breaking a rule. */
+export function canInsert(type: BlockType, into: boolean): boolean {
+  const at = insertionPoint(type, into);
+  if (!at) return false;
+  const current = pack();
+  const found = ops.findFace(current, at.faceId);
+  if (!found) return false;
+  const parent = at.parentId ? found.face.blocks.find((b) => b.id === at.parentId) : undefined;
+  if (!allowedTypes(surfaceOf(found.sheet.role), parent).includes(type)) return false;
+  return issueCount(ops.insertBlock(current, ops.createBlock(type), at)) <= issueCount(current);
+}

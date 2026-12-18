@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 150" width="400" height="150">
+  <rect width="400" height="150" fill="#2a323c"/>
+  <path d="M0 150V70Q80 30 170 40T400 55V150Z" fill="#4a4f57"/>
+  <path d="M140 150V78h120v72Z" fill="#7a5a3a"/><path d="M152 150V90h96v60Z" fill="#0d0f12"/>
+  <rect x="132" y="70" width="136" height="12" fill="#8d6a45"/>
+  <g stroke="#b08a5c" stroke-width="7"><path d="M150 100l100 22M150 126l100-18"/></g>
+  <g stroke="#9aa3ad" stroke-width="3"><path d="M196 120L150 150M204 120L250 150"/></g>
+  <circle cx="330" cy="30" r="12" fill="#f2efe8"/><circle cx="335" cy="26" r="11" fill="#2a323c"/>
+  <text x="200" y="64" fill="#f2efe8" font-size="11" text-anchor="middle" font-family="Alegreya Sans">PUITS SAINTE-BARBE</text>
+</svg>

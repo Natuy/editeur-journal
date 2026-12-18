@@ -135,11 +135,23 @@
   margin: 4.5pt 0;
 }
 .illustration {
-  width: 100%;
-  height: auto;
   display: block;
   margin: 3pt 0 7.5pt;
   border-radius: 3pt;
+  overflow: hidden;
+}
+.illustration > svg,
+.illustration > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.illustration--missing {
+  padding: 15pt;
+  border: 0.75pt dashed var(--mute);
+  color: var(--mute);
+  text-align: center;
+  font-size: 10.5pt;
 }
 .turn-hint {
   font-size: 10.5pt;
@@ -343,9 +355,19 @@
 .night-row {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  column-gap: 7.5pt;
+  gap: 6pt 7.5pt;
+  align-items: center;
+  min-height: 27pt;
   border-bottom: 0.75pt dashed var(--line);
   padding: 1.5pt 0;
+}
+.night-box {
+  display: block;
+  width: 16.5pt;
+  height: 16.5pt;
+  border: 1.5pt solid var(--ink);
+  border-radius: 2.25pt;
+  background: var(--paper);
 }
 .night-row em {
   color: var(--mute);
@@ -353,6 +375,11 @@
   font-size: 10.5pt;
   text-align: end;
 }
+/*
+ * Night status badge. The prototype meant an inline badge (its .req rule)
+ * but a more specific rule turned it into a full-width bar; the intended
+ * badge is drawn here.
+ */
 .night-status {
   display: inline-block;
   font-size: 9pt;
@@ -362,15 +389,15 @@
   margin-inline-start: 3pt;
   vertical-align: 0.75pt;
 }
-.night-status.night-status--mandatory {
+.night-status--mandatory {
   background: var(--ink);
   color: var(--paper);
 }
-.night-status.night-status--optional {
+.night-status--optional {
   border: 0.75pt solid var(--mute);
   color: var(--mute);
 }
-.night-status.night-status--either {
+.night-status--either {
   border: 0.75pt solid var(--acc);
   color: var(--acc);
 }
@@ -481,10 +508,10 @@
 
 /* ---- Spread (double page shown open), screen only ---- */
 @media screen {
-  .spread .face:first-child {
+  .face--left {
     box-shadow: inset -13.5pt 0 16.5pt -13.5pt #0004;
   }
-  .spread .face:last-child {
+  .face--right {
     box-shadow: inset 13.5pt 0 16.5pt -13.5pt #0004;
     border-left: 0.75pt solid var(--line);
   }

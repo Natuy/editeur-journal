@@ -5,25 +5,23 @@
  * without touching anything else.
  */
 import { applyFormat, type PageFormat } from '../config/formats';
-import type { Surface } from '../content/creuxval';
-
-/** Lot 0 stand-in for the pack model of lot 1. */
-export type PackForExport = Surface[];
+import type { Pack } from '../model/types';
 
 export interface PdfExporter {
   /** Label shown to the author. */
   readonly label: string;
-  exportPdf(pack: PackForExport, format: PageFormat): Promise<void>;
+  exportPdf(pack: Pack, format: PageFormat): Promise<void>;
 }
 
 /**
  * First implementation: the browser's print dialog, with `@page` set to the
- * chosen format, one face per page. Prints the pack as rendered in the page.
+ * chosen format, one face per page. It prints the page's print rendering of
+ * the pack (every face, in order), which the editor keeps in sync with `pack`.
  */
 export class BrowserPrintExporter implements PdfExporter {
-  readonly label = 'Imprimer / PDF (navigateur)';
+  readonly label = 'Imprimer / PDF';
 
-  async exportPdf(_pack: PackForExport, format: PageFormat): Promise<void> {
+  async exportPdf(_pack: Pack, format: PageFormat): Promise<void> {
     applyFormat(format);
     await document.fonts?.ready;
     window.print();

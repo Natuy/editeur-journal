@@ -2,7 +2,7 @@
 
 Éditeur web statique qui met en page les packs du jeu. Voir `CLAUDE.md` et `docs/cahier-des-charges.md` ; le prototype de référence est `docs/prototype/creuxval.html`.
 
-État actuel : **lot 0 · essai de mise en page** (deux surfaces de Creuxval rendues en faces A4, détection du débordement en direct, sélecteur de format, impression navigateur).
+État actuel : **lot 1 · socle**. L'éditeur ouvre et enregistre des packs, les organise en feuilles et en faces, et met en page les composants paramétrés par l'auteur. Il signale en direct les faces qui débordent. L'exemple « jour 1 » de Creuxval s'ouvre au premier lancement.
 
 ## En local
 
@@ -36,14 +36,24 @@ Chaque push sur `main` compile et déploie le site par GitHub Actions (`.github/
 
 Une seule fois, dans les réglages du dépôt : *Settings → Pages → Build and deployment → Source : GitHub Actions*.
 
+## Fichiers de pack
+
+Un pack est un dossier : `pack.json` (le contenu) et `images/` (les illustrations).
+
+- Chrome et Edge : *Ouvrir…* et *Enregistrer* travaillent directement dans le dossier.
+- Tous les navigateurs : *Importer un dossier…* ou *Importer un fichier…*, et *Exporter* télécharge un `pack.json` autonome, images comprises.
+- La copie de travail est sauvegardée automatiquement dans le navigateur.
+
 ## Organisation du code
 
 | Chemin | Rôle |
 | --- | --- |
 | `src/config/formats.ts` | Formats (A4, A5), marges, zone de sécurité, gabarits : seul endroit où sont écrites les dimensions |
+| `src/model/` | Modèle du pack (JSON), catalogue des composants, règles de placement, numérotation, historique |
+| `src/render/` | Rendu des faces (Preact), commun à l'aperçu et à l'impression |
 | `src/styles/components.css` | Charte graphique des composants, reprise du prototype, en pt et mm |
-| `src/styles/app.css` | Interface autour des faces (écran seulement) |
-| `src/components/` | Rendu des composants à partir de leurs paramètres |
-| `src/content/creuxval.ts` | Contenu du lot 0, codé en dur |
+| `src/styles/app.css` | Interface de l'éditeur (écran seulement) |
+| `src/editor/` | Interface : arborescence, palette, panneau de paramètres, fichiers, sauvegarde automatique |
 | `src/layout/overflow.ts` | Mesure du débordement des faces |
 | `src/export/pdf.ts` | Interface unique « pack → PDF » (impression navigateur pour l'instant) |
+| `src/samples/` | Exemple : jour 1 de Creuxval |
