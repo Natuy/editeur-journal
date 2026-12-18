@@ -77,6 +77,9 @@ export function Tree() {
         <button type="button" class={`tree-page${page === 'map' ? ' current' : ''}`} onClick={() => actions.showPage('map')}>
           Carte des étapes
         </button>
+        <button type="button" class={`tree-page${page === 'landmarks' ? ' current' : ''}`} onClick={() => actions.showPage('landmarks')}>
+          Graphe des repères
+        </button>
         <button type="button" class={`tree-page${page === 'checks' ? ' current' : ''}`} onClick={() => actions.showPage('checks')}>
           Contrôles
         </button>

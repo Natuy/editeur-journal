@@ -1,6 +1,7 @@
 /** Items of the « @ » and « / » menus, read from the current pack. */
 import { refTargets } from '../model/data';
 import { listSteps } from '../model/pack';
+import { refIndex } from '../model/refs';
 import { DEFEAT_SYMBOLS, type BlockType, type Inline } from '../model/types';
 import { CATALOG, FAMILIES } from '../model/catalog';
 import { canInsert, createLandmark, endInlineEdit, insert } from './actions';
@@ -24,6 +25,7 @@ function dataItems(withKind: boolean): SuggestItem[] {
       insert: node({ type: 'env', ref: e.id }),
     })),
     ...listSteps(p).map((s) => ({ label: `§${s.number} ${s.title}`, detail: "Renvoi d'étape", insert: node({ type: 'stepRef', ref: s.id }) })),
+    ...[...refIndex(p).days].sort((a, b) => a[0] - b[0]).map(([day, id]) => ({ label: `Jour ${day}`, detail: 'Renvoi de jour (le numéro)', insert: node({ type: 'dayRef', ref: id }) })),
     ...p.data.echoes.flatMap((e) =>
       e.outcomes.map((o) => ({
         label: `${e.subject} : ${o}`,

@@ -34,6 +34,8 @@ export type Inline =
   | { type: 'symbol'; symbol: DefeatSymbol }
   /** Renvoi d'étape: « §N », N read from the step's position. */
   | { type: 'stepRef'; ref: string }
+  /** Renvoi de jour: the number of the day, read from its En-tête de jour (`ref`). */
+  | { type: 'dayRef'; ref: string }
   /**
    * Renvoi d'écho: « Sujet : issue (Titre du pack) ». `ref` points to an echo
    * of this pack (its subject is then read from the data and `pack` is left

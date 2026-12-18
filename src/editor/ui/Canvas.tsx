@@ -2,7 +2,8 @@
 import { useMemo } from 'preact/hooks';
 import { TEMPLATES, type Template } from '../../config/formats';
 import { describe } from '../../layout/overflow';
-import { allSheets, faceName, stepNumbers } from '../../model/pack';
+import { allSheets, faceName } from '../../model/pack';
+import { refNumbers } from '../../model/refs';
 import { packSheetOf, RenderContext, type RenderContextValue } from '../../render/context';
 import { Face } from '../../render/Face';
 import * as actions from '../actions';
@@ -10,7 +11,9 @@ import { useStore } from '../store';
 import { InlineEditor } from './InlineEditor';
 import { ChecksPage, MapPage, PlayPage } from './Pages';
 import { Palette } from './Palette';
-import { draggedType, endDrag } from './drag';
+import { LandmarkPage } from './LandmarkGraph';
+import { draggedLibraryModel, draggedType, endDrag } from './drag';
+import { placeFromLibrary } from '../game';
 
 /** Render context of the editor canvas: selection marker and in-place editing. */
 function useCanvasContext(selectedId?: string): RenderContextValue {
@@ -25,7 +28,7 @@ function useCanvasContext(selectedId?: string): RenderContextValue {
 export function useRenderContext(selectedId?: string): RenderContextValue {
   const pack = useStore((s) => s.history.present);
   const assets = useStore((s) => s.assets);
-  const numbers = useMemo(() => stepNumbers(pack), [pack]);
+  const numbers = useMemo(() => refNumbers(pack), [pack]);
   const sheet = useMemo(() => packSheetOf(pack), [pack]);
   return useMemo(
     () => ({ numbers, data: pack.data, nightRows: pack.nightRows, pack: sheet, resolveAsset: (p: string) => assets.get(p), selectedId }),
@@ -96,11 +99,13 @@ function onDragOver(e: DragEvent, faceId: string): void {
 function onDrop(e: DragEvent, faceId: string): void {
   const type = draggedType(e);
   const target = dropAt(e, faceId);
+  const model = draggedLibraryModel();
   mark();
   endDrag();
   if (!type || !target) return;
   e.preventDefault();
-  actions.insertAt(type, target.at);
+  if (model) placeFromLibrary(model, target.at);
+  else actions.insertAt(type, target.at);
 }
 
 function onDragLeave(e: DragEvent): void {
@@ -118,6 +123,7 @@ export function Canvas() {
   const ctx = useCanvasContext(selectedId);
   const page = useStore((s) => s.page);
   if (page === 'map') return <MapPage />;
+  if (page === 'landmarks') return <LandmarkPage />;
   if (page === 'checks') return <ChecksPage />;
   if (page === 'play') return <PlayPage />;
 

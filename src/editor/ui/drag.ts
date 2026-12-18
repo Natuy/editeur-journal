@@ -8,9 +8,12 @@ import type { BlockType } from '../../model/types';
 export const DRAG_MIME = 'application/x-editeur-composant';
 
 let dragged: BlockType | undefined;
+let draggedModel: string | undefined;
 
-export function startDrag(e: DragEvent, type: BlockType): void {
+/** `model`: id of a library model being dragged (its type is `type`). */
+export function startDrag(e: DragEvent, type: BlockType, model?: string): void {
   dragged = type;
+  draggedModel = model;
   e.dataTransfer?.setData(DRAG_MIME, type);
   e.dataTransfer?.setData('text/plain', type);
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
@@ -18,6 +21,12 @@ export function startDrag(e: DragEvent, type: BlockType): void {
 
 export function endDrag(): void {
   dragged = undefined;
+  draggedModel = undefined;
+}
+
+/** Library model being dragged, if any. */
+export function draggedLibraryModel(): string | undefined {
+  return draggedModel;
 }
 
 /** Type being dragged from the palette, if the drag came from it. */

@@ -4,9 +4,12 @@
  * redo), exported and imported as its own file.
  */
 import { defaultCharacterFlap, getGame, parseGame, publishEchoes, serializeGame, setGame, type Game } from '../model/game';
-import { apply, notify } from './actions';
+import { apply, insertBlockAt, notify, selectBlock } from './actions';
+import { addToLibrary, blockItem, defeatItem, instantiate, instantiateDefeat, type LibraryItem } from '../model/library';
+import * as ops from '../model/pack';
+import type { InsertPosition } from '../model/pack';
 import { download } from './files';
-import { getState, pack, subscribe } from './store';
+import { getState, pack, setState, subscribe } from './store';
 
 const KEY = 'editeur-journal/game';
 
@@ -22,6 +25,7 @@ export function loadSavedGame(): void {
 
 function store(game: Game): void {
   setGame(game);
+  setState((s) => ({ gameRevision: s.gameRevision + 1 }));
   try {
     localStorage.setItem(KEY, serializeGame(game));
   } catch {
@@ -84,4 +88,51 @@ export function resetCharacterFlap(): void {
   flap.faces[0].id = old.faces[0].id;
   apply({ ...pack(), characterFlap: flap }, 'game:reset');
   notify('Rabat personnage rétabli (version imprimée par défaut).');
+}
+
+// ---- Bibliothèque de modèles ----
+
+export function library(): LibraryItem[] {
+  return getGame().library;
+}
+
+/** Keeps a component of the pack (enemy, encart) as a model for every pack. */
+export function saveBlockToLibrary(blockId: string, name: string): void {
+  const loc = ops.findBlock(pack(), blockId);
+  if (!loc || !name.trim()) return;
+  store({ ...getGame(), library: addToLibrary(library(), blockItem(loc.block, name.trim(), pack())) });
+  notify(`« ${name.trim()} » est dans la bibliothèque : disponible dans la palette de tous les packs.`);
+}
+
+/** Keeps an encart de défaite of the pack data as a model. */
+export function saveDefeatToLibrary(defeatId: string): void {
+  const defeat = pack().data.defeats.find((d) => d.id === defeatId);
+  if (!defeat) return;
+  const item = defeatItem(defeat, pack());
+  store({ ...getGame(), library: addToLibrary(library(), item) });
+  notify(`Encart « ${item.name} » ajouté à la bibliothèque.`);
+}
+
+export function removeFromLibrary(id: string): void {
+  store({ ...getGame(), library: library().filter((x) => x.id !== id) });
+}
+
+/** Places a component model at a position; returns false when it cannot go there. */
+export function placeFromLibrary(id: string, at: InsertPosition): boolean {
+  const item = library().find((x) => x.id === id);
+  if (item?.kind !== 'block') return false;
+  const block = instantiate(item, pack());
+  if (!insertBlockAt(block, at)) return false;
+  selectBlock(block.id);
+  return true;
+}
+
+/** Adds an encart de défaite model to the pack data. */
+export function addDefeatFromLibrary(id: string): void {
+  const item = library().find((x) => x.id === id);
+  if (item?.kind !== 'defeat') return;
+  const p = pack();
+  if (p.data.defeats.some((d) => d.symbol === item.defeat.symbol) && !confirm(`Le pack a déjà un encart ${item.defeat.symbol}. L'ajouter quand même ?`)) return;
+  apply({ ...p, data: { ...p.data, defeats: [...p.data.defeats, instantiateDefeat(item, p)] } });
+  notify(`Encart « ${item.name} » ajouté aux données du pack.`);
 }

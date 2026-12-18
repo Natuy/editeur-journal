@@ -28,7 +28,7 @@ export const DATA_SECTIONS: DataSection[] = [
     itemLabel: 'Repère',
     fields: [
       { kind: 'text', key: 'name', label: 'Nom' },
-      { kind: 'text', key: 'reminder', label: "Rappel d'effet (facultatif)" },
+      { kind: 'text', key: 'reminder', label: "Rappel d'effet (facultatif)", refs: true },
       { kind: 'boolean', key: 'removable', label: 'Peut être décoché' },
     ],
     newItem: () => ({ id: newId(), name: 'Nouveau repère', reminder: '', removable: false }),
@@ -82,7 +82,7 @@ export const DATA_SECTIONS: DataSection[] = [
     fields: [
       { kind: 'text', key: 'name', label: 'Nom' },
       { kind: 'text', key: 'icon', label: 'Icône', placeholder: '◐' },
-      { kind: 'text', key: 'rule', label: 'Règle', multiline: true },
+      { kind: 'text', key: 'rule', label: 'Règle', multiline: true, refs: true },
     ],
     newItem: () => ({ id: newId(), name: 'Nouvel environnement', icon: '', rule: '' }),
   },

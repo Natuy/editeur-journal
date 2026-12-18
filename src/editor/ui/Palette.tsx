@@ -6,6 +6,7 @@ import type { BlockType } from '../../model/types';
 import * as actions from '../actions';
 import { useStore } from '../store';
 import { endDrag, startDrag } from './drag';
+import { library, placeFromLibrary } from '../game';
 
 function Group({ title, types, into }: { title: string; types: BlockType[]; into: boolean }) {
   return (
@@ -43,6 +44,49 @@ function Group({ title, types, into }: { title: string; types: BlockType[]; into
   );
 }
 
+/** Where a library model goes from the current selection: inside the container, else after. */
+function modelPosition(type: BlockType) {
+  for (const into of [true, false]) {
+    const at = actions.insertionPoint(type, into);
+    if (at && actions.validAt(type, at)) return at;
+  }
+  return undefined;
+}
+
+/** Models of the game library (enemies, encarts), reused between packs. */
+function LibraryGroup() {
+  useStore((s) => s.gameRevision);
+  const models = library().filter((x) => x.kind === 'block');
+  if (!models.length) return null;
+  return (
+    <div class="palette-group">
+      <h3>Bibliothèque</h3>
+      <div class="palette-family">
+        <span>Modèles</span>
+        {models.map((m) => {
+          if (m.kind !== 'block') return null;
+          const at = modelPosition(m.block.type);
+          return (
+            <button
+              type="button"
+              key={m.id}
+              class="small palette-model"
+              title={`${CATALOG[m.block.type].label} de la bibliothèque du jeu.\nClique pour l'ajouter ici, ou glisse-le sur la face.`}
+              aria-disabled={!at}
+              draggable
+              onDragStart={(e) => startDrag(e as unknown as DragEvent, m.block.type, m.id)}
+              onDragEnd={endDrag}
+              onClick={() => at && placeFromLibrary(m.id, at)}
+            >
+              {m.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function Palette() {
   const pack = useStore((s) => s.history.present);
   const selectedId = useStore((s) => s.selectedBlockId);
@@ -59,6 +103,7 @@ export function Palette() {
     <section class="palette" aria-label="Palette de composants">
       {container && <Group title={`Dans ce composant (${CATALOG[container.type].label})`} types={allowedTypes(surface, container)} into />}
       <Group title={loc ? 'Après la sélection' : 'À la fin de la face'} types={sameLevel} into={false} />
+      <LibraryGroup />
     </section>
   );
 }

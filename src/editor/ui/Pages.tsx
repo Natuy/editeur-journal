@@ -47,7 +47,7 @@ export function MapPage() {
 }
 
 function IssueItem({ issue }: { issue: Issue }) {
-  const open = () => (issue.blockId ? actions.selectBlock(issue.blockId) : actions.showFace(issue.sheetId, issue.faceIndex));
+  const open = () => (issue.data ? actions.showData() : issue.blockId ? actions.selectBlock(issue.blockId) : actions.showFace(issue.sheetId, issue.faceIndex));
   return (
     <li class={`issue issue--${issue.level}`}>
       <button type="button" onClick={open} title="Ouvrir la face et sélectionner le composant">

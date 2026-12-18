@@ -919,3 +919,157 @@ button.primary {
   background: #fffc;
   cursor: pointer;
 }
+
+/* ---- Writing aid: room taken by the components ---- */
+.face-space h3 {
+  font-size: 0.95rem;
+  margin: 1.2rem 0 0.4rem;
+}
+.face-space details {
+  margin: 0.3rem 0;
+}
+.face-space ol {
+  list-style: none;
+  margin: 0.3rem 0;
+  padding: 0;
+}
+.face-space li button {
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.15rem 0.3rem;
+  min-height: 0;
+}
+.face-space-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #2d55c41f;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* ---- Graphe des repères ---- */
+.landmark-graph {
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  border-radius: 4px;
+  padding: 1.25rem 1.5rem;
+}
+.lg-scroll {
+  overflow-x: auto;
+  margin-top: 0.75rem;
+}
+.landmark-graph svg {
+  font-family: inherit;
+  display: block;
+}
+.lg-group {
+  fill: #e8ecf6;
+}
+.lg-group-text {
+  font-size: 10px;
+  text-anchor: middle;
+  fill: #445;
+}
+.lg-col {
+  cursor: pointer;
+}
+.lg-col-line {
+  stroke: #0000000f;
+}
+.lg-col-text {
+  font-size: 10px;
+  text-anchor: middle;
+  fill: #556;
+}
+.lg-col:hover .lg-col-text {
+  fill: var(--ui-accent);
+  font-weight: 700;
+}
+.lg-lane-line {
+  stroke: #00000018;
+}
+.lg-name {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--ui-ink);
+}
+.lg-status {
+  font-size: 9.5px;
+  fill: #b42318;
+}
+.lg-lane:not(.lg-lane--thread) .lg-name {
+  fill: #b42318;
+}
+.lg-edge {
+  fill: none;
+  stroke: var(--ui-accent);
+  stroke-width: 1.4;
+}
+.lg-arrowhead {
+  fill: var(--ui-accent);
+}
+.lg-node {
+  cursor: pointer;
+}
+.lg-node circle {
+  stroke: var(--ui-accent);
+  stroke-width: 1.5;
+  fill: #fff;
+}
+.lg-node text {
+  font-size: 9px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: var(--ui-accent);
+  pointer-events: none;
+}
+.lg-node--gives circle,
+.lg-node--both circle {
+  fill: var(--ui-accent);
+}
+.lg-node--gives text,
+.lg-node--both text {
+  fill: #fff;
+}
+.lg-node--consumes circle {
+  stroke-dasharray: 3 2;
+}
+.lg-node:hover circle {
+  stroke-width: 3;
+}
+.lg-key {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  border: 1.5px solid var(--ui-accent);
+  vertical-align: -0.05em;
+}
+.lg-key--gives {
+  background: var(--ui-accent);
+}
+.lg-key--consumes {
+  border-style: dashed;
+}
+
+/* ---- Bibliothèque du jeu ---- */
+.library-box {
+  margin: 1rem 0 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px dashed var(--ui-line-dark);
+  border-radius: 6px;
+}
+.library-box h3,
+.library-box h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+.library-box ul {
+  margin: 0.4rem 0;
+  padding-left: 1.1rem;
+}
+.palette-model {
+  font-style: italic;
+}

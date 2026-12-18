@@ -13,13 +13,27 @@ export const envBadge = (ref: string): Inline => ({ type: 'env', ref });
 export const defeatBadge = (symbol: DefeatSymbol): Inline => ({ type: 'defeat', symbol });
 export const boxSymbol = (symbol: DefeatSymbol): Inline => ({ type: 'symbol', symbol });
 export const stepRef = (ref: string): Inline => ({ type: 'stepRef', ref });
+export const dayRef = (ref: string): Inline => ({ type: 'dayRef', ref });
 /** Renvoi d'écho to an echo of this pack (`ref`) or of a published pack (`pack`). */
 export const echoRef = (subject: string, outcome: string, pack = '', ref?: string): Inline =>
   ref ? { type: 'echoRef', subject, outcome, pack, ref } : { type: 'echoRef', subject, outcome, pack };
 
+/** Renvoi in a plain text: « {§:id} » (step) or « {jour:id} » (day header). See refs.ts. */
+export const REF_TOKEN = /\{(§|jour):([^{}]+)\}/g;
+
+/** Plain text as shown: renvoi tokens replaced by their number (« ? » when the target is gone). */
+export function showRefs(value: string, numbers: Map<string, number>): string {
+  if (!value.includes('{')) return value;
+  return value.replace(REF_TOKEN, (_, kind: string, id: string) => {
+    const n = numbers.get(id);
+    return kind === '§' ? `§${n ?? '?'}` : String(n ?? '?');
+  });
+}
+
 /** What inline components need to show their text: the pack data and the step numbers. */
 export interface InlineContext {
   data: PackData;
+  /** Step numbers and day numbers (Renvoi de jour), by block id. */
   numbers: Map<string, number>;
   /** Title of the pack, for a Renvoi d'écho to one of its own echoes. */
   packTitle?: string;
@@ -48,6 +62,8 @@ export function resolveInline(
       return { cls: 'box-symbol', text: item.symbol };
     case 'stepRef':
       return { cls: 'step-ref', text: `§${ctx?.numbers.get(item.ref) ?? '?'}` };
+    case 'dayRef':
+      return { cls: 'day-ref', text: String(ctx?.numbers.get(item.ref) ?? '?') };
     case 'echoRef': {
       const own = item.ref ? ctx?.data.echoes.find((e) => e.id === item.ref) : undefined;
       const head = `${own?.subject ?? item.subject} : ${item.outcome}`;

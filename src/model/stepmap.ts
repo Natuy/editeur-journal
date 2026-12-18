@@ -49,7 +49,7 @@ export interface StepMap {
 // ---- Columns ----
 
 /** Steps in reading order, with their day and the blocks counted with them. */
-interface StepUnit {
+export interface StepUnit {
   column: MapColumn;
   blocks: Block[];
 }
@@ -69,7 +69,7 @@ function groupOf(sheet: Sheet, day: number | undefined): string {
  * face, or with the current step when none follows (« Pendant ta journée »).
  * Night lists are left out: their effects come back every night.
  */
-function stepUnits(pack: Pack): StepUnit[] {
+export function stepUnits(pack: Pack): StepUnit[] {
   const numbers = stepNumbers(pack);
   const units: StepUnit[] = [];
   for (const sheet of [...pack.sheets, pack.folder]) {

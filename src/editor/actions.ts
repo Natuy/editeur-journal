@@ -8,6 +8,7 @@ import { commit, initHistory, redo as redoHistory, undo as undoHistory } from '.
 import * as ops from '../model/pack';
 import { allowedTypes, checkFace, surfaceOf } from '../model/placement';
 import { newId } from '../model/ids';
+import { linkBlock, linkData, refIndex } from '../model/refs';
 import type { Block, BlockType, DataRef, Effect, Pack, PackData, TemplateId } from '../model/types';
 import { revokeAll, type AssetMap } from './assets';
 import { getState, pack, PANEL_WIDTH, saveLayout, setState, type ViewRef } from './store';
@@ -112,7 +113,7 @@ export function showFace(sheetId: string, faceIndex: number): void {
 }
 
 /** Carte des étapes, Contrôles or the test mode, in the centre. */
-export function showPage(page: 'map' | 'checks' | 'play'): void {
+export function showPage(page: 'map' | 'checks' | 'play' | 'landmarks'): void {
   setState({ page, selectedBlockId: undefined, inlineEdit: undefined });
 }
 
@@ -235,14 +236,19 @@ export function insert(type: BlockType, into = false): void {
 
 /** Inserts a new block at an explicit position (drop from the palette), if allowed there. */
 export function insertAt(type: BlockType, at: ops.InsertPosition): boolean {
-  if (!validAt(type, at)) {
-    notify(`Impossible de placer « ${CATALOG[type].label} » ici.`, 'error');
-    return false;
-  }
   const block = ops.createBlock(type);
-  if (!apply(ops.insertBlock(pack(), block, at))) return false;
+  if (!insertBlockAt(block, at)) return false;
   selectBlock(block.id);
   return true;
+}
+
+/** Inserts a given block (a library model) at a position, if allowed there. */
+export function insertBlockAt(block: Block, at: ops.InsertPosition): boolean {
+  if (!validAt(block.type, at)) {
+    notify(`Impossible de placer « ${CATALOG[block.type].label} » ici.`, 'error');
+    return false;
+  }
+  return apply(ops.insertBlock(pack(), block, at));
 }
 
 /** Where a drop lands, shown on the face before the author lets go. */
@@ -287,8 +293,17 @@ function marked(at: ops.InsertPosition): DropTarget {
   return { at, blockId: at.parentId, where: 'into' };
 }
 
+/** Changes parameters of a block; the « §N » and « jour N » written in its texts become renvois. */
 export function updateBlock(id: string, patch: Record<string, unknown>, field: string): void {
-  apply(ops.updateParams(pack(), id, patch), `${id}:${field}`);
+  apply(linkRefs(ops.updateParams(pack(), id, patch), id), `${id}:${field}`);
+}
+
+/** The pack with the written renvois of one block linked. */
+function linkRefs(p: Pack, id: string): Pack {
+  const loc = ops.findBlock(p, id);
+  if (!loc) return p;
+  const linked = linkBlock(loc.block, refIndex(p));
+  return linked === loc.block ? p : ops.replaceBlock(p, linked);
 }
 
 export function removeSelected(): void {
@@ -364,7 +379,9 @@ export function validAt(type: BlockType, at: ops.InsertPosition): boolean {
 // ---- Pack data and effects ----
 
 export function updateData<K extends keyof PackData>(kind: K, items: PackData[K], field: string): void {
-  apply(ops.updateData(pack(), kind, items), `data:${field}`);
+  const next = ops.updateData(pack(), kind, items);
+  const data = linkData(next.data, refIndex(next));
+  apply(data === next.data ? next : { ...next, data }, `data:${field}`);
 }
 
 /** Declares a repère (from the « @ » menu) and returns its reference. */

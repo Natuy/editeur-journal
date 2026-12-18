@@ -5,7 +5,9 @@
  * Enter or a click elsewhere ends the edit.
  */
 import { useEffect, useRef } from 'preact/hooks';
+import { CATALOG } from '../../model/catalog';
 import { findBlock } from '../../model/pack';
+import { fieldAt, linkText, refIndex, refNumbers, showRefs } from '../../model/refs';
 import { getPath, patchAt } from '../../model/paths';
 import type { Block, RichText } from '../../model/types';
 import * as actions from '../actions';
@@ -16,10 +18,14 @@ export function InlineEditor({ block, path, rich }: { block: Block; path: string
   const host = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const initial = getPath(block.params, path) as RichText | string | undefined;
+    const raw = getPath(block.params, path) as RichText | string | undefined;
+    // A plain text with renvois: edited as shown (« §12 »), stored linked.
+    const refs = !rich && fieldAt(CATALOG[block.type].fields, path)?.kind === 'text' && (fieldAt(CATALOG[block.type].fields, path) as { refs?: boolean }).refs;
+    const initial = refs && typeof raw === 'string' ? showRefs(raw, refNumbers(pack())) : raw;
     const editor = createInlineEditor(host.current!, initial ?? (rich ? [] : ''), rich, (value) => {
       const current = findBlock(pack(), block.id)?.block;
-      if (current) actions.updateBlock(block.id, patchAt(current.params, path, value), `inline:${path}`);
+      const stored = refs && typeof value === 'string' ? linkText(value, refIndex(pack())) : value;
+      if (current) actions.updateBlock(block.id, patchAt(current.params, path, stored), `inline:${path}`);
     });
     let done = false;
     const finish = () => {

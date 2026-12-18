@@ -8,12 +8,13 @@ import type { DataSource, Field } from '../../model/catalog';
 import { columnWidthMm, PRINT, TEMPLATES, type Template } from '../../config/formats';
 import { checkResolution, type ResolutionCheck } from '../../layout/resolution';
 import { GAME_RESOURCES, refTargets } from '../../model/data';
-import { findBlock, packFormat, stepNumbers } from '../../model/pack';
+import { findBlock, packFormat } from '../../model/pack';
+import { linkText, refIndex, refNumbers, showRefs } from '../../model/refs';
 import type { DataRef, Pack, RichText } from '../../model/types';
 import { ACCEPTED_IMAGES, assetPath, makeAsset } from '../assets';
 import { createRichTextEditor, insertKeyword, insertTest, setEditorContext, startSuggestion, syncEditor } from '../richtext-editor';
 import { STATS } from '../suggestions';
-import { getState, setState, useStore } from '../store';
+import { getState, pack, setState, useStore } from '../store';
 import { notify } from '../actions';
 
 /** Change callback: the new value, and a key naming the edited field (to merge typing in the undo history). */
@@ -93,7 +94,7 @@ function BooleanField(props: { label: string; value: boolean; onChange: (v: bool
 /** Keeps the editors' view of the pack data and step numbers current. */
 function useEditorContext(): void {
   const p = useStore((st) => st.history.present);
-  const numbers = useMemo(() => stepNumbers(p), [p]);
+  const numbers = useMemo(() => refNumbers(p), [p]);
   setEditorContext({ data: p.data, numbers, packTitle: p.title });
 }
 
@@ -499,11 +500,28 @@ function RichListField(props: { field: Extract<Field, { kind: 'richlist' }>; val
   );
 }
 
+/** Plain text whose « §N » and « jour N » become renvois: shown with the current numbers. */
+export function RefTextField(props: { field: { label: string; multiline?: boolean; placeholder?: string }; value: string; onChange: (v: string) => void }) {
+  const p = useStore((s) => s.history.present);
+  const numbers = useMemo(() => refNumbers(p), [p]);
+  const { field } = props;
+  return (
+    <TextField
+      label={field.label}
+      value={showRefs(props.value, numbers)}
+      onChange={(v) => props.onChange(linkText(v, refIndex(pack())))}
+      multiline={field.multiline}
+      placeholder={field.placeholder}
+    />
+  );
+}
+
 /** Editor for one declared field. */
 export function FieldEditor({ field, value, onChange }: { field: Field; value: unknown; onChange: OnChange<unknown> }) {
   const set = (v: unknown) => onChange(v, field.key);
   switch (field.kind) {
     case 'text':
+      if (field.refs) return <RefTextField field={field} value={String(value ?? '')} onChange={set} />;
       return <TextField label={field.label} value={String(value ?? '')} onChange={set} multiline={field.multiline} placeholder={field.placeholder} />;
     case 'number':
       return <NumberField label={field.label} value={Number(value ?? 0)} onChange={set} min={field.min} max={field.max} />;
