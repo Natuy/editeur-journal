@@ -80,6 +80,9 @@ export function Tree() {
         <button type="button" class={`tree-page${page === 'landmarks' ? ' current' : ''}`} onClick={() => actions.showPage('landmarks')}>
           Graphe des repères
         </button>
+        <button type="button" class={`tree-page${page === 'balance' ? ' current' : ''}`} onClick={() => actions.showPage('balance')}>
+          Équilibrage
+        </button>
         <button type="button" class={`tree-page${page === 'checks' ? ' current' : ''}`} onClick={() => actions.showPage('checks')}>
           Contrôles
         </button>

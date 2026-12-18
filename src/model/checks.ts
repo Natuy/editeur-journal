@@ -5,6 +5,7 @@
  */
 import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
+import { amounts } from './balance';
 import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
 import { richTexts } from './effects';
@@ -65,14 +66,6 @@ function readingSheets(pack: Pack): Sheet[] {
   return [...pack.sheets, pack.folder];
 }
 
-/** Integer quantities of an effect: « +2 à +4 » → [2, 4]; « +1 ×3 » → [3]. */
-function amounts(quantity: string): number[] {
-  const q = quantity.replace(/−/g, '-');
-  const times = /×\s*(\d+)/.exec(q);
-  const nums = [...q.replace(/×\s*\d+/, '').matchAll(/\d+/g)].map((m) => Number(m[0]));
-  if (!nums.length) return [1];
-  return times ? nums.map((n) => n * Number(times[1])) : nums;
-}
 
 export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResult> = new Map()): Issue[] {
   const issues: Issue[] = [];

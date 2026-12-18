@@ -114,7 +114,7 @@ export function showFace(sheetId: string, faceIndex: number): void {
 }
 
 /** Carte des étapes, Contrôles or the test mode, in the centre. */
-export function showPage(page: 'map' | 'checks' | 'play' | 'landmarks' | 'text'): void {
+export function showPage(page: 'map' | 'checks' | 'play' | 'landmarks' | 'text' | 'balance'): void {
   setState({ page, selectedBlockId: undefined, inlineEdit: undefined });
 }
 

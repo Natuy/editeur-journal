@@ -54,7 +54,7 @@ export interface StepUnit {
   blocks: Block[];
 }
 
-function groupOf(sheet: Sheet, day: number | undefined): string {
+export function groupOf(sheet: Sheet, day: number | undefined): string {
   if (sheet.role === 'creation') return 'Création';
   if (sheet.role === 'folder') return 'Bilan';
   return day !== undefined ? `Jour ${day}` : sheet.days.length ? `Jour ${sheet.days[0]}` : 'Jour';

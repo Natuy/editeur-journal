@@ -51,6 +51,16 @@ La page *Texte du pack* (arborescence, ou Ctrl+Maj+F) montre tous les textes du 
 
 La typographie française est appliquée pendant la saisie (espace insécable avant « ; : ! ? » et dans les guillemets, guillemets « » pour "…", « … » pour « ... »), et peut être corrigée en une fois sur tout le pack depuis la même page. La correction pendant la saisie se désactive sur cette page.
 
+## Équilibrage
+
+La page *Équilibrage* (arborescence) calcule ce que les dés font du pack, à partir de ce qui est déjà saisi :
+
+- **Tests** : la chance de réussir chaque Balise de test (2d6 + caractéristique ≥ ND), pour une caractéristique de 1 à 3.
+- **Combats** : chaque Bloc ennemi est joué 4 000 fois. L'attaque (« 2d6 + Force ≥ 7 inflige 2 dégâts »), la variante liée à un repère, la préparation (« coche 2 cases d'office »), les intentions (« tu perds 3 PV », « regagne 2 PV », « ta prochaine attaque prend −1 ») et l'état nommé comme « Rage » sont lus dans son texte ; ce qui n'a pas pu être lu est signalé.
+- **Ressources** : la valeur la plus basse et la plus haute possibles à la fin de chaque journée, lues dans les effets des étapes et dans les lignes de nuit.
+
+Les PV de départ, un modificateur des jets (−2 dans l'Obscur) et un bonus aux dégâts se règlent en haut de la page.
+
 ## Fichier du jeu
 
 Le rabat personnage et la bibliothèque des échos des packs publiés sont communs à tous les packs : ils ne sont pas dans `pack.json`. Le navigateur les garde ; le panneau du rabat personnage les exporte et les importe dans un fichier `jeu.json`.
@@ -66,6 +76,7 @@ Le rabat personnage et la bibliothèque des échos des packs publiés sont commu
 | `src/styles/app.css` | Interface de l'éditeur (écran seulement) |
 | `src/editor/` | Interface : arborescence, palette, panneau de paramètres (onglet Effets), données du pack, texte riche avec autocomplétion « @ » et « / », fichiers, sauvegarde automatique |
 | `src/model/texts.ts`, `src/model/typography.ts` | Index de tous les textes du pack (relecture, recherche et remplacement), typographie française |
+| `src/model/balance.ts` | Équilibrage : chances des tests, lecture et simulation des blocs ennemis, ressources jour après jour |
 | `src/layout/overflow.ts` | Mesure du débordement des faces |
 | `src/layout/resolution.ts` | Contrôle de résolution des illustrations à leur largeur imprimée |
 | `src/export/pdf.ts` | Interface unique « pack → PDF » (impression navigateur pour l'instant) |
