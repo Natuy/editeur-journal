@@ -531,6 +531,44 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
 
 export const CATALOG = defs as { [T in BlockType]: ComponentDef<T> };
 
+/** What each component is for and how it looks: shown to the author on hover. */
+export const DESCRIPTIONS: Record<BlockType, string> = {
+  dayHeader: 'Ligne en gras couleur accent, avant le titre : numéro du jour, sous-titre, environnement et encart à lire à 0 PV.',
+  pageTitle: 'Grand titre en petites capitales, en haut de la face.',
+  lede: "Phrase d'introduction en italique grisé, sous le titre.",
+  step: "Paragraphe numéroté (§N) avec un titre. Contient le texte, les choix, tables et combats de l'étape. Le numéro se met à jour tout seul.",
+  paragraph: 'Texte courant, avec gras, italique et composants en ligne.',
+  list: 'Liste à puces ; chaque élément peut avoir des sous-éléments.',
+  illustration: 'Image sur toute la largeur du texte (SVG, PNG ou JPG). Une image trop petite pour l’impression est signalée.',
+  turnHint: 'Consigne en bas de face pour retourner la feuille. Toujours le dernier composant de sa face.',
+  faceNote: 'Petite mention grisée, par exemple « Face 1 · couverture » ou le rappel sous le titre d’un rabat.',
+  choice: 'Liste d’options dont le joueur choisit une seule, chacune avec une case à cocher. Libellé en gras facultatif.',
+  resultTable: 'Table de résultats d’un dé : une plage par ligne, et une règle de relance facultative.',
+  shop: 'Tableau d’articles et de prix.',
+  consequences: 'Encadré en pointillé « ↻ … » : ce que le verso révèle. Contient des paragraphes et des listes.',
+  endBanner: 'Bandeau de fin de journée entre deux filets : « ☾ Fin du jour » et une consigne.',
+  nightList: 'Actions de la nuit à cocher, avec leur statut et leur effet. Suit toujours un bandeau de fin.',
+  cardChoice: 'Cartes côte à côte, titre en petites capitales et description ; le joueur coche celle qu’il choisit.',
+  rulesBox: 'Encart de règles : un terme en gras puis son explication, ligne par ligne.',
+  track: 'Rangée de cases à cocher (compte à rebours, berceuse…), libre ou liée à une piste déclarée.',
+  enemy: 'Bloc de combat : PV en cases, préparation, ton attaque et table d’intention de l’ennemi.',
+  sectionTitle: 'Petit titre de rubrique en petites capitales, couleur accent.',
+  counter: 'Libellé à gauche, valeur à droite, filet en pointillé. Peut montrer une ressource déclarée.',
+  checkbox: 'Case et libellé, avec un rappel d’effet facultatif en petit dessous.',
+  packNumber: '« Pack N » en petit, couleur claire, au-dessus du titre de la couverture.',
+  synopsis: 'Le synopsis du pack, en corps un peu plus grand, sur une largeur limitée.',
+  techSheet: 'Ligne courte : nombre de jours, de feuilles et règle nouvelle, calculée.',
+  defeatBox: 'Encadré plein : symbole, titre et texte d’un encart de défaite déclaré.',
+  nextPack: 'Bloc sombre qui annonce le pack suivant : numéro, titre et accroche.',
+  echoLine: 'Sujet d’un écho à gauche, ses issues à cocher à droite, filet en pointillé.',
+  sortColumns: 'Trois cartes côte à côte (ce qu’on emporte, vend, laisse), chacune avec un titre et une liste.',
+  pocket: 'Dessin de poche avec une feuille qui dépasse, et un texte sur la poche.',
+  freeText: 'Cadre vide que le joueur remplit ; le texte d’exemple est grisé.',
+  traitBox: 'Encart du trait choisi par le joueur : fond clair, filet vertical couleur accent.',
+  gauge: 'Barre horizontale remplie selon une ressource, rapportée à un maximum.',
+  helpBox: 'Court rappel sur fond clair, avec un bouton de renvoi facultatif.',
+};
+
 export const FAMILIES: Family[] = ['Titres et texte', 'Blocs de jeu', 'Encarts', 'Combat', 'Fin de journée', 'Chemise', 'Rabats'];
 
 export function componentDef<T extends BlockType>(type: T): ComponentDef<T> {

@@ -1,10 +1,11 @@
-import { useRef } from 'preact/hooks';
-import { FORMATS, type FormatId } from '../../config/formats';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { pdfExporter } from '../../export/pdf';
+import { packFormat } from '../../model/pack';
 import * as actions from '../actions';
 import * as fileActions from '../fileActions';
 import { canUseFolders } from '../files';
-import { getState, pack, useStore } from '../store';
+import { pack, useStore } from '../store';
 
 /** Imports the chosen files, then clears the input so the same files can be chosen again. */
 function importAndReset(input: HTMLInputElement): void {
@@ -13,8 +14,45 @@ function importAndReset(input: HTMLInputElement): void {
   });
 }
 
+/** A toolbar button opening a list of actions; closes on choice, outside click or Escape. */
+function Menu({ label, children }: { label: string; children: ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  return (
+    <div class="menu" ref={root}>
+      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {label} ▾
+      </button>
+      {open && (
+        <div class="menu-list" role="menu" onClick={(e) => (e.target as HTMLElement).closest('button') && setOpen(false)}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Item({ onClick, title, children }: { onClick: () => void; title?: string; children: ComponentChildren }) {
+  return (
+    <button type="button" role="menuitem" title={title} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
 export function Toolbar() {
-  const formatId = useStore((s) => s.formatId);
   const zoom = useStore((s) => s.zoom);
   const canUndo = useStore((s) => s.history.past.length > 0);
   const canRedo = useStore((s) => s.history.future.length > 0);
@@ -38,31 +76,36 @@ export function Toolbar() {
         <button type="button" onClick={fileActions.newPack}>
           Nouveau
         </button>
-        {folders && (
-          <button type="button" onClick={() => void fileActions.openFolder()}>
-            Ouvrir…
-          </button>
-        )}
-        <button type="button" onClick={() => void fileActions.save()} title={folders ? 'Enregistrer dans le dossier du pack (Ctrl+S)' : 'Télécharger le pack (Ctrl+S)'}>
-          Enregistrer
-        </button>
-        {folders && (
-          <button type="button" onClick={() => void fileActions.save(true)}>
-            Enregistrer sous…
-          </button>
-        )}
-        <button type="button" onClick={() => folderInput.current?.click()} title="Importer un dossier de pack (pack.json et images)">
-          Importer un dossier…
-        </button>
-        <button type="button" onClick={() => fileInput.current?.click()} title="Importer un pack.json">
-          Importer un fichier…
-        </button>
-        <button type="button" onClick={() => void fileActions.exportFile()} title="Télécharger un pack.json autonome, images comprises">
-          Exporter
-        </button>
-        <button type="button" onClick={() => void fileActions.openExample()}>
-          Exemple : Creuxval
-        </button>
+        <Menu label="Importer">
+          {folders && (
+            <Item onClick={() => void fileActions.openFolder()} title="Ouvrir le dossier d'un pack et y enregistrer ensuite">
+              Ouvrir un dossier de pack…
+            </Item>
+          )}
+          <Item onClick={() => folderInput.current?.click()} title="Importer un dossier de pack (pack.json et images)">
+            Importer un dossier…
+          </Item>
+          <Item onClick={() => fileInput.current?.click()} title="Importer un pack.json">
+            Importer un fichier…
+          </Item>
+          <hr />
+          <Item onClick={() => void fileActions.openExample()} title="Le pack 1 complet, repris du prototype">
+            Exemple : Creuxval
+          </Item>
+        </Menu>
+        <Menu label="Exporter">
+          <Item onClick={() => void fileActions.save()} title={folders ? 'Enregistrer dans le dossier du pack (Ctrl+S)' : 'Télécharger le pack (Ctrl+S)'}>
+            Enregistrer
+          </Item>
+          {folders && <Item onClick={() => void fileActions.save(true)}>Enregistrer sous…</Item>}
+          <Item onClick={() => void fileActions.exportFile()} title="Télécharger un pack.json autonome, images comprises">
+            Fichier autonome (.json)
+          </Item>
+          <hr />
+          <Item onClick={() => void pdfExporter.exportPdf(pack(), packFormat(pack()))} title="Une face par page, au format du pack">
+            {pdfExporter.label}
+          </Item>
+        </Menu>
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => importAndReset(e.currentTarget)} />
         <input
           ref={folderInput}
@@ -83,16 +126,6 @@ export function Toolbar() {
       </div>
       <div class="toolbar-group">
         <label>
-          Format{' '}
-          <select value={formatId} onChange={(e) => actions.setFormat(e.currentTarget.value as FormatId)}>
-            {Object.values(FORMATS).map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
           Zoom{' '}
           <select value={String(zoom)} onChange={(e) => actions.setZoom(Number(e.currentTarget.value))}>
             <option value="0.5">50 %</option>
@@ -100,9 +133,6 @@ export function Toolbar() {
             <option value="1">100 %</option>
           </select>
         </label>
-        <button type="button" class="primary" onClick={() => void pdfExporter.exportPdf(pack(), FORMATS[getState().formatId])}>
-          {pdfExporter.label}
-        </button>
       </div>
     </header>
   );

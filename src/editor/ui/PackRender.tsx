@@ -4,11 +4,10 @@
  * and what the browser prints.
  */
 import { useEffect, useRef } from 'preact/hooks';
-import { FORMATS } from '../../config/formats';
 import { measureFace, type OverflowResult } from '../../layout/overflow';
 import { RenderContext } from '../../render/context';
 import { Face } from '../../render/Face';
-import { allSheets } from '../../model/pack';
+import { allSheets, packFormat } from '../../model/pack';
 import { getState, setState, useStore } from '../store';
 import { useRenderContext } from './Canvas';
 
@@ -23,7 +22,7 @@ function sameResults(a: ReadonlyMap<string, OverflowResult>, b: ReadonlyMap<stri
 
 export function PackRender() {
   const pack = useStore((s) => s.history.present);
-  const formatId = useStore((s) => s.formatId);
+  const format = useStore((s) => packFormat(s.history.present));
   const ctx = useRenderContext();
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
@@ -33,7 +32,6 @@ export function PackRender() {
     const measure = () => {
       cancelAnimationFrame(frame.current);
       frame.current = requestAnimationFrame(() => {
-        const format = FORMATS[getState().formatId];
         const results = new Map<string, OverflowResult>();
         el.querySelectorAll<HTMLElement>('.face').forEach((face) => results.set(face.dataset.faceId!, measureFace(face, format)));
         if (!sameResults(results, getState().overflow)) setState({ overflow: results });
@@ -51,7 +49,7 @@ export function PackRender() {
       document.fonts?.removeEventListener?.('loadingdone', measure);
       cancelAnimationFrame(frame.current);
     };
-  }, [pack, formatId, ctx]);
+  }, [pack, format, ctx]);
 
   return (
     <div class="pack-render" ref={root} aria-hidden="true">

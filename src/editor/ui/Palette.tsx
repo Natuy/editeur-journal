@@ -1,5 +1,5 @@
 /** Component palette, by family. Offers only what the current position accepts. */
-import { CATALOG, FAMILIES } from '../../model/catalog';
+import { CATALOG, DESCRIPTIONS, FAMILIES } from '../../model/catalog';
 import { findBlock, findFace } from '../../model/pack';
 import { allowedTypes, surfaceOf } from '../../model/placement';
 import type { BlockType } from '../../model/types';
@@ -17,7 +17,7 @@ function Group({ title, types, into }: { title: string; types: BlockType[]; into
           <div class="palette-family" key={family}>
             <span>{family}</span>
             {inFamily.map((t) => (
-              <button type="button" key={t} class="small" disabled={!actions.canInsert(t, into)} onClick={() => actions.insert(t, into)}>
+              <button type="button" key={t} class="small" title={DESCRIPTIONS[t]} disabled={!actions.canInsert(t, into)} onClick={() => actions.insert(t, into)}>
                 {CATALOG[t].label}
               </button>
             ))}

@@ -13,7 +13,7 @@
  *   En-tête de jour .day-header · Titre de page h2 · Chapeau .lede
  *   Étape .step (.step-number, .step-title) · Paragraphe p · Liste ul
  *   Illustration .illustration · Consigne de tourne .turn-hint
- *   Mention de face .face-note · Choix .choice · Table de résultats .result-table
+ *   Mention de face .face-note · Choix .choice (.choice-box) · Table de résultats .result-table
  *   Boutique .shop · Piste de cases .track (.track--countdown, .track-box)
  *   Bloc ennemi .enemy · Encart de règles .rules-box
  *   Encart de conséquences .consequences · Encart de défaite .defeat-box
@@ -247,6 +247,7 @@
   margin: 9pt 0;
 }
 .card-choice > div {
+  position: relative;
   border: 1.5pt solid var(--line);
   border-radius: 6pt;
   padding: 9pt;
@@ -254,12 +255,43 @@
 }
 .card-choice strong {
   display: block;
+  padding-inline-end: 15pt;
   font-family: 'Alegreya SC', serif;
   font-size: 15pt;
 }
 .card-choice span {
   font-size: 11.25pt;
   color: var(--mute);
+}
+
+/*
+ * Case of a Choix or a Choix en cartes: the player ticks the decision taken.
+ * In a Choix it takes the place of the bullet, in the same indent.
+ */
+.choice > ul {
+  list-style: none;
+}
+.choice > ul > li {
+  position: relative;
+}
+.choice-box {
+  position: absolute;
+  width: 0.75em;
+  height: 0.75em;
+  border: 0.75pt solid var(--ink);
+  border-radius: 1.5pt;
+  background: var(--paper);
+}
+.choice > ul > li > .choice-box {
+  left: -1.25em;
+  top: 0.4em;
+}
+.card-choice .choice-box {
+  top: 9pt;
+  right: 9pt;
+  width: 12pt;
+  height: 12pt;
+  border-width: 1.2pt;
 }
 
 /* ---- Combat ---- */

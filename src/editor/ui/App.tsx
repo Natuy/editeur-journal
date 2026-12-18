@@ -1,6 +1,8 @@
 import { useEffect } from 'preact/hooks';
-import { applyFormat, FORMATS } from '../../config/formats';
-import { useStore } from '../store';
+import { applyFormat } from '../../config/formats';
+import { packFormat } from '../../model/pack';
+import * as actions from '../actions';
+import { getState, PANEL_WIDTH, useStore } from '../store';
 import { Canvas } from './Canvas';
 import { Inspector } from './Inspector';
 import { PackRender } from './PackRender';
@@ -17,21 +19,73 @@ function Notice() {
   );
 }
 
+/** Drag handle on the edge of the parameter column: drag to widen or narrow it. */
+function PanelResizer() {
+  const width = useStore((s) => s.panelWidth);
+  const start = (e: PointerEvent) => {
+    e.preventDefault();
+    const handle = e.currentTarget as HTMLElement;
+    handle.setPointerCapture(e.pointerId);
+    const x0 = e.clientX;
+    const w0 = getState().panelWidth;
+    const move = (ev: PointerEvent) => actions.setPanelWidth(w0 + (x0 - ev.clientX));
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      actions.setPanelWidth(getState().panelWidth, true);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+  };
+  return (
+    <div
+      class="resizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Largeur de la colonne des paramètres"
+      aria-valuenow={width}
+      aria-valuemin={PANEL_WIDTH.min}
+      aria-valuemax={PANEL_WIDTH.max}
+      tabIndex={0}
+      title="Glisser pour élargir ou réduire la colonne"
+      onPointerDown={start}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') actions.setPanelWidth(width + 20, true);
+        if (e.key === 'ArrowRight') actions.setPanelWidth(width - 20, true);
+      }}
+    />
+  );
+}
+
 export function App() {
-  const formatId = useStore((s) => s.formatId);
-  useEffect(() => applyFormat(FORMATS[formatId]), [formatId]);
+  const format = useStore((s) => packFormat(s.history.present));
+  useEffect(() => applyFormat(format), [format]);
+  const collapsed = useStore((s) => s.treeCollapsed);
+  const panelWidth = useStore((s) => s.panelWidth);
   return (
     <>
-      <div class="app">
+      <div class={`app${collapsed ? ' app--tree-collapsed' : ''}`} style={{ '--panel-w': `${panelWidth}px` }}>
         <Toolbar />
         <aside class="left">
-          <Tree />
+          <button
+            type="button"
+            class="tree-toggle"
+            aria-expanded={!collapsed}
+            title={collapsed ? "Déplier l'arborescence" : "Replier l'arborescence"}
+            onClick={actions.toggleTree}
+          >
+            {collapsed ? '»' : '«'}
+          </button>
+          {!collapsed && <Tree />}
         </aside>
         <main class="center">
           <Canvas />
         </main>
         <aside class="right">
-          <Inspector />
+          <PanelResizer />
+          <div class="right-scroll">
+            <Inspector />
+          </div>
         </aside>
         <Notice />
       </div>

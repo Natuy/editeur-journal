@@ -7,7 +7,18 @@ import { packSheetOf, RenderContext, type RenderContextValue } from '../../rende
 import { Face } from '../../render/Face';
 import * as actions from '../actions';
 import { useStore } from '../store';
+import { InlineEditor } from './InlineEditor';
 import { Palette } from './Palette';
+
+/** Render context of the editor canvas: selection marker and in-place editing. */
+function useCanvasContext(selectedId?: string): RenderContextValue {
+  const base = useRenderContext(selectedId);
+  const active = useStore((s) => s.inlineEdit);
+  return useMemo(
+    () => ({ ...base, edit: { active: active && { blockId: active.blockId, path: active.path }, Editor: InlineEditor } }),
+    [base, active?.blockId, active?.path],
+  );
+}
 
 export function useRenderContext(selectedId?: string): RenderContextValue {
   const pack = useStore((s) => s.history.present);
@@ -20,6 +31,28 @@ export function useRenderContext(selectedId?: string): RenderContextValue {
   );
 }
 
+/** Distance from a point to the nearest line box of an element, px. */
+function distance(el: HTMLElement, x: number, y: number): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (const r of el.getClientRects()) {
+    const dx = Math.max(r.left - x, 0, x - r.right);
+    const dy = Math.max(r.top - y, 0, y - r.bottom);
+    best = Math.min(best, Math.hypot(dx, dy));
+  }
+  return best;
+}
+
+/** The text nearest to a point, if one is close enough (a line or so). */
+function nearest(texts: HTMLElement[], x: number, y: number): HTMLElement | null {
+  let found: HTMLElement | null = null;
+  let best = 40;
+  for (const t of texts) {
+    const d = distance(t, x, y);
+    if (d < best) [found, best] = [t, d];
+  }
+  return found;
+}
+
 export function Canvas() {
   const pack = useStore((s) => s.history.present);
   const view = useStore((s) => s.view);
@@ -27,7 +60,7 @@ export function Canvas() {
   const overflow = useStore((s) => s.overflow);
   const activeFaceId = useStore((s) => s.activeFaceId);
   const selectedId = useStore((s) => s.selectedBlockId);
-  const ctx = useRenderContext(selectedId);
+  const ctx = useCanvasContext(selectedId);
 
   const sheet = view && allSheets(pack).find((s) => s.id === view.sheetId);
   if (!sheet || !view) {
@@ -42,13 +75,31 @@ export function Canvas() {
   const frameSize = (TEMPLATES[sheet.template] as Template).size;
 
   const onClick = (e: MouseEvent, faceId: string) => {
+    if ((e.target as HTMLElement).closest('.inline-edit')) return;
     const target = (e.target as HTMLElement).closest<HTMLElement>('[data-block-id]');
     if (target) actions.selectBlock(target.dataset.blockId);
     else actions.setActiveFace(faceId);
   };
 
+  /** Double-click on a text of the face: edit it in place. */
+  const onDblClick = (e: MouseEvent) => {
+    const target = e.target as HTMLElement;
+    let text = target.closest<HTMLElement>('[data-edit]');
+    // Beside the text (end of a line, padding): the block's text nearest to the click.
+    if (!text) {
+      const owner = target.closest<HTMLElement>('[data-block-id]');
+      const own = owner ? [...owner.querySelectorAll<HTMLElement>('[data-edit]')].filter((t) => t.closest('[data-block-id]') === owner) : [];
+      text = nearest(own, e.clientX, e.clientY);
+    }
+    const block = text?.closest<HTMLElement>('[data-block-id]');
+    if (!text || !block) return;
+    e.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    actions.startInlineEdit(block.dataset.blockId!, text.dataset.edit!, e.clientX, e.clientY);
+  };
+
   return (
-    <div class="canvas" style={{ '--zoom': String(zoom) }}>
+    <div class="canvas" style={{ '--zoom': String(zoom) }} onDblClick={(e) => onDblClick(e as unknown as MouseEvent)}>
       <Palette />
       <RenderContext.Provider value={ctx}>
         <div class={`faces${spread ? ' spread' : ''}`}>

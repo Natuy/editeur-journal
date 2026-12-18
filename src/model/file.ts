@@ -5,6 +5,7 @@
  * The self-contained variant (export on browsers without folder access)
  * embeds the images in pack.json as data URLs under `assets`.
  */
+import { DEFAULT_FORMAT, FORMATS } from '../config/formats';
 import { CATALOG } from './catalog';
 import { emptyData } from './data';
 import { newId } from './ids';
@@ -70,6 +71,7 @@ export function parse(json: string): PackFile {
   if ((data.version ?? 1) < 2) migrateV1(pack);
   if ((data.version ?? 1) < 3) migrateV2(pack);
   pack.firstStepNumber ??= 0;
+  if (!(typeof pack.format === 'string' && pack.format in FORMATS)) pack.format = DEFAULT_FORMAT;
   pack.data = { ...emptyData(), ...pack.data };
   pack.nightRows ??= defaultNightRows();
   pack.folder ??= createFolder();

@@ -2,7 +2,7 @@
  * Pure operations on a pack. Each returns a new pack and leaves its input
  * untouched, which keeps the undo history simple (a list of snapshots).
  */
-import { TEMPLATES } from '../config/formats';
+import { DEFAULT_FORMAT, FORMATS, TEMPLATES, type FormatId, type PageFormat } from '../config/formats';
 import { CATALOG } from './catalog';
 import { emptyData } from './data';
 import { characterFlapCopy } from './game';
@@ -90,6 +90,7 @@ export function createFolder(): Sheet {
 export function createPack(): Pack {
   return {
     id: newId(),
+    format: DEFAULT_FORMAT,
     number: 1,
     title: 'Nouveau pack',
     synopsis: '',
@@ -102,6 +103,11 @@ export function createPack(): Pack {
     questFlap: createQuestFlap(),
     characterFlap: characterFlapCopy(),
   };
+}
+
+/** Page format of a pack; an unknown id falls back to the default format. */
+export function packFormat(pack: Pick<Pack, 'format'>): PageFormat {
+  return FORMATS[pack.format as FormatId] ?? FORMATS[DEFAULT_FORMAT];
 }
 
 /** Every sheet with faces to edit: the chemise, the pack's sheets, then the flaps. */
