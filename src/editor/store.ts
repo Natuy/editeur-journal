@@ -35,6 +35,8 @@ export interface EditorState {
   inspectSheetId?: string;
   /** The pack data panel is shown in place of the parameters. */
   dataPanel: boolean;
+  /** Generated page shown in the centre in place of the faces. */
+  page?: 'map' | 'checks';
   zoom: number;
   /** The tree column is folded to a thin strip. */
   treeCollapsed: boolean;

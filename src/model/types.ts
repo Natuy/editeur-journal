@@ -236,6 +236,8 @@ export interface Resource {
   start: number;
   /** Resale price, free text (« 3 or »). */
   resale: string;
+  /** An object (Pioche, Lanterne) rather than a resource: listed with the objects on the step map. */
+  object?: boolean;
 }
 
 export interface Environment {

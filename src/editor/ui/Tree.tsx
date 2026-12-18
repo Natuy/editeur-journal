@@ -8,7 +8,7 @@ import { useStore } from '../store';
 
 /** Buttons of a sheet's views (faces, or open spreads). */
 function ViewButtons({ sheet }: { sheet: Sheet }) {
-  const view = useStore((s) => s.view);
+  const view = useStore((s) => (s.page ? undefined : s.view));
   const overflow = useStore((s) => s.overflow);
   return (
     <ul>
@@ -35,7 +35,7 @@ function ViewButtons({ sheet }: { sheet: Sheet }) {
 
 /** One-face sheet shown as a single button (flaps). */
 function FlapButton({ sheet, label }: { sheet: Sheet; label: string }) {
-  const view = useStore((s) => s.view);
+  const view = useStore((s) => (s.page ? undefined : s.view));
   const overflow = useStore((s) => s.overflow);
   const current = view?.sheetId === sheet.id;
   const bad = overflow.get(sheet.faces[0].id)?.fits === false;
@@ -56,22 +56,31 @@ export function Tree() {
   const pack = useStore((s) => s.history.present);
   const view = useStore((s) => s.view);
   const dataPanel = useStore((s) => s.dataPanel);
+  const page = useStore((s) => s.page);
   const selected = useStore((s) => s.selectedBlockId);
   const [dragged, setDragged] = useState<string | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
 
   return (
     <nav class="tree" aria-label="Arborescence du pack">
-      <button type="button" class={`tree-pack${view || dataPanel ? '' : ' current'}`} onClick={actions.showPack}>
+      <button type="button" class={`tree-pack${view || dataPanel || page ? '' : ' current'}`} onClick={actions.showPack}>
         <small>Pack {pack.number}</small>
         {pack.title || 'Sans titre'}
       </button>
-      <button type="button" class={`tree-data${dataPanel && !selected ? ' current' : ''}`} onClick={actions.showData}>
+      <button type="button" class={`tree-data${dataPanel && !selected && !page ? ' current' : ''}`} onClick={actions.showData}>
         Données du pack
         <small>
           {pack.data.landmarks.length} repères · {pack.data.quests.length} quêtes
         </small>
       </button>
+      <div class="tree-pages">
+        <button type="button" class={`tree-page${page === 'map' ? ' current' : ''}`} onClick={() => actions.showPage('map')}>
+          Carte des étapes
+        </button>
+        <button type="button" class={`tree-page${page === 'checks' ? ' current' : ''}`} onClick={() => actions.showPage('checks')}>
+          Contrôles
+        </button>
+      </div>
       <div class="tree-folder">
         <div class="tree-sheet-head">
           <span>

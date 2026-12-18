@@ -76,6 +76,7 @@ export function loadPack(next: Pack, assets: AssetMap, folder?: FileSystemDirect
     dirty: false,
     selectedBlockId: undefined,
     dataPanel: false,
+    page: undefined,
     view: first ? { sheetId: first.id, view: 0 } : undefined,
     activeFaceId: first?.faces[0]?.id,
     inspectSheetId: first?.id,
@@ -99,11 +100,24 @@ export function showView(view: ViewRef): void {
   const sheet = ops.allSheets(pack()).find((s) => s.id === view.sheetId);
   if (!sheet) return;
   const faceIndex = viewFaces(sheet.template)[view.view][0];
-  setState({ view, activeFaceId: sheet.faces[faceIndex].id, selectedBlockId: undefined, inspectSheetId: sheet.id, dataPanel: false });
+  setState({ view, activeFaceId: sheet.faces[faceIndex].id, selectedBlockId: undefined, inspectSheetId: sheet.id, dataPanel: false, page: undefined });
+}
+
+/** Shows a face of a sheet (the view that holds it). */
+export function showFace(sheetId: string, faceIndex: number): void {
+  const sheet = ops.allSheets(pack()).find((s) => s.id === sheetId);
+  if (!sheet) return;
+  showView({ sheetId, view: Math.max(0, viewFaces(sheet.template).findIndex((faces) => faces.includes(faceIndex))) });
+  setState({ activeFaceId: sheet.faces[faceIndex]?.id });
+}
+
+/** Carte des étapes or Contrôles, in the centre. */
+export function showPage(page: 'map' | 'checks'): void {
+  setState({ page, selectedBlockId: undefined, inlineEdit: undefined });
 }
 
 export function showPack(): void {
-  setState({ view: undefined, selectedBlockId: undefined, inspectSheetId: undefined, dataPanel: false });
+  setState({ view: undefined, selectedBlockId: undefined, inspectSheetId: undefined, dataPanel: false, page: undefined });
 }
 
 export function showData(): void {
@@ -122,6 +136,7 @@ export function selectBlock(id: string | undefined): void {
   setState({
     selectedBlockId: id,
     dataPanel: false,
+    page: undefined,
     activeFaceId: loc.face.id,
     inspectSheetId: loc.sheet.id,
     view: { sheetId: loc.sheet.id, view },
