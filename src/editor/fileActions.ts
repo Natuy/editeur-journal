@@ -1,4 +1,5 @@
 /** File menu actions: new, open, save, import, export, example. */
+import { webExporter } from '../export/web';
 import { createPack } from '../model/pack';
 import { loadExample } from '../samples/creuxval';
 import { loadPack, notify } from './actions';
@@ -76,3 +77,15 @@ export async function exportFile(): Promise<void> {
   }
 }
 
+
+/** Version web jouable: one standalone HTML file. */
+export async function exportWeb(): Promise<void> {
+  try {
+    const file = await (await files.exportSelfContained(pack(), getState().assets)).text();
+    const blob = await webExporter.exportWeb(pack(), file);
+    files.download(blob, files.exportName(pack()).replace(/\.json$/, '.html'));
+    notify('Version web exportée : un seul fichier .html, jouable hors ligne.');
+  } catch (e) {
+    report(e);
+  }
+}

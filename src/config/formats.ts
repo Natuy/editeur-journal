@@ -25,6 +25,12 @@ export interface PageFormat {
   folder: { widthMm: number; heightMm: number };
 }
 
+/**
+ * Rabat quêtes: an A5 page in landscape, whatever the format of the pack,
+ * its text in columns.
+ */
+export const QUEST_FLAP = { widthMm: 210, heightMm: 148, columns: 3, gapMm: 6 } as const;
+
 export interface FaceLayout {
   /** Content inset from the face edges. The content box is what must not overflow. */
   marginMm: { top: number; right: number; bottom: number; left: number };
@@ -85,8 +91,8 @@ export interface Template {
   folios?: string[];
   /** Fixed role of each face (chemise): decides its components and its look. */
   faceRoles?: string[];
-  /** Size of the faces: a face of the format (default), a flap or the chemise. */
-  size?: 'flap' | 'folder';
+  /** Size of the faces: a face of the format (default), a flap, the quest flap (A5 landscape) or the chemise. */
+  size?: 'flap' | 'quest' | 'folder';
   /** Fixed title generated at the top of the face (flaps). */
   title?: string;
 }
@@ -108,7 +114,7 @@ export const TEMPLATES = {
     faceRoles: ['cover', 'defeat', 'review', 'back'],
     size: 'folder',
   },
-  questFlap: { id: 'questFlap', label: 'Rabat quêtes', layout: ['Rabat quêtes'], folio: false, size: 'flap', title: 'Quêtes' },
+  questFlap: { id: 'questFlap', label: 'Rabat quêtes', layout: ['Rabat quêtes'], folio: false, size: 'quest', title: 'Quêtes' },
   characterFlap: {
     id: 'characterFlap',
     label: 'Rabat personnage',
@@ -142,6 +148,7 @@ export function flapWidthMm(format: PageFormat, layout: FaceLayout = FACE_LAYOUT
 /** Size (mm) of a face: of the format, of a flap or of the chemise. */
 export function faceSizeMm(format: PageFormat, size?: Template['size'], layout: FaceLayout = FACE_LAYOUT): { widthMm: number; heightMm: number } {
   if (size === 'folder') return { ...format.folder };
+  if (size === 'quest') return { widthMm: QUEST_FLAP.widthMm, heightMm: QUEST_FLAP.heightMm };
   if (size === 'flap') return { widthMm: flapWidthMm(format, layout), heightMm: format.heightMm };
   return { widthMm: format.widthMm, heightMm: format.heightMm };
 }
@@ -149,6 +156,10 @@ export function faceSizeMm(format: PageFormat, size?: Template['size'], layout: 
 /** Width (mm) of the text column of a face: the content box, or one column of a flap. */
 export function columnWidthMm(format: PageFormat, size?: Template['size'], layout: FaceLayout = FACE_LAYOUT): number {
   if (size === 'flap') return format.flap.columnWidthMm;
+  if (size === 'quest') {
+    const { widthMm, columns, gapMm } = QUEST_FLAP;
+    return (widthMm - layout.marginMm.left - layout.marginMm.right - (columns - 1) * gapMm) / columns;
+  }
   return faceSizeMm(format, size, layout).widthMm - layout.marginMm.left - layout.marginMm.right;
 }
 
@@ -166,6 +177,10 @@ export function formatCssVars(format: PageFormat, layout: FaceLayout = FACE_LAYO
     '--flap-columns': String(format.flap.columns),
     '--flap-gap': `${format.flap.gapMm}mm`,
     '--face-h': `${format.heightMm}mm`,
+    '--quest-w': `${QUEST_FLAP.widthMm}mm`,
+    '--quest-h': `${QUEST_FLAP.heightMm}mm`,
+    '--quest-columns': String(QUEST_FLAP.columns),
+    '--quest-gap': `${QUEST_FLAP.gapMm}mm`,
     '--folder-w': `${format.folder.widthMm}mm`,
     '--folder-h': `${format.folder.heightMm}mm`,
     '--face-mt': `${m.top}mm`,
@@ -182,6 +197,7 @@ export function pageRule(format: PageFormat): string {
   return (
     `@page { size: ${format.widthMm}mm ${format.heightMm}mm; margin: 0; }\n` +
     `@page flap { size: ${flapWidthMm(format)}mm ${format.heightMm}mm; margin: 0; }\n` +
+    `@page quest { size: ${QUEST_FLAP.widthMm}mm ${QUEST_FLAP.heightMm}mm; margin: 0; }\n` +
     `@page folder { size: ${format.folder.widthMm}mm ${format.folder.heightMm}mm; margin: 0; }`
   );
 }

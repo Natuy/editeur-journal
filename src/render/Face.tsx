@@ -20,6 +20,7 @@ export function Face({ sheet, faceIndex, side }: FaceProps) {
   if (side) classes.push(`face--${side}`);
   const template: Template = TEMPLATES[sheet.template];
   if (template.size === 'flap') classes.push('face--flap');
+  if (template.size === 'quest') classes.push('face--flap', 'face--quest');
   if (template.size === 'folder') classes.push('face--folder');
   const role = template.faceRoles?.[faceIndex];
   if (role) classes.push(`face--${role}`);

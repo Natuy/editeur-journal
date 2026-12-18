@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { pdfExporter } from '../../export/pdf';
+import { webExporter } from '../../export/web';
 import { ChecksButton, currentIssues } from './Pages';
 import { packFormat } from '../../model/pack';
 import * as actions from '../actions';
@@ -53,15 +54,21 @@ function Item({ onClick, title, children }: { onClick: () => void; title?: strin
   );
 }
 
-/** Print / PDF: the errors of the checks block it (warnings do not). */
-function exportPdf(): void {
+/** The errors of the checks block the exports (warnings do not); saving is never blocked. */
+function exportAllowed(): boolean {
   const errors = currentIssues().filter((i) => i.level === 'error').length;
-  if (errors) {
-    actions.showPage('checks');
-    actions.notify(`Export bloqué : ${errors} erreur${errors > 1 ? 's' : ''} à corriger dans les contrôles.`, 'error');
-    return;
-  }
-  void pdfExporter.exportPdf(pack(), packFormat(pack()));
+  if (!errors) return true;
+  actions.showPage('checks');
+  actions.notify(`Export bloqué : ${errors} erreur${errors > 1 ? 's' : ''} à corriger dans les contrôles.`, 'error');
+  return false;
+}
+
+function exportPdf(): void {
+  if (exportAllowed()) void pdfExporter.exportPdf(pack(), packFormat(pack()));
+}
+
+function exportWeb(): void {
+  if (exportAllowed()) void fileActions.exportWeb();
 }
 
 export function Toolbar() {
@@ -117,8 +124,14 @@ export function Toolbar() {
           <Item onClick={exportPdf} title="Une face par page, au format du pack. Bloqué tant que les contrôles signalent une erreur.">
             {pdfExporter.label}
           </Item>
+          <Item onClick={exportWeb} title="Un seul fichier .html, jouable dans un navigateur, hors ligne. Bloqué tant que les contrôles signalent une erreur.">
+            {webExporter.label}
+          </Item>
         </Menu>
         <ChecksButton />
+        <button type="button" title="Jouer le pack à l'écran : cases, compteurs, dés" onClick={() => actions.showPage('play')}>
+          Mode test
+        </button>
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => importAndReset(e.currentTarget)} />
         <input
           ref={folderInput}

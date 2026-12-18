@@ -111,8 +111,8 @@ export function showFace(sheetId: string, faceIndex: number): void {
   setState({ activeFaceId: sheet.faces[faceIndex]?.id });
 }
 
-/** Carte des étapes or Contrôles, in the centre. */
-export function showPage(page: 'map' | 'checks'): void {
+/** Carte des étapes, Contrôles or the test mode, in the centre. */
+export function showPage(page: 'map' | 'checks' | 'play'): void {
   setState({ page, selectedBlockId: undefined, inlineEdit: undefined });
 }
 
@@ -324,4 +324,9 @@ export function setEffects(id: string, effects: Effect[], field: string): void {
 
 export function setNightRows(rows: Pack['nightRows'], field: string): void {
   apply(ops.updatePack(pack(), { nightRows: rows }), `pack:nightRows:${field}`);
+}
+
+/** Leaves a generated page (test mode): back to the faces. */
+export function closePage(): void {
+  setState({ page: undefined });
 }

@@ -16,7 +16,7 @@ const DATA: PackData = {
   tracks: [{ id: 'tr', name: 'Compte à rebours', boxes: 5, countdown: true }],
 };
 
-const SHEET = { number: 1, title: 'Le chant sous Creuxval', synopsis: 'Synopsis.', techSheet: '7 jours · 5 feuilles' };
+const SHEET = { number: 1, title: 'Le chant sous Creuxval', synopsis: 'Synopsis.', techSheet: '7 jours · 5 feuilles', days: 7 };
 
 const html = (block: Block, numbers = new Map<string, number>(), data = DATA) =>
   renderToString(

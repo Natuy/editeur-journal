@@ -1,0 +1,160 @@
+/*
+ * Faces on screen (editor canvas, test mode, web export) and the player's
+ * layout. Screen only: the faces themselves keep the charter's print units.
+ */
+.faces {
+  display: flex;
+  align-items: flex-start;
+  width: max-content;
+}
+/*
+ * The zoom uses a transform, not `zoom`: a transform does not change the
+ * layout, so line breaks (and the overflow measure) stay those of print.
+ */
+.face-frame {
+  width: calc(var(--face-w) * var(--zoom));
+  height: calc(var(--face-h) * var(--zoom));
+  cursor: default;
+}
+.face-frame--flap {
+  width: calc(var(--flap-w) * var(--zoom));
+}
+.face-frame--quest {
+  width: calc(var(--quest-w) * var(--zoom));
+  height: calc(var(--quest-h) * var(--zoom));
+}
+.face-frame--folder {
+  width: calc(var(--folder-w) * var(--zoom));
+  height: calc(var(--folder-h) * var(--zoom));
+}
+.face-frame > .face {
+  transform: scale(var(--zoom));
+  transform-origin: 0 0;
+}
+
+/* ---- Player: test mode and web export ---- */
+.player {
+  --pl-bg: #2a323c;
+  --pl-fg: #f2efe8;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 100%;
+  background: var(--pl-bg);
+  color: var(--pl-fg);
+  font: 15px/1.4 'Alegreya Sans', system-ui, sans-serif;
+}
+.player button,
+.player select,
+.player input {
+  font: inherit;
+  min-height: 34px;
+  border-radius: 6px;
+  border: 1px solid #ffffff40;
+  background: transparent;
+  color: inherit;
+  padding: 0 0.7rem;
+}
+.player select option {
+  color: #1d1b19;
+}
+.player button:hover:not(:disabled) {
+  border-color: var(--pl-fg);
+}
+.player button:disabled {
+  opacity: 0.4;
+}
+.player-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.6rem 1rem;
+}
+.player-bar strong {
+  font: 700 1.15rem 'Alegreya SC', Georgia, serif;
+  margin-inline-end: auto;
+}
+.player-nav {
+  display: flex;
+  gap: 0.4rem;
+}
+.player-main {
+  display: grid;
+  grid-template-columns: minmax(160px, 22%) minmax(0, 1fr) minmax(160px, 22%);
+  gap: 1rem;
+  padding: 0 1rem 1rem;
+  align-items: start;
+}
+.player-flap,
+.player-book {
+  min-width: 0;
+  overflow: hidden;
+}
+.player-book .faces {
+  margin: 0 auto;
+}
+.player-dice {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1rem;
+  background: #f4f2ee;
+  color: #1d1b19;
+  box-shadow: 0 -4px 16px #0004;
+}
+.player-dice label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.player-dice select,
+.player-dice input,
+.player-dice button {
+  border-color: #d9d6cf;
+  background: #fff;
+  color: inherit;
+}
+.player-dice input {
+  width: 4.5rem;
+}
+.player-dice button {
+  background: #1d1b19;
+  color: #f2efe8;
+  font-weight: 700;
+}
+.player-roll {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-width: 10rem;
+}
+.player-roll .die {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #1d1b19;
+  border-radius: 6px;
+  font-weight: 700;
+}
+.verdict {
+  font-weight: 700;
+}
+.verdict--ok {
+  color: #2d55c4;
+}
+.verdict--ko {
+  color: #c93a25;
+}
+@media (max-width: 900px) {
+  .player-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .player-book {
+    order: -1;
+  }
+}

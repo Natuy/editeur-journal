@@ -4,6 +4,7 @@ import '@fontsource/alegreya-sans/500.css';
 import '@fontsource/alegreya-sans/700.css';
 import '@fontsource/alegreya-sc/700.css';
 import './styles/components.css';
+import './styles/player.css';
 import './styles/app.css';
 
 import { h, render } from 'preact';

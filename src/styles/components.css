@@ -24,12 +24,13 @@
  *   Numéro de pack .pack-number · Synopsis .synopsis · Fiche technique .tech-sheet
  *   Zone de texte libre .free-text · Encart de trait .trait-box · Jauge .gauge
  *   Encart d'aide .help-box (.help-button)
- *   Rabats .face--flap (titre généré .flap-title) · Titre de rubrique .section-title
+ *   Rabats .face--flap (rabat quêtes A5 paysage .face--quest, titre généré .flap-title) · Titre de rubrique .section-title
  *   Compteur .counter (.counter-value) · Case à cocher .check (.check-box)
  *   Inline: Balise de test .test-tag · Mot-clé .keyword
  *   Badge d'environnement .env-badge · Badge de défaite .defeat-badge
  *   Symbole d'encart .box-symbol · Renvoi d'étape .step-ref · Renvoi d'écho .echo-ref
  * Generated views: Carte des étapes .step-map (.map-table, .map-mark, .map-chip)
+ * Test mode and web export: ticked boxes [role=checkbox], .counter-play (.play-step), .play-text
  */
 
 .face,
@@ -240,6 +241,16 @@
   border: 1.5pt solid var(--ink);
   border-radius: 2.25pt;
   background: var(--paper);
+}
+.track--numbered .track-box {
+  display: grid;
+  place-items: center;
+  font-size: 9pt;
+  font-weight: 700;
+  color: var(--mute);
+}
+.track--numbered .track-box[aria-checked='true'] > span {
+  display: none;
 }
 .track--countdown .track-box {
   border-color: var(--acc);
@@ -667,6 +678,14 @@
 .face--flap .face-flow > .section-title:first-child {
   margin-top: 0;
 }
+.face.face--quest {
+  width: var(--quest-w);
+  height: var(--quest-h);
+}
+.face--quest .face-flow {
+  columns: var(--quest-columns);
+  column-gap: var(--quest-gap);
+}
 .face--flap .flap-title {
   column-span: all;
   font-size: 18pt;
@@ -906,4 +925,70 @@
   font-size: 10.5pt;
   color: var(--mute);
   margin: 9pt 0 0;
+}
+
+/* ---- Test mode and web export: what the player ticks, counts and writes ---- */
+
+[role='checkbox'] {
+  cursor: pointer;
+}
+.check-box[aria-checked='true'],
+.choice-box[aria-checked='true'],
+.night-box[aria-checked='true'],
+.track-box[aria-checked='true'] {
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+}
+.check-box[aria-checked='true']::after,
+.choice-box[aria-checked='true']::after,
+.night-box[aria-checked='true']::after,
+.track-box[aria-checked='true']::after {
+  content: '✓';
+  color: var(--paper);
+  font-weight: 700;
+  font-size: 0.8em;
+  line-height: 1;
+}
+.choice-box[aria-checked='true'] {
+  display: block;
+}
+.choice-box[aria-checked='true']::after {
+  display: block;
+  text-align: center;
+}
+.track--countdown .track-box[aria-checked='true'] {
+  background: var(--acc);
+}
+.counter-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 3pt;
+}
+.play-step {
+  width: 18pt;
+  height: 18pt;
+  padding: 0;
+  border: 0.75pt solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 11.25pt/1 'Alegreya Sans', system-ui, sans-serif;
+  cursor: pointer;
+}
+.play-step:hover {
+  border-color: var(--ink);
+}
+textarea.play-text {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  color: var(--ink);
+}
+textarea.trait-text {
+  min-height: 3em;
+  border: 0;
+  background: transparent;
+  padding: 0;
 }

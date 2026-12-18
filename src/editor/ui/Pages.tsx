@@ -2,6 +2,7 @@
 import { useMemo } from 'preact/hooks';
 import { countIssues, runChecks, type Issue } from '../../model/checks';
 import { buildStepMap } from '../../model/stepmap';
+import { Player } from '../../player/Player';
 import { StepMap, StepMapKey } from '../../render/StepMap';
 import * as actions from '../actions';
 import { getState, useStore } from '../store';
@@ -105,4 +106,12 @@ export function ChecksButton() {
       Contrôles {label}
     </button>
   );
+}
+
+/** Mode test: the pack played on screen, as in the web export. */
+export function PlayPage() {
+  const pack = useStore((s) => s.history.present);
+  const assets = useStore((s) => s.assets);
+  const resolveAsset = useMemo(() => (path: string) => assets.get(path), [assets]);
+  return <Player pack={pack} resolveAsset={resolveAsset} onClose={actions.closePage} />;
 }

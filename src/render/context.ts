@@ -1,7 +1,7 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
 import { emptyData } from '../model/data';
-import { technicalSheetText } from '../model/pack';
+import { technicalSheet, technicalSheetText } from '../model/pack';
 import type { Block, NightRow, Pack, PackData } from '../model/types';
 
 /**
@@ -15,6 +15,13 @@ export interface InlineEditing {
   Editor: (props: { block: Block; path: string; rich: boolean }) => ComponentChildren;
 }
 
+/** What the player has ticked, counted or written (test mode and web export). */
+export type PlayValue = boolean | number | string;
+export interface PlayState {
+  get(key: string): PlayValue | undefined;
+  set(key: string, value: PlayValue): void;
+}
+
 /** What the chemise components read from the pack sheet. */
 export interface PackSheet {
   number: number;
@@ -22,6 +29,8 @@ export interface PackSheet {
   synopsis: string;
   /** Text of the Fiche technique, computed. */
   techSheet: string;
+  /** Number of days of the pack, computed (Piste de cases « une case par jour »). */
+  days: number;
 }
 
 /** How an image path of the pack is displayed. */
@@ -46,13 +55,15 @@ export interface RenderContextValue {
   selectedId?: string;
   /** Editor canvas only: texts can be edited in place. */
   edit?: InlineEditing;
+  /** Test mode and web export: boxes, counters and free texts can be played. */
+  play?: PlayState;
 }
 
 export const RenderContext = createContext<RenderContextValue>({
   numbers: new Map(),
   data: emptyData(),
   nightRows: [],
-  pack: { number: 1, title: '', synopsis: '', techSheet: '' },
+  pack: { number: 1, title: '', synopsis: '', techSheet: '', days: 0 },
   resolveAsset: () => undefined,
 });
 
@@ -60,5 +71,5 @@ export const useRender = () => useContext(RenderContext);
 
 /** The pack sheet as the chemise components read it. */
 export function packSheetOf(pack: Pack): PackSheet {
-  return { number: pack.number, title: pack.title, synopsis: pack.synopsis, techSheet: technicalSheetText(pack) };
+  return { number: pack.number, title: pack.title, synopsis: pack.synopsis, techSheet: technicalSheetText(pack), days: technicalSheet(pack).days };
 }
