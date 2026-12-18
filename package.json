@@ -17,13 +17,22 @@
   "homepage": "https://github.com/Natuy/editeur-journal#readme",
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "preact-render-to-string": "^6.8.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",
-    "@fontsource/alegreya-sc": "^5.3.1"
+    "@fontsource/alegreya-sc": "^5.3.1",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-bold": "^3.35.2",
+    "@tiptap/extension-document": "^3.35.2",
+    "@tiptap/extension-italic": "^3.35.2",
+    "@tiptap/extension-paragraph": "^3.35.2",
+    "@tiptap/extension-text": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "preact": "^11.3.0"
   },
   "private": true,
   "type": "module",
