@@ -12,7 +12,7 @@ import { newId } from './ids';
 import { linkBlock, refIndex } from './refs';
 import { refNumbers } from './refs';
 import { resolveInline } from './richtext';
-import type { Block, BlockType, DefeatBox, Inline, Pack, PackData, RichText } from './types';
+import type { Block, BlockType, DefeatBox, EnemyCombat, Inline, Pack, PackData, RichText } from './types';
 
 /** Components that can be kept in the library. */
 export const LIBRARY_TYPES: BlockType[] = ['enemy', 'consequences', 'rulesBox'];
@@ -69,6 +69,13 @@ export function detachBlock(block: Block, pack: Pack): Block {
     params.label = refName(pack.data, params.ref as never) || (params.label as string);
     params.ref = null;
   }
+  if (block.type === 'enemy' && params.combat) {
+    // The landmarks of the declared fight are kept by name, linked again when the model is placed.
+    const c = params.combat as EnemyCombat;
+    const name = (id: string) => pack.data.landmarks.find((l) => l.id === id)?.name ?? '';
+    if (c.variant) c.variant.landmark = name(c.variant.landmark);
+    if (c.preparation) c.preparation.landmark = name(c.preparation.landmark);
+  }
   const out = { id: block.id, type: block.type, params } as Block;
   if (block.children) out.children = block.children.map((c) => detachBlock(c, pack));
   return out;
@@ -88,6 +95,16 @@ function relinkRich(rt: RichText, data: PackData): RichText {
   });
 }
 
+/** The fight of an enemy model with its landmarks, kept by name, linked to this pack's; dropped when the pack has no such landmark. */
+function relinkCombat<T>(params: T, type: BlockType, data: PackData): T {
+  const c = (params as { combat?: EnemyCombat | null }).combat;
+  if (type !== 'enemy' || !c) return params;
+  const id = (name: string) => data.landmarks.find((l) => l.name.trim().toLowerCase() === name.trim().toLowerCase())?.id;
+  const variant = c.variant && id(c.variant.landmark) ? { ...c.variant, landmark: id(c.variant.landmark)! } : null;
+  const preparation = c.preparation && id(c.preparation.landmark) ? { ...c.preparation, landmark: id(c.preparation.landmark)! } : null;
+  return { ...params, combat: { ...c, variant, preparation } };
+}
+
 function withNewIds(block: Block): Block {
   return { ...block, id: newId(), ...(block.children ? { children: block.children.map(withNewIds) } : {}) } as Block;
 }
@@ -97,7 +114,7 @@ export function instantiate(item: Extract<LibraryItem, { kind: 'block' }>, pack:
   const relink = (b: Block): Block =>
     ({
       ...b,
-      params: mapRich(b.params, (rt) => relinkRich(rt, pack.data)),
+      params: relinkCombat(mapRich(b.params, (rt) => relinkRich(rt, pack.data)), b.type, pack.data),
       ...(b.children ? { children: b.children.map(relink) } : {}),
     }) as Block;
   return linkBlock(relink(withNewIds(structuredClone(item.block))), refIndex(pack));

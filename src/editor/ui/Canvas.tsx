@@ -12,6 +12,8 @@ import { InlineEditor } from './InlineEditor';
 import { ChecksPage, MapPage, PlayPage } from './Pages';
 import { Palette } from './Palette';
 import { LandmarkPage } from './LandmarkGraph';
+import { TextPage } from './TextPage';
+import { BalancePage } from './BalancePage';
 import { draggedLibraryModel, draggedType, endDrag } from './drag';
 import { placeFromLibrary } from '../game';
 
@@ -125,6 +127,8 @@ export function Canvas() {
   if (page === 'map') return <MapPage />;
   if (page === 'landmarks') return <LandmarkPage />;
   if (page === 'checks') return <ChecksPage />;
+  if (page === 'text') return <TextPage />;
+  if (page === 'balance') return <BalancePage />;
   if (page === 'play') return <PlayPage />;
 
   const sheet = view && allSheets(pack).find((s) => s.id === view.sheetId);

@@ -8,12 +8,13 @@ import './styles/player.css';
 import './styles/app.css';
 
 import { h, render } from 'preact';
-import { loadPack, redo, undo } from './editor/actions';
+import { loadPack, redo, showPage, undo } from './editor/actions';
 import { restore, startAutosave } from './editor/autosave';
 import { save } from './editor/fileActions';
 import { loadSavedGame, startGameSave } from './editor/game';
 import { setState } from './editor/store';
 import { App } from './editor/ui/App';
+import { requestSearchFocus } from './editor/ui/TextPage';
 import { setSuggestProvider } from './editor/suggest';
 import { suggestItems } from './editor/suggestions';
 import { loadExample } from './samples/creuxval';
@@ -33,6 +34,10 @@ document.addEventListener(
     } else if (key === 'y') {
       e.preventDefault();
       redo();
+    } else if (key === 'f' && e.shiftKey) {
+      e.preventDefault();
+      showPage('text');
+      requestSearchFocus();
     } else if (key === 's') {
       e.preventDefault();
       void save();

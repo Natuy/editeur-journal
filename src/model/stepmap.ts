@@ -54,7 +54,7 @@ export interface StepUnit {
   blocks: Block[];
 }
 
-function groupOf(sheet: Sheet, day: number | undefined): string {
+export function groupOf(sheet: Sheet, day: number | undefined): string {
   if (sheet.role === 'creation') return 'Création';
   if (sheet.role === 'folder') return 'Bilan';
   return day !== undefined ? `Jour ${day}` : sheet.days.length ? `Jour ${sheet.days[0]}` : 'Jour';
@@ -170,11 +170,15 @@ class RowSet {
   }
 }
 
-/** Effects of a unit, by target key, in the order they are declared. */
+/**
+ * Effects of a unit, in the order they are declared. The cost of a failed
+ * test or a lost fight is left out, as on the prototype's map: the map
+ * shows what a step asks for and gives; the balance page shows those costs.
+ */
 function unitEffects(blocks: Block[]): Effect[] {
   const out: Effect[] = [];
   const visit = (b: Block) => {
-    out.push(...(b.effects ?? []));
+    out.push(...(b.effects ?? []).filter((e) => e.condition?.kind !== 'testFailure' && e.condition?.kind !== 'combatLoss'));
     b.children?.forEach(visit);
   };
   blocks.forEach(visit);

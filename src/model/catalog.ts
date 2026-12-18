@@ -332,10 +332,11 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
       intentDie: '1d6',
       intentNote: 'à lancer après ton attaque',
       intents: [
-        { range: '1–2', text: text('Il hésite et ne fait rien.') },
-        { range: '3–4', text: text('Tu perds 2 PV.') },
-        { range: '5–6', text: text('Tu perds 3 PV.') },
+        { range: '1–2', text: text('Il hésite et ne fait rien.'), effect: { damage: 0, heal: 0, nextAttack: 0 } },
+        { range: '3–4', text: text('Tu perds 2 PV.'), effect: { damage: 2, heal: 0, nextAttack: 0 } },
+        { range: '5–6', text: text('Tu perds 3 PV.'), effect: { damage: 3, heal: 0, nextAttack: 0 } },
       ],
+      combat: { stat: 'Force', threshold: 7, damage: 2, variant: null, preparation: null },
     }),
     accepts: ['track'],
   },
@@ -594,4 +595,4 @@ export const NIGHT_STATUS_LABELS: Record<string, string> = Object.fromEntries(
 );
 
 /** Components that carry effects (« Effets » tab). */
-export const EFFECT_TYPES: BlockType[] = ['step', 'consequences', 'nightList'];
+export const EFFECT_TYPES: BlockType[] = ['step', 'consequences', 'nightList', 'enemy'];

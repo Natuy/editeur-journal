@@ -1,6 +1,6 @@
 # Creuxval — catalogue des composants
 
-Version du 17 décembre 2026, exportée du doc de conception.
+Version du 18 décembre 2026, exportée du doc de conception, puis mise à jour dans le dépôt (combats et conséquences déclarés comme effets, équilibrage, texte du pack).
 
 Un composant est un bloc qu’on place avec l’éditeur et dont l’affichage ne varie jamais : l’auteur ne saisit que ses paramètres. Le prototype « Le chant sous Creuxval » en contient 41 : 34 blocs et 7 éléments à placer dans le texte. Les règles du jeu (conditions, tests, procédures, économie) ne sont pas des composants ; la dernière section indique dans quel composant chacune s’écrit.
 
@@ -69,6 +69,8 @@ Un seul composant suffit pour tous les combats, du Rampeur au boss : le **Bloc e
 6. Table d’intention : un dé, des lignes plage + effet, et des lignes d’état nommées comme « Rage ».
 
 Paramètres saisis : nom, PV, lignes de préparation, seuil et dégâts, pistes annexes (libellé, cases), lignes d’intention. Exemples : Rampeur (§8), Le Ver-Chantre (§16).
+
+Le texte imprimé du Bloc ennemi reste libre. Ce que fait le combat se déclare à part, comme un effet, dans l’onglet « Effets » du bloc (voir Effets des étapes) : attaque (caractéristique, seuil, dégâts), variante liée à un repère (seuil, dégâts en plus), préparation (cases cochées d’office si le joueur a, ou n’a pas, un repère), et pour chaque ligne d’intention les PV que perd le joueur, ceux que regagne l’ennemi et le modificateur de la prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. L’éditeur peut proposer une déclaration lue dans le texte, que l’auteur vérifie.
 
 ## Fin de journée
 
@@ -230,7 +232,7 @@ Les caractéristiques, ressources et objets de la fiche personnage sont déclar�
 
 L’auteur déclare pour chaque étape ce qu’elle donne, consomme ou requiert. Le texte reste libre ; ces effets sont une donnée à part, saisie dans un onglet « Effets » du panneau de paramètres.
 
-Une ligne d’effet comporte quatre champs :
+Une ligne d’effet comporte quatre champs, et une condition facultative :
 
 | Champ | Valeurs |
 | --- | --- |
@@ -238,11 +240,13 @@ Une ligne d’effet comporte quatre champs :
 | Élément | Un élément déclaré : repère, ressource, objet, piste, étape de quête, écho |
 | Quantité | Nombre ou fourchette (« +2 à +4 »), facultatif pour un repère |
 | Certitude | Toujours, ou Possible (dépend d’un choix, d’un test ou d’un dé) |
+| Condition | Facultative, rend l’effet possible : Si réussite ou Si échec d’une Balise de test de l’étape, Si victoire ou Si défaite contre un Bloc ennemi de l’étape |
 
-- Les **tests** et les **combats** n’ont pas besoin d’être déclarés : l’éditeur les lit dans les Balises de test et les Blocs ennemis de l’étape.
+- La **présence** d’un test ou d’un combat est lue dans les Balises de test et les Blocs ennemis de l’étape. Ce qu’ils **produisent** se déclare : les conséquences d’un test ou d’un combat sont des effets avec une condition (« −1 PV, Si échec : Force ND 8 »), et le combat lui-même se déclare dans l’onglet « Effets » du Bloc ennemi (voir Combat). Un test est désigné par sa caractéristique et son ND dans l’étape.
+- Un Encart de conséquences peut aussi porter les conséquences des tests et combats de l’étape précédente (« Si tu as tué le rampeur »).
 - Un **Encart de conséquences** et une **Liste de nuit** portent aussi des effets. L’encart est rattaché à l’étape qui le suit sur la face ; la nuit est rattachée à son jour.
 - Quand un Mot-clé apparaît dans une étape sans effet correspondant, l’éditeur propose d’en créer un.
-- Ces effets alimentent les contrôles de cohérence et la carte des étapes : leurs symboles + obtenu, − consommé, « si » requis et ± obtenu puis peut-être perdu correspondent aux quatre verbes.
+- Ces effets alimentent les contrôles de cohérence, la carte des étapes et l’équilibrage : leurs symboles + obtenu, − consommé, « si » requis et ± obtenu puis peut-être perdu correspondent aux quatre verbes. La carte des étapes laisse de côté les effets « Si échec » et « Si défaite », comme celle du prototype ; l’équilibrage les compte.
 
 ### Contrôles de cohérence et de format
 
@@ -259,16 +263,21 @@ L’éditeur signale les problèmes en continu, dans une liste cliquable qui mè
 | Un repère est obtenu mais jamais testé | Avertissement |
 | Un recto renvoie à son propre verso, ce qui en dévoile le contenu | Avertissement |
 | Une ressource peut passer sous zéro sur un chemin possible | Avertissement |
+| Le combat d’un Bloc ennemi n’est pas déclaré | Avertissement |
+| Une ligne d’intention d’un Bloc ennemi n’a pas d’effet déclaré | Avertissement |
+| Un test d’une étape n’a aucune conséquence déclarée | Avertissement |
 
 Le contrôle de débordement est le plus important : la mise en page étant automatique, il faut que l’auteur voie tout de suite qu’il a trop écrit, plutôt que de laisser l’éditeur réduire la taille du texte.
 
 ### Aperçu et exports
 
-L’éditeur offre trois vues de travail et deux exports. Tous sont générés depuis les mêmes données, sans retouche manuelle.
+L’éditeur offre cinq vues de travail et deux exports. Tous sont générés depuis les mêmes données, sans retouche manuelle.
 
 - **Aperçu classeur** : le pack affiché comme dans le prototype, avec les rabats, la navigation face par face et le respect de l’ordre recto puis verso.
 - **Mode test** : l’aperçu devient jouable (compteurs, cases, dés, liste de nuit interactive) pour tester une partie sans imprimer.
 - **Carte des étapes** : générée à partir des données, avec ce que chaque étape demande, donne ou consomme, pour l’équilibrage.
+- **Équilibrage** : calculé à partir des déclarations. Il donne la chance de chaque test (2d6 + caractéristique ≥ ND, pour une caractéristique de 1 à 3) avec ses conséquences déclarées. Chaque combat déclaré est simulé (part des combats gagnés, durée, PV perdus). Pour chaque ressource, il donne la valeur la plus basse et la plus haute possibles à la fin de chaque journée, nuits et combats compris. On y règle les PV de départ, un modificateur des jets et un bonus aux dégâts.
+- **Texte du pack** : tous les textes sans la mise en page, pour relire, chercher et remplacer dans tout le pack (un seul pas d’annulation, sans jamais toucher aux composants en ligne ni au rabat personnage commun) et copier le texte vers un correcteur.
 - **Export imprimable** : PDF prêt pour l’imprimeur, faces imposées en recto verso, marges et fonds perdus.
 - **Export web** : version jouable autonome, comme l’artefact actuel.
 
@@ -285,6 +294,8 @@ Le pack est stocké dans un format de données ouvert (JSON par exemple), sépar
 | Catalogue de composants | Fixé dans un premier temps | Les 41 composants sont codés dans l’éditeur ; l’auteur ne peut pas en créer. Le code reste organisé pour en ajouter facilement plus tard. |
 | Illustrations | Fichiers fournis depuis la machine de l’auteur | Import d’images (PNG, JPG, SVG) dans le pack, copiées avec lui. Le composant Illustration signale une image trop petite pour l’impression. |
 | Effets des étapes | L’auteur indique ce que chaque étape donne, consomme ou requiert | Effets structurés, séparés du texte (voir Effets des étapes). |
+| Combats et conséquences | Déclarés comme effets, à part du texte imprimé | Le combat d’un Bloc ennemi et les conséquences des tests et combats se déclarent dans l’onglet « Effets » ; le texte n’est plus lu que pour proposer une déclaration. Les contrôles signalent ce qui manque, sans bloquer l’export. |
+| Typographie | Française, appliquée par l’éditeur | Espace insécable (U+00A0, de la largeur d’une espace) avant « ; : ! ? » et dans les guillemets, « » pour les guillemets droits, « … » pour trois points : pendant la saisie et en une passe sur tout le pack. Les apostrophes restent droites, comme dans le prototype. |
 | Rendu des composants | Le prototype Creuxval sert de référence | Polices, couleurs et styles repris du CSS du prototype, regroupés dans une feuille de style unique remplaçable plus tard. |
 | Moteur de mise en page | HTML et CSS rendus dans le navigateur | Chaque face est un bloc fixe de 210 × 297 mm ; le débordement se détecte en comparant la hauteur du contenu à celle du bloc. Le même rendu sert à l’aperçu et à l’export web. Le PDF passe d’abord par l’impression du navigateur ; si l’imprimeur l’exige, une GitHub Action pourra le produire plus tard avec Chromium. |
 | Impression | Reportée au lot 5 | Un changement d’imprimeur ou de format ne doit toucher que la configuration et l’export. Trois règles dès le lot 1 : les dimensions des gabarits et la zone de sécurité sont des paramètres de configuration ; le CSS des composants n’utilise que des unités d’impression (mm, pt) ou relatives ; l’export passe par une interface unique « pack → PDF » dont l’impression du navigateur est la première implémentation. |

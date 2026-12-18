@@ -1073,3 +1073,296 @@ button.primary {
 .palette-model {
   font-style: italic;
 }
+
+/* ---- Texte du pack ---- */
+.text-page {
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  border-radius: 4px;
+  padding: 1.25rem 1.5rem;
+  max-width: 60rem;
+}
+.text-page h2 {
+  font: 700 1.8rem 'Alegreya SC', Georgia, serif;
+  margin: 0 0 0.3rem;
+}
+.text-page .lede {
+  color: var(--ui-mute);
+  margin: 0 0 0.9rem;
+}
+.text-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.text-field {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+  color: var(--ui-mute);
+}
+.text-field input {
+  width: 16rem;
+  font-size: 1rem;
+}
+.text-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.text-locked-note {
+  font-weight: 400;
+  color: var(--ui-mute);
+}
+.text-typo {
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.text-typo summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.text-typo summary small {
+  font-weight: 400;
+  color: var(--ui-mute);
+}
+.text-typo p {
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+}
+.text-actions {
+  margin-bottom: 0.5rem;
+}
+.text-list h3 {
+  font: 700 1.1rem 'Alegreya SC', Georgia, serif;
+  margin: 1.1rem 0 0.4rem;
+  border-bottom: 1px solid var(--ui-line);
+}
+.text-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+.text-entry-open {
+  flex: 1;
+  display: grid;
+  gap: 0.05rem;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+.text-entry-open:hover {
+  border-color: var(--ui-accent);
+}
+.text-entry-label {
+  font-size: 0.78rem;
+  color: var(--ui-mute);
+}
+.text-entry-text {
+  white-space: pre-wrap;
+  user-select: text;
+}
+.text-entry-text mark {
+  background: #ffe27a;
+  color: inherit;
+}
+.text-entry-text mark.text-mark--locked {
+  background: #dcdcdc;
+}
+.text-entry-replace {
+  margin-top: 0.4rem;
+}
+
+/* ---- Équilibrage ---- */
+.balance {
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  border-radius: 4px;
+  padding: 1.25rem 1.5rem;
+  max-width: 64rem;
+}
+.balance h2 {
+  font: 700 1.8rem 'Alegreya SC', Georgia, serif;
+  margin: 0 0 0.3rem;
+}
+.balance h3 {
+  font: 700 1.25rem 'Alegreya SC', Georgia, serif;
+  margin: 1.4rem 0 0.4rem;
+  border-bottom: 1px solid var(--ui-line);
+}
+.balance h4 {
+  margin: 0 0 0.3rem;
+  font-size: 1.05rem;
+}
+.balance .lede {
+  color: var(--ui-mute);
+  margin: 0 0 0.9rem;
+}
+.bal-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+.bal-setting {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.bal-setting input {
+  width: 4.2rem;
+}
+.bal-table {
+  border-collapse: collapse;
+  background: #fff;
+  margin: 0.4rem 0 0.8rem;
+  font-size: 0.92rem;
+}
+.bal-table th,
+.bal-table td {
+  border: 1px solid var(--ui-line);
+  padding: 0.25rem 0.55rem;
+  text-align: center;
+  vertical-align: top;
+}
+.bal-table tbody th {
+  text-align: start;
+  font-weight: 500;
+}
+.bal-table small {
+  display: block;
+  color: var(--ui-mute);
+  font-weight: 400;
+}
+.bal-tests tbody th small {
+  display: inline;
+}
+.bal-test {
+  color: #1f4fa3;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bal-chance--easy {
+  background: #e3f3e6;
+}
+.bal-chance--fair {
+  background: #f3f0d9;
+}
+.bal-chance--hard {
+  background: #f9e5d2;
+}
+.bal-chance--harsh {
+  background: #f6d6d2;
+}
+.bal-enemy {
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem 0.2rem;
+  margin-bottom: 0.75rem;
+}
+.bal-enemy h4 small {
+  color: var(--ui-mute);
+  font-weight: 400;
+}
+.bal-reading {
+  margin: 0 0 0.3rem;
+  padding-inline-start: 1.1rem;
+  font-size: 0.88rem;
+  color: var(--ui-mute);
+}
+.bal-unread {
+  color: var(--ui-bad-ink);
+}
+.bal-scroll {
+  overflow-x: auto;
+}
+.bal-curve td {
+  white-space: nowrap;
+}
+.bal-negative {
+  color: var(--ui-bad-ink);
+  font-weight: 700;
+}
+.balance button.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ui-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---- Combat déclaré (onglet Effets du Bloc ennemi) ---- */
+.combat {
+  border-bottom: 1px solid var(--ui-line);
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.combat h3,
+.effects-title {
+  font-size: 1rem;
+  margin: 0.2rem 0 0.3rem;
+}
+.combat h4 {
+  font-size: 0.88rem;
+  margin: 0.7rem 0 0.25rem;
+}
+.combat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
+}
+.combat-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+}
+.combat-num input {
+  width: 3.6rem;
+}
+.combat-intent {
+  padding: 0.35rem 0;
+  border-bottom: 1px dashed var(--ui-line);
+}
+.combat-intent-text {
+  font-size: 0.88rem;
+  margin-bottom: 0.2rem;
+}
+.combat-undeclared {
+  color: var(--ui-bad-ink);
+  font-size: 0.85rem;
+}
+.bal-fx {
+  text-align: start !important;
+  font-size: 0.85rem;
+}
+.panel .combat select {
+  width: auto;
+  max-width: 100%;
+}
+.panel .combat .combat-num input {
+  width: 3.6rem;
+}
+.combat-num {
+  white-space: nowrap;
+}

@@ -45,6 +45,29 @@ Un pack est un dossier : `pack.json` (le contenu) et `images/` (les illustration
 - La copie de travail est sauvegardée automatiquement dans le navigateur.
 - Les fichiers des formats 1 et 2 (lots 1 et 2) s'ouvrent toujours : ils sont convertis au format 3 à l'ouverture, et reçoivent une chemise par défaut.
 
+## Texte du pack
+
+La page *Texte du pack* (arborescence, ou Ctrl+Maj+F) montre tous les textes du pack sans la mise en page, dans l'ordre de l'arborescence : faces, fiche du pack, lignes de nuit communes et données du pack. On y relit, on cherche (avec ou sans majuscules et accents, mot entier) et on remplace dans tout le pack en un seul pas d'annulation. Les composants en ligne et les renvois ne sont jamais modifiés par un remplacement ; le rabat personnage, commun à tous les packs, non plus. *Copier tout le texte* sert à passer le pack dans un correcteur orthographique.
+
+La typographie française est appliquée pendant la saisie (espace insécable avant « ; : ! ? » et dans les guillemets, guillemets « » pour "…", « … » pour « ... »), et peut être corrigée en une fois sur tout le pack depuis la même page. La correction pendant la saisie se désactive sur cette page.
+
+## Équilibrage
+
+Les tests et les combats se déclarent comme des **effets**, à part du texte imprimé qui reste libre :
+
+- **Conséquences d'un test ou d'un combat** : dans l'onglet *Effets* d'une étape, le menu *Certitude* propose, en plus de *Toujours* et *Possible*, « Si réussite », « Si échec » pour chaque Balise de test de l'étape et « Si victoire », « Si défaite » pour chaque Bloc ennemi. Un Encart de conséquences propose aussi ceux de l'étape précédente.
+- **Combat d'un Bloc ennemi** : son onglet *Effets* déclare l'attaque (2d6 + caractéristique ≥ seuil, dégâts), la variante liée à un repère, la préparation (cases cochées d'office si l'on a, ou n'a pas, un repère), et pour chaque ligne de la table d'intention les PV que tu perds, ceux qu'il regagne et le modificateur de ta prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. *Remplir d'après le texte* propose une déclaration à vérifier.
+
+Les contrôles signalent un combat non déclaré, une intention sans effet et un test sans conséquence (avertissements). La carte des étapes laisse de côté les effets « Si échec » et « Si défaite », comme celle du prototype.
+
+La page *Équilibrage* (arborescence) calcule ce que les dés font du pack, à partir de ces déclarations :
+
+- **Tests** : la chance de réussir chaque Balise de test (2d6 + caractéristique ≥ ND), pour une caractéristique de 1 à 3, et ses conséquences déclarées.
+- **Combats** : chaque combat déclaré est joué 4 000 fois : part des combats gagnés, durée, PV perdus.
+- **Ressources** : la valeur la plus basse et la plus haute possibles à la fin de chaque journée, lues dans les effets des étapes, les lignes de nuit et le coût en PV de chaque combat.
+
+Les PV de départ, un modificateur des jets (−2 dans l'Obscur) et un bonus aux dégâts se règlent en haut de la page.
+
 ## Fichier du jeu
 
 Le rabat personnage et la bibliothèque des échos des packs publiés sont communs à tous les packs : ils ne sont pas dans `pack.json`. Le navigateur les garde ; le panneau du rabat personnage les exporte et les importe dans un fichier `jeu.json`.
@@ -59,6 +82,8 @@ Le rabat personnage et la bibliothèque des échos des packs publiés sont commu
 | `src/styles/components.css` | Charte graphique des composants, reprise du prototype, en pt et mm |
 | `src/styles/app.css` | Interface de l'éditeur (écran seulement) |
 | `src/editor/` | Interface : arborescence, palette, panneau de paramètres (onglet Effets), données du pack, texte riche avec autocomplétion « @ » et « / », fichiers, sauvegarde automatique |
+| `src/model/texts.ts`, `src/model/typography.ts` | Index de tous les textes du pack (relecture, recherche et remplacement), typographie française |
+| `src/model/balance.ts` | Équilibrage : chances des tests, lecture et simulation des blocs ennemis, ressources jour après jour |
 | `src/layout/overflow.ts` | Mesure du débordement des faces |
 | `src/layout/resolution.ts` | Contrôle de résolution des illustrations à leur largeur imprimée |
 | `src/export/pdf.ts` | Interface unique « pack → PDF » (impression navigateur pour l'instant) |

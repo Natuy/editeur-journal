@@ -5,6 +5,7 @@
  */
 import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
+import { amounts, enemyOf, listTests } from './balance';
 import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
 import { richTexts } from './effects';
@@ -65,14 +66,6 @@ function readingSheets(pack: Pack): Sheet[] {
   return [...pack.sheets, pack.folder];
 }
 
-/** Integer quantities of an effect: « +2 à +4 » → [2, 4]; « +1 ×3 » → [3]. */
-function amounts(quantity: string): number[] {
-  const q = quantity.replace(/−/g, '-');
-  const times = /×\s*(\d+)/.exec(q);
-  const nums = [...q.replace(/×\s*\d+/, '').matchAll(/\d+/g)].map((m) => Number(m[0]));
-  if (!nums.length) return [1];
-  return times ? nums.map((n) => n * Number(times[1])) : nums;
-}
 
 export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResult> = new Map()): Issue[] {
   const issues: Issue[] = [];
@@ -268,6 +261,29 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
         } else low = Math.max(0, low - spent);
       }
     }
+  }
+
+  // ---- Combats et tests déclarés comme effets ----
+  for (const { sheet, faceIndex, top, block } of places) {
+    if (block.type !== 'enemy') continue;
+    const enemy = enemyOf(block, data);
+    if (!enemy.attack) add('warning', `Le combat contre « ${block.params.name} » n'est pas déclaré : remplis-le dans l'onglet « Effets » du bloc ennemi.`, sheet, faceIndex, top, block);
+    else if (enemy.undeclared.length)
+      add('warning', `« ${block.params.name} » : l'intention ${enemy.undeclared.map((r) => `« ${r} »`).join(', ')} n'a pas d'effet déclaré (onglet « Effets »).`, sheet, faceIndex, top, block);
+  }
+  const steps = new Map(places.filter((p) => p.block.type === 'step').map((p) => [p.block.id, p]));
+  for (const test of listTests(pack)) {
+    if (!test.stepId || test.success?.length || test.failure?.length) continue;
+    const place = steps.get(test.stepId);
+    if (place)
+      add(
+        'warning',
+        `Le test ${test.stat} ND ${test.nd} n'a pas de conséquence déclarée : ajoute dans les effets de l'étape ce qu'il donne en cas de réussite ou coûte en cas d'échec.`,
+        place.sheet,
+        place.faceIndex,
+        place.top,
+        place.block,
+      );
   }
 
   return issues;
