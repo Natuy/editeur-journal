@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { pdfExporter } from '../../export/pdf';
+import { ChecksButton, currentIssues } from './Pages';
 import { packFormat } from '../../model/pack';
 import * as actions from '../actions';
 import * as fileActions from '../fileActions';
@@ -50,6 +51,17 @@ function Item({ onClick, title, children }: { onClick: () => void; title?: strin
       {children}
     </button>
   );
+}
+
+/** Print / PDF: the errors of the checks block it (warnings do not). */
+function exportPdf(): void {
+  const errors = currentIssues().filter((i) => i.level === 'error').length;
+  if (errors) {
+    actions.showPage('checks');
+    actions.notify(`Export bloqué : ${errors} erreur${errors > 1 ? 's' : ''} à corriger dans les contrôles.`, 'error');
+    return;
+  }
+  void pdfExporter.exportPdf(pack(), packFormat(pack()));
 }
 
 export function Toolbar() {
@@ -102,10 +114,11 @@ export function Toolbar() {
             Fichier autonome (.json)
           </Item>
           <hr />
-          <Item onClick={() => void pdfExporter.exportPdf(pack(), packFormat(pack()))} title="Une face par page, au format du pack">
+          <Item onClick={exportPdf} title="Une face par page, au format du pack. Bloqué tant que les contrôles signalent une erreur.">
             {pdfExporter.label}
           </Item>
         </Menu>
+        <ChecksButton />
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => importAndReset(e.currentTarget)} />
         <input
           ref={folderInput}

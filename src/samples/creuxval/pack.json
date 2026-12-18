@@ -182,13 +182,15 @@
           "id": "rs00q",
           "name": "Poudre noire",
           "start": 0,
-          "resale": "2 or"
+          "resale": "2 or",
+          "object": true
         },
         {
           "id": "rs00r",
           "name": "Lanterne de Joris",
           "start": 0,
-          "resale": ""
+          "resale": "",
+          "object": true
         }
       ],
       "environments": [

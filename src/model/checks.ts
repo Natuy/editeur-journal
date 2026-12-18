@@ -1,0 +1,244 @@
+/**
+ * Contrôles de cohérence et de format (cahier des charges, lot 4). Errors
+ * block the export; warnings do not. Each issue points to the face, and to
+ * the component when there is one, so that the list can lead to it.
+ */
+import { TEMPLATES } from '../config/formats';
+import type { OverflowResult } from '../layout/overflow';
+import { describe } from '../layout/overflow';
+import { effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
+import { richTexts } from './effects';
+import { allSheets, faceName, formatDays, stepNumbers } from './pack';
+import type { Block, Effect, Pack, Sheet } from './types';
+
+export type IssueLevel = 'error' | 'warning';
+
+export interface Issue {
+  level: IssueLevel;
+  message: string;
+  /** Where: « Jour 1 · Face 4 · §5 ». */
+  where: string;
+  sheetId: string;
+  faceIndex: number;
+  blockId?: string;
+}
+
+export function sheetLabel(pack: Pack, sheet: Sheet): string {
+  if (sheet === pack.folder || sheet.role === 'folder') return 'Chemise';
+  if (sheet.role === 'questFlap') return 'Rabat quêtes';
+  if (sheet.role === 'characterFlap') return 'Rabat personnage';
+  if (sheet.role === 'creation') return 'Création';
+  return formatDays(sheet.days);
+}
+
+/** Every block of a face with its top-level block, depth first. */
+function walk(blocks: Block[], visit: (block: Block, top: Block) => void): void {
+  for (const top of blocks) {
+    const go = (b: Block) => {
+      visit(b, top);
+      b.children?.forEach(go);
+    };
+    go(top);
+  }
+}
+
+interface Place {
+  sheet: Sheet;
+  faceIndex: number;
+  top: Block;
+  block: Block;
+}
+
+/** Sheets in reading order (steps, days), then the flaps. */
+function readingSheets(pack: Pack): Sheet[] {
+  return [...pack.sheets, pack.folder];
+}
+
+/** Integer quantities of an effect: « +2 à +4 » → [2, 4]; « +1 ×3 » → [3]. */
+function amounts(quantity: string): number[] {
+  const q = quantity.replace(/−/g, '-');
+  const times = /×\s*(\d+)/.exec(q);
+  const nums = [...q.replace(/×\s*\d+/, '').matchAll(/\d+/g)].map((m) => Number(m[0]));
+  if (!nums.length) return [1];
+  return times ? nums.map((n) => n * Number(times[1])) : nums;
+}
+
+export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResult> = new Map()): Issue[] {
+  const issues: Issue[] = [];
+  const numbers = stepNumbers(pack);
+  const data = pack.data;
+
+  const whereOf = (sheet: Sheet, faceIndex: number, top?: Block) => {
+    const parts = [sheetLabel(pack, sheet)];
+    if (sheet.faces.length > 1) parts.push(faceName(sheet, faceIndex));
+    if (top?.type === 'step') parts.push(`§${numbers.get(top.id)}`);
+    return parts.join(' · ');
+  };
+  const add = (level: IssueLevel, message: string, sheet: Sheet, faceIndex: number, top?: Block, block?: Block) =>
+    issues.push({ level, message, where: whereOf(sheet, faceIndex, top), sheetId: sheet.id, faceIndex, blockId: (block ?? top)?.id });
+
+  const places: Place[] = [];
+  for (const sheet of allSheets(pack)) sheet.faces.forEach((face, faceIndex) => walk(face.blocks, (block, top) => places.push({ sheet, faceIndex, top, block })));
+
+  // ---- Une face déborde de sa surface imprimable ----
+  for (const sheet of allSheets(pack)) {
+    sheet.faces.forEach((face, faceIndex) => {
+      const result = overflow.get(face.id);
+      if (result && !result.fits) add('error', `La face ${describe(result)} : raccourcis le texte ou déplace un composant.`, sheet, faceIndex);
+    });
+  }
+
+  // ---- Un renvoi vise une étape, un repère ou un écho qui n'existe pas ----
+  const echoIds = new Set(data.echoes.map((e) => e.id));
+  for (const { sheet, faceIndex, top, block } of places) {
+    const err = (message: string) => add('error', message, sheet, faceIndex, top, block);
+    for (const rt of richTexts({ ...block, children: undefined } as Block)) {
+      for (const item of rt) {
+        if (item.type === 'stepRef' && !numbers.has(item.ref)) err("Un renvoi d'étape vise une étape supprimée.");
+        if (item.type === 'keyword' && item.ref && refName(data, item.ref) === undefined)
+          err(`Le mot-clé « ${item.label} » renvoie à un élément supprimé des données du pack.`);
+        if (item.type === 'echoRef' && item.ref && !echoIds.has(item.ref)) err(`Le renvoi d'écho « ${item.subject} » vise un écho supprimé.`);
+        if (item.type === 'env' && !data.environments.some((e) => e.id === item.ref)) err("Un badge d'environnement vise un environnement supprimé.");
+      }
+    }
+    const p = block.params as Record<string, unknown>;
+    if (block.type === 'checkbox' && block.params.ref && refName(data, block.params.ref) === undefined)
+      err(`La case « ${block.params.label || 'à cocher'} » renvoie à un élément supprimé des données du pack.`);
+    if (block.type === 'echoLine' && !echoIds.has(block.params.echo)) err("La ligne d'écho ne vise aucun écho des données du pack.");
+    if (block.type === 'defeatBox' && !data.defeats.some((d) => d.id === block.params.defeat)) err("L'encart de défaite ne vise aucun encart des données du pack.");
+    if (block.type === 'dayHeader' && p.environment && !data.environments.some((e) => e.id === p.environment))
+      err("L'en-tête de jour vise un environnement supprimé.");
+    if (block.type === 'track' && block.params.track && !data.tracks.some((t) => t.id === block.params.track)) err('La piste vise une piste supprimée.');
+    if (block.type === 'counter' && block.params.resource && !findResource(data, block.params.resource)) err('Le compteur vise une ressource supprimée.');
+    for (const effect of block.effects ?? []) {
+      if (effectTargetName(pack, effect.target) === undefined) err('Un effet vise un élément supprimé des données du pack.');
+      else if (effect.target.kind === 'echo' && effect.target.outcome && !data.echoes.find((e) => e.id === effect.target.id)?.outcomes.includes(effect.target.outcome))
+        err(`Un effet vise l'issue « ${effect.target.outcome} », qui n'existe plus.`);
+    }
+  }
+
+  // ---- Un jour n'a pas d'en-tête ou pas de bandeau de fin ----
+  const days = new Map<number, { header: boolean; banner: boolean; sheet: Sheet; faceIndex: number }>();
+  for (const sheet of pack.sheets) {
+    if (sheet.role !== 'day') continue;
+    for (const d of sheet.days) if (!days.has(d)) days.set(d, { header: false, banner: false, sheet, faceIndex: 0 });
+    let day: number | undefined = sheet.days[0];
+    sheet.faces.forEach((face, faceIndex) =>
+      face.blocks.forEach((b) => {
+        if (b.type === 'dayHeader') {
+          day = b.params.day;
+          const entry = days.get(day) ?? { header: false, banner: false, sheet, faceIndex };
+          days.set(day, { ...entry, header: true, sheet, faceIndex });
+        }
+        if (b.type === 'endBanner' && day !== undefined) {
+          const entry = days.get(day) ?? { header: false, banner: false, sheet, faceIndex };
+          days.set(day, { ...entry, banner: true });
+        }
+      }),
+    );
+  }
+  for (const [day, entry] of [...days].sort((a, b) => a[0] - b[0])) {
+    if (!entry.header) add('error', `Le jour ${day} n'a pas d'en-tête de jour.`, entry.sheet, entry.faceIndex);
+    if (!entry.banner) add('error', `Le jour ${day} n'a pas de bandeau de fin.`, entry.sheet, entry.faceIndex);
+  }
+
+  // ---- Le badge de défaite d'un jour renvoie à un encart absent ----
+  const placedDefeats = new Set(places.filter((p) => p.block.type === 'defeatBox').map((p) => (p.block.params as { defeat: string }).defeat));
+  for (const { sheet, faceIndex, top, block } of places) {
+    const symbols = new Set<string>();
+    if (block.type === 'dayHeader') symbols.add(block.params.defeatSymbol);
+    for (const rt of richTexts({ ...block, children: undefined } as Block)) for (const item of rt) if (item.type === 'defeat') symbols.add(item.symbol);
+    for (const symbol of symbols) {
+      const defeat = data.defeats.find((d) => d.symbol === symbol);
+      if (!defeat) add('error', `Le badge de défaite ${symbol} renvoie à un encart absent des données du pack.`, sheet, faceIndex, top, block);
+      else if (!placedDefeats.has(defeat.id))
+        add('error', `Le badge de défaite ${symbol} renvoie à l'encart « ${defeat.title} », absent de la face défaite de la chemise.`, sheet, faceIndex, top, block);
+    }
+  }
+
+  // ---- Une ligne d'écho n'a pas de règle d'attribution sur la face bilan ----
+  const review = (TEMPLATES.folder.faceRoles ?? []).indexOf('review');
+  const attributed = new Set<string>();
+  if (review >= 0)
+    walk(pack.folder.faces[review]?.blocks ?? [], (b) =>
+      (b.effects ?? []).forEach((e) => e.target.kind === 'echo' && e.verb !== 'requires' && e.verb !== 'consumes' && attributed.add(e.target.id)),
+    );
+  for (const { sheet, faceIndex, top, block } of places) {
+    if (block.type !== 'echoLine' || !echoIds.has(block.params.echo) || attributed.has(block.params.echo)) continue;
+    const echo = data.echoes.find((e) => e.id === block.params.echo)!;
+    add('warning', `L'écho « ${echo.subject} » n'a pas de règle d'attribution sur la face bilan (effet « Donne » sur cet écho).`, sheet, faceIndex, top, block);
+  }
+
+  // ---- Effects in reading order: landmarks and resources ----
+  const ordered: { effect: Effect; place: Place; index: number }[] = [];
+  let index = 0;
+  for (const sheet of readingSheets(pack)) {
+    sheet.faces.forEach((face, faceIndex) => {
+      for (const top of face.blocks) {
+        // A step and what it holds are read at once: they share an index.
+        const i = index++;
+        walk([top], (block) => (block.effects ?? []).forEach((effect) => ordered.push({ effect, place: { sheet, faceIndex, top, block }, index: i })));
+      }
+    });
+  }
+
+  for (const landmark of data.landmarks) {
+    const uses = ordered.filter((o) => o.effect.target.kind === 'landmark' && o.effect.target.id === landmark.id);
+    const gives = uses.filter((o) => o.effect.verb === 'gives' || o.effect.verb === 'givesMaybeRemoves');
+    const tests = uses.filter((o) => o.effect.verb === 'requires' || o.effect.verb === 'consumes');
+    const firstGive = gives.length ? gives[0].index : Number.POSITIVE_INFINITY;
+    const early = tests.find((t) => t.index < firstGive);
+    if (early) {
+      const { sheet, faceIndex, top, block } = early.place;
+      add('warning', `Le repère « ${landmark.name} » est testé avant d'avoir pu être obtenu.`, sheet, faceIndex, top, block);
+    }
+    if (gives.length && !tests.length) {
+      const { sheet, faceIndex, top, block } = gives[0].place;
+      add('warning', `Le repère « ${landmark.name} » est obtenu mais jamais testé.`, sheet, faceIndex, top, block);
+    }
+  }
+
+  // ---- Un recto renvoie à son propre verso ----
+  const stepFace = new Map<string, { sheet: Sheet; faceIndex: number }>();
+  for (const p of places) if (p.block.type === 'step') stepFace.set(p.block.id, { sheet: p.sheet, faceIndex: p.faceIndex });
+  for (const { sheet, faceIndex, top, block } of places) {
+    if (sheet.template !== 'single' || faceIndex !== 0) continue;
+    for (const rt of richTexts({ ...block, children: undefined } as Block)) {
+      for (const item of rt) {
+        if (item.type !== 'stepRef') continue;
+        const target = stepFace.get(item.ref);
+        if (target?.sheet === sheet && target.faceIndex === 1)
+          add('warning', `Le recto renvoie à §${numbers.get(item.ref)}, sur son propre verso : le joueur en verra le contenu.`, sheet, faceIndex, top, block);
+      }
+    }
+  }
+
+  // ---- Une ressource peut passer sous zéro sur un chemin possible ----
+  // Worst path: only certain gains count; a possible spending happens only
+  // when the player has what it takes (« si tu as… »), a certain one always.
+  for (const resource of [...GAME_RESOURCES, ...data.resources]) {
+    let low = resource.start;
+    for (const { effect, place } of ordered) {
+      if (effect.target.kind !== 'resource' || effect.target.id !== resource.id) continue;
+      const q = amounts(effect.quantity);
+      if (effect.verb === 'gives' && effect.certainty === 'always') low += Math.min(...q);
+      if (effect.verb === 'consumes') {
+        const spent = Math.max(...q);
+        if (effect.certainty === 'always') {
+          if (low - spent < 0) {
+            const { sheet, faceIndex, top, block } = place;
+            add('warning', `« ${resource.name} » peut passer sous zéro ici (${low} au pire, −${spent}).`, sheet, faceIndex, top, block);
+            break;
+          }
+          low -= spent;
+        } else low = Math.max(0, low - spent);
+      }
+    }
+  }
+
+  return issues;
+}
+
+export function countIssues(issues: Issue[]): { errors: number; warnings: number } {
+  return { errors: issues.filter((i) => i.level === 'error').length, warnings: issues.filter((i) => i.level === 'warning').length };
+}

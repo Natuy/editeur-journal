@@ -70,8 +70,9 @@ export const DATA_SECTIONS: DataSection[] = [
       { kind: 'text', key: 'name', label: 'Nom' },
       { kind: 'number', key: 'start', label: 'Quantité de départ', min: 0 },
       { kind: 'text', key: 'resale', label: 'Prix de revente (facultatif)', placeholder: '3 or' },
+      { kind: 'boolean', key: 'object', label: 'Objet (rangé avec les objets sur la carte des étapes)' },
     ],
-    newItem: () => ({ id: newId(), name: 'Nouvelle ressource', start: 0, resale: '' }),
+    newItem: () => ({ id: newId(), name: 'Nouvelle ressource', start: 0, resale: '', object: false }),
   },
   {
     kind: 'environments',
@@ -113,24 +114,24 @@ export const DATA_SECTIONS: DataSection[] = [
  * gauges show them; effects may point to them. `start`: value at the start
  * of the game (prototype).
  */
-export const GAME_RESOURCES: { id: string; name: string; start: number }[] = [
+export const GAME_RESOURCES: { id: string; name: string; start: number; object?: boolean }[] = [
   { id: 'game:pv', name: 'PV', start: 10 },
   { id: 'game:pvmax', name: 'PV max', start: 10 },
-  { id: 'game:fatigue', name: 'Fatigue', start: 0 },
   { id: 'game:force', name: 'Force', start: 1 },
   { id: 'game:agilite', name: 'Agilité', start: 1 },
   { id: 'game:esprit', name: 'Esprit', start: 1 },
   { id: 'game:or', name: 'Or', start: 8 },
   { id: 'game:rations', name: 'Rations', start: 2 },
+  { id: 'game:fatigue', name: 'Fatigue', start: 0 },
   { id: 'game:torches', name: 'Torches', start: 1 },
   { id: 'game:charges', name: 'Charges de la torche', start: 3 },
   { id: 'game:bandages', name: 'Bandages', start: 0 },
-  { id: 'game:pioche', name: 'Pioche', start: 0 },
-  { id: 'game:corde', name: 'Corde', start: 0 },
+  { id: 'game:pioche', name: 'Pioche', start: 0, object: true },
+  { id: 'game:corde', name: 'Corde', start: 0, object: true },
 ];
 
 /** A resource of the pack data or of the game. */
-export function findResource(data: PackData, id: string): { id: string; name: string; start: number } | undefined {
+export function findResource(data: PackData, id: string): { id: string; name: string; start: number; object?: boolean } | undefined {
   return data.resources.find((r) => r.id === id) ?? GAME_RESOURCES.find((r) => r.id === id);
 }
 

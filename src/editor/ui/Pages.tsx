@@ -1,0 +1,108 @@
+/** Generated pages shown in the centre: Carte des étapes and Contrôles. */
+import { useMemo } from 'preact/hooks';
+import { countIssues, runChecks, type Issue } from '../../model/checks';
+import { buildStepMap } from '../../model/stepmap';
+import { StepMap, StepMapKey } from '../../render/StepMap';
+import * as actions from '../actions';
+import { getState, useStore } from '../store';
+
+/** Issues of the pack, recomputed when the pack or the overflow measures change. */
+export function useIssues(): Issue[] {
+  const pack = useStore((s) => s.history.present);
+  const overflow = useStore((s) => s.overflow);
+  return useMemo(() => runChecks(pack, overflow), [pack, overflow]);
+}
+
+/** Issues of the current state, outside components (export). */
+export function currentIssues(): Issue[] {
+  const s = getState();
+  return runChecks(s.history.present, s.overflow);
+}
+
+export function MapPage() {
+  const pack = useStore((s) => s.history.present);
+  const map = useMemo(() => buildStepMap(pack), [pack]);
+  return (
+    <div class="page">
+      <section class="step-map" aria-label="Carte des étapes">
+        <h2>Ce que chaque étape demande et donne</h2>
+        <p class="lede">
+          Chaque colonne est une étape numérotée, groupée par jour. Clique un numéro pour ouvrir sa face. La carte est générée à partir des
+          effets des étapes, de leurs balises de test, blocs ennemis et jets de dés.
+        </p>
+        <StepMapKey />
+        {map.columns.length ? (
+          <StepMap map={map} onOpen={(id) => actions.selectBlock(id)} />
+        ) : (
+          <p class="map-note">Aucune étape pour l'instant : ajoute une Étape sur une face.</p>
+        )}
+        <p class="map-note">
+          Les listes de nuit ne sont pas reportées ici : leurs effets reviennent chaque nuit. Une ressource avec une quantité s'affiche en
+          valeur (« +2 à +4 ») plutôt qu'en symbole.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function IssueItem({ issue }: { issue: Issue }) {
+  const open = () => (issue.blockId ? actions.selectBlock(issue.blockId) : actions.showFace(issue.sheetId, issue.faceIndex));
+  return (
+    <li class={`issue issue--${issue.level}`}>
+      <button type="button" onClick={open} title="Ouvrir la face et sélectionner le composant">
+        <span class="issue-level">{issue.level === 'error' ? 'Erreur' : 'Avertissement'}</span>
+        <span class="issue-where">{issue.where}</span>
+        <span class="issue-message">{issue.message}</span>
+      </button>
+    </li>
+  );
+}
+
+export function ChecksPage() {
+  const issues = useIssues();
+  const { errors, warnings } = countIssues(issues);
+  const sorted = [...issues.filter((i) => i.level === 'error'), ...issues.filter((i) => i.level === 'warning')];
+  return (
+    <div class="page">
+      <section class="checks" aria-label="Contrôles">
+        <h2>Contrôles</h2>
+        <p class="checks-summary">
+          {errors === 0 && warnings === 0
+            ? 'Aucun problème : le pack peut être exporté.'
+            : `${errors} erreur${errors > 1 ? 's' : ''} · ${warnings} avertissement${warnings > 1 ? 's' : ''}. ${
+                errors ? "Les erreurs bloquent l'export ; les avertissements ne le bloquent pas." : 'Les avertissements ne bloquent pas l’export.'
+              }`}
+        </p>
+        {sorted.length > 0 && (
+          <ul class="issues">
+            {sorted.map((issue, i) => (
+              <IssueItem key={i} issue={issue} />
+            ))}
+          </ul>
+        )}
+        <p class="checks-note">
+          La liste se met à jour pendant la saisie. Clique un problème pour ouvrir la face concernée.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+/** Toolbar button: the count of problems, opens the list. */
+export function ChecksButton() {
+  const issues = useIssues();
+  const page = useStore((s) => s.page);
+  const { errors, warnings } = countIssues(issues);
+  const label = errors || warnings ? [errors && `✕ ${errors}`, warnings && `⚠ ${warnings}`].filter(Boolean).join(' · ') : '✓';
+  return (
+    <button
+      type="button"
+      class={`checks-button${errors ? ' checks-button--error' : warnings ? ' checks-button--warning' : ''}`}
+      aria-pressed={page === 'checks'}
+      title={`Contrôles : ${errors} erreur${errors > 1 ? 's' : ''}, ${warnings} avertissement${warnings > 1 ? 's' : ''}`}
+      onClick={() => actions.showPage('checks')}
+    >
+      Contrôles {label}
+    </button>
+  );
+}

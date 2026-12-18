@@ -823,3 +823,83 @@ button.primary {
 .inline-edit-input:focus-visible {
   outline: 2px solid var(--ui-accent);
 }
+
+/* ---- Generated pages: Carte des étapes, Contrôles ---- */
+.tree-pages {
+  margin-top: 0.3rem;
+}
+.page {
+  padding: 0.75rem 1rem 3rem;
+}
+.checks {
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  border-radius: 4px;
+  padding: 1.25rem 1.5rem;
+  max-width: 60rem;
+}
+.checks h2 {
+  font: 700 1.8rem 'Alegreya SC', Georgia, serif;
+  margin: 0 0 0.3rem;
+}
+.checks-summary {
+  margin: 0 0 0.9rem;
+  font-weight: 600;
+}
+.checks-note {
+  color: var(--ui-mute);
+  font-size: 0.9rem;
+  margin: 0.9rem 0 0;
+}
+.issues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.issue button {
+  display: grid;
+  grid-template-columns: 8.5rem 11rem 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+  width: 100%;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-inline-start: 4px solid var(--ui-line);
+  border-radius: 6px;
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+}
+.issue button:hover {
+  border-color: var(--ui-accent);
+}
+.issue--error button {
+  border-inline-start-color: var(--ui-bad-ink);
+}
+.issue--warning button {
+  border-inline-start-color: #c9881a;
+}
+.issue-level {
+  font-weight: 700;
+}
+.issue--error .issue-level {
+  color: var(--ui-bad-ink);
+}
+.issue--warning .issue-level {
+  color: #8a5a00;
+}
+.issue-where {
+  color: var(--ui-mute);
+}
+.checks-button--error {
+  border-color: var(--ui-bad) !important;
+  color: var(--ui-bad) !important;
+}
+.checks-button--warning {
+  border-color: #f0b44c !important;
+  color: #f0b44c !important;
+}
