@@ -4782,67 +4782,13 @@
             },
             {
               "id": "b04w",
-              "type": "counter",
+              "type": "track",
               "params": {
-                "resource": "",
-                "label": "Jour en cours",
-                "start": 1,
-                "max": null
-              }
-            },
-            {
-              "id": "b04x",
-              "type": "sectionTitle",
-              "params": {
-                "text": "Le silence de Creuxval"
-              }
-            },
-            {
-              "id": "b04y",
-              "type": "checkbox",
-              "params": {
-                "ref": {
-                  "kind": "questStep",
-                  "id": "qs00g"
-                },
-                "label": "",
-                "reminder": ""
-              }
-            },
-            {
-              "id": "b04z",
-              "type": "checkbox",
-              "params": {
-                "ref": {
-                  "kind": "questStep",
-                  "id": "qs00h"
-                },
-                "label": "",
-                "reminder": ""
-              }
-            },
-            {
-              "id": "b050",
-              "type": "checkbox",
-              "params": {
-                "ref": {
-                  "kind": "questStep",
-                  "id": "qs00i"
-                },
-                "label": "",
-                "reminder": ""
-              }
-            },
-            {
-              "id": "b051",
-              "type": "checkbox",
-              "params": {
-                "ref": {
-                  "kind": "questStep",
-                  "id": "qs00j"
-                },
-                "label": "",
-                "reminder": ""
+                "track": "",
+                "label": "Jours",
+                "boxes": 7,
+                "countdown": false,
+                "perDay": true
               }
             },
             {

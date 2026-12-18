@@ -231,7 +231,7 @@ export function Player({ pack, resolveAsset, onClose }: { pack: Pack; resolveAss
               ))}
             </div>
           </div>
-          <Flap sheet={pack.questFlap} label="Rabat quêtes" widthMm={flapMm} />
+          <Flap sheet={pack.questFlap} label="Rabat quêtes" widthMm={faceSizeMm(format, 'quest').widthMm} />
         </div>
         <Dice play={play} />
       </div>

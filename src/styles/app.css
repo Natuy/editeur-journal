@@ -780,6 +780,9 @@ button.primary {
   .pack-render .face--flap {
     page: flap;
   }
+  .pack-render .face--quest {
+    page: quest;
+  }
 }
 .tree-folder .tree-sheet-head {
   cursor: default;

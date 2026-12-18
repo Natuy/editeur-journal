@@ -1,7 +1,7 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
 import { emptyData } from '../model/data';
-import { technicalSheetText } from '../model/pack';
+import { technicalSheet, technicalSheetText } from '../model/pack';
 import type { Block, NightRow, Pack, PackData } from '../model/types';
 
 /**
@@ -29,6 +29,8 @@ export interface PackSheet {
   synopsis: string;
   /** Text of the Fiche technique, computed. */
   techSheet: string;
+  /** Number of days of the pack, computed (Piste de cases « une case par jour »). */
+  days: number;
 }
 
 /** How an image path of the pack is displayed. */
@@ -61,7 +63,7 @@ export const RenderContext = createContext<RenderContextValue>({
   numbers: new Map(),
   data: emptyData(),
   nightRows: [],
-  pack: { number: 1, title: '', synopsis: '', techSheet: '' },
+  pack: { number: 1, title: '', synopsis: '', techSheet: '', days: 0 },
   resolveAsset: () => undefined,
 });
 
@@ -69,5 +71,5 @@ export const useRender = () => useContext(RenderContext);
 
 /** The pack sheet as the chemise components read it. */
 export function packSheetOf(pack: Pack): PackSheet {
-  return { number: pack.number, title: pack.title, synopsis: pack.synopsis, techSheet: technicalSheetText(pack) };
+  return { number: pack.number, title: pack.title, synopsis: pack.synopsis, techSheet: technicalSheetText(pack), days: technicalSheet(pack).days };
 }

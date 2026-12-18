@@ -125,7 +125,14 @@ export interface BlockParams {
   cardChoice: { cards: CardItem[] };
   rulesBox: { rules: RuleLine[] };
   /** Piste de cases. Linked to a track of the pack data, or free (label, boxes, style). */
-  track: { track: string; label: string; boxes: number; countdown: boolean };
+  track: {
+    track: string;
+    label: string;
+    boxes: number;
+    countdown: boolean;
+    /** One box per day of the pack, numbered (« Jours » of the quest flap); `boxes` is then unused. */
+    perDay?: boolean;
+  };
   /** Bloc ennemi. Side tracks are its children (Piste de cases). */
   enemy: {
     name: string;

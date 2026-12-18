@@ -65,3 +65,26 @@ describe('test mode rendering', () => {
     expect(html).toMatch(/Or<\/span><span class="counter-play">.*?<span class="counter-value"[^>]*>5</);
   });
 });
+
+import { columnWidthMm, faceSizeMm, FORMATS } from '../src/config/formats';
+
+describe('quest flap: A5 landscape, one box per day', () => {
+  it('is an A5 landscape page in three columns, whatever the format', () => {
+    for (const f of [FORMATS.A4, FORMATS.A5]) expect(faceSizeMm(f, 'quest')).toEqual({ widthMm: 210, heightMm: 148 });
+    expect(columnWidthMm(FORMATS.A4, 'quest')).toBe(58);
+  });
+
+  it('shows one numbered box per day of the pack, without the main quest steps', () => {
+    const html = renderToString(
+      <RenderContext.Provider value={{ numbers: stepNumbers(pack), data: pack.data, nightRows: pack.nightRows, pack: packSheetOf(pack), resolveAsset: () => undefined }}>
+        <Face sheet={pack.questFlap} faceIndex={0} />
+      </RenderContext.Provider>,
+    );
+    expect(html).toContain('face--quest');
+    const days = /<div class="track track--numbered">(.*?)<\/div>/.exec(html)![1];
+    expect(days.match(/class="track-box"/g)).toHaveLength(7);
+    expect(days).toContain('<span>7</span>');
+    expect(html).not.toContain('Entrer dans la mine');
+    expect(html).not.toContain('Jour en cours');
+  });
+});

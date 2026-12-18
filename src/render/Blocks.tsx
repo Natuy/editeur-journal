@@ -454,22 +454,25 @@ function RulesBox({ block }: Props<'rulesBox'>) {
 }
 
 /** Boxes and style of a Piste de cases: its own, or those of the declared track. */
-export function trackShape(params: BlockOf<'track'>['params'], data: PackData) {
+export function trackShape(params: BlockOf<'track'>['params'], data: PackData, days = 0) {
   const linked = params.track ? data.tracks.find((t) => t.id === params.track) : undefined;
+  const perDay = !linked && params.perDay === true;
   return {
     label: params.label.trim() || linked?.name || '',
-    boxes: linked ? linked.boxes : params.boxes,
+    boxes: linked ? linked.boxes : perDay ? days : params.boxes,
     countdown: linked ? linked.countdown : params.countdown,
+    perDay,
   };
 }
 
 /** Boxes of a track or of hit points. In test mode, a click fills the boxes up to it (again: one less). */
-function Boxes({ count, countdown, inline, k }: { count: number; countdown?: boolean; inline?: boolean; k: string }) {
+function Boxes({ count, countdown, inline, k, numbered }: { count: number; countdown?: boolean; inline?: boolean; k: string; numbered?: boolean }) {
   const { play } = useRender();
   const filled = useCount(k, 0);
   const Tag = inline ? 'span' : 'div';
+  const cls = ['track', countdown && 'track--countdown', numbered && 'track--numbered'].filter(Boolean).join(' ');
   return (
-    <Tag class={countdown ? 'track track--countdown' : 'track'}>
+    <Tag class={cls}>
       {Array.from({ length: Math.max(0, Math.min(count, 60)) }, (_, i) =>
         play ? (
           <i
@@ -482,9 +485,13 @@ function Boxes({ count, countdown, inline, k }: { count: number; countdown?: boo
               e.stopPropagation();
               play.set(k, filled === i + 1 ? i : i + 1);
             }}
-          />
+          >
+            {numbered && <span>{i + 1}</span>}
+          </i>
         ) : (
-          <i key={i} class="track-box" />
+          <i key={i} class="track-box">
+            {numbered && <span>{i + 1}</span>}
+          </i>
         ),
       )}
     </Tag>
@@ -492,20 +499,20 @@ function Boxes({ count, countdown, inline, k }: { count: number; countdown?: boo
 }
 
 function Track({ block }: Props<'track'>) {
-  const { data } = useRender();
-  const { label, boxes, countdown } = trackShape(block.params, data);
+  const { data, pack } = useRender();
+  const { label, boxes, countdown, perDay } = trackShape(block.params, data, pack.days);
   return (
     <div class="track-block" {...useBlockAttrs(block)}>
       {label && <div>{label}</div>}
-      <Boxes count={boxes} countdown={countdown} k={`track:${block.params.track || block.id}`} />
+      <Boxes count={boxes} countdown={countdown} numbered={perDay} k={`track:${block.params.track || block.id}`} />
     </div>
   );
 }
 
 /** Side track inside a Bloc ennemi: « Berceuse : » then the boxes. */
 function SideTrack({ block }: Props<'track'>) {
-  const { data } = useRender();
-  const { label, boxes, countdown } = trackShape(block.params, data);
+  const { data, pack } = useRender();
+  const { label, boxes, countdown } = trackShape(block.params, data, pack.days);
   return (
     <div {...useBlockAttrs(block)}>
       {label} : <Boxes count={boxes} countdown={countdown} inline k={`track:${block.params.track || block.id}`} />

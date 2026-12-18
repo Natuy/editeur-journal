@@ -19,6 +19,10 @@
 .face-frame--flap {
   width: calc(var(--flap-w) * var(--zoom));
 }
+.face-frame--quest {
+  width: calc(var(--quest-w) * var(--zoom));
+  height: calc(var(--quest-h) * var(--zoom));
+}
 .face-frame--folder {
   width: calc(var(--folder-w) * var(--zoom));
   height: calc(var(--folder-h) * var(--zoom));

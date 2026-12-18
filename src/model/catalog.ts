@@ -293,12 +293,13 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     label: 'Piste de cases',
     family: 'Blocs de jeu',
     fields: [
-      { kind: 'data', key: 'track', label: 'Piste déclarée', source: 'tracks', none: 'Aucune (piste libre)' },
+      { kind: 'boolean', key: 'perDay', label: 'Une case par jour du pack, numérotée', when: (v) => !v.track },
+      { kind: 'data', key: 'track', label: 'Piste déclarée', source: 'tracks', none: 'Aucune (piste libre)', when: (v) => !v.perDay },
       { kind: 'text', key: 'label', label: 'Libellé (vide : nom de la piste)' },
-      { kind: 'number', key: 'boxes', label: 'Nombre de cases', min: 1, max: 40, when: (v) => !v.track },
+      { kind: 'number', key: 'boxes', label: 'Nombre de cases', min: 1, max: 40, when: (v) => !v.track && !v.perDay },
       { kind: 'boolean', key: 'countdown', label: 'Style compte à rebours', when: (v) => !v.track },
     ],
-    defaults: () => ({ track: '', label: 'Piste', boxes: 3, countdown: false }),
+    defaults: () => ({ track: '', label: 'Piste', boxes: 3, countdown: false, perDay: false }),
   },
   enemy: {
     type: 'enemy',
