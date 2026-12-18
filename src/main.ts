@@ -12,7 +12,11 @@ import { restore, startAutosave } from './editor/autosave';
 import { save } from './editor/fileActions';
 import { setState } from './editor/store';
 import { App } from './editor/ui/App';
-import { loadExample } from './samples/creuxval-day1';
+import { setSuggestProvider } from './editor/suggest';
+import { suggestItems } from './editor/suggestions';
+import { loadExample } from './samples/creuxval';
+
+setSuggestProvider(suggestItems);
 
 // Keyboard shortcuts: the editor's own history replaces the fields' undo.
 document.addEventListener(

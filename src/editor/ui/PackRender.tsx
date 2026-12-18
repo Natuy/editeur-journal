@@ -8,6 +8,7 @@ import { FORMATS } from '../../config/formats';
 import { measureFace, type OverflowResult } from '../../layout/overflow';
 import { RenderContext } from '../../render/context';
 import { Face } from '../../render/Face';
+import { allSheets } from '../../model/pack';
 import { getState, setState, useStore } from '../store';
 import { useRenderContext } from './Canvas';
 
@@ -55,7 +56,7 @@ export function PackRender() {
   return (
     <div class="pack-render" ref={root} aria-hidden="true">
       <RenderContext.Provider value={ctx}>
-        {pack.sheets.map((sheet) => sheet.faces.map((face, i) => <Face key={face.id} sheet={sheet} faceIndex={i} />))}
+        {allSheets(pack).map((sheet) => sheet.faces.map((face, i) => <Face key={face.id} sheet={sheet} faceIndex={i} />))}
       </RenderContext.Provider>
     </div>
   );

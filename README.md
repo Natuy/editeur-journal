@@ -43,17 +43,18 @@ Un pack est un dossier : `pack.json` (le contenu) et `images/` (les illustration
 - Chrome et Edge : *Ouvrir…* et *Enregistrer* travaillent directement dans le dossier.
 - Tous les navigateurs : *Importer un dossier…* ou *Importer un fichier…*, et *Exporter* télécharge un `pack.json` autonome, images comprises.
 - La copie de travail est sauvegardée automatiquement dans le navigateur.
+- Les fichiers du format 1 (lot 1) s'ouvrent toujours : ils sont convertis au format 2 à l'ouverture.
 
 ## Organisation du code
 
 | Chemin | Rôle |
 | --- | --- |
 | `src/config/formats.ts` | Formats (A4, A5), marges, zone de sécurité, gabarits : seul endroit où sont écrites les dimensions |
-| `src/model/` | Modèle du pack (JSON), catalogue des composants, règles de placement, numérotation, historique |
+| `src/model/` | Modèle du pack (JSON), catalogue des composants, données du pack, effets, règles de placement, numérotation, historique, format de fichier et migrations |
 | `src/render/` | Rendu des faces (Preact), commun à l'aperçu et à l'impression |
 | `src/styles/components.css` | Charte graphique des composants, reprise du prototype, en pt et mm |
 | `src/styles/app.css` | Interface de l'éditeur (écran seulement) |
-| `src/editor/` | Interface : arborescence, palette, panneau de paramètres, fichiers, sauvegarde automatique |
+| `src/editor/` | Interface : arborescence, palette, panneau de paramètres (onglet Effets), données du pack, texte riche avec autocomplétion « @ » et « / », fichiers, sauvegarde automatique |
 | `src/layout/overflow.ts` | Mesure du débordement des faces |
 | `src/export/pdf.ts` | Interface unique « pack → PDF » (impression navigateur pour l'instant) |
-| `src/samples/` | Exemple : jour 1 de Creuxval |
+| `src/samples/creuxval/` | Exemple : Creuxval (feuille de création, jours 1 à 7, rabat quêtes), au format de fichier des packs |

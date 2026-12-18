@@ -11,6 +11,11 @@ export interface PageFormat {
   label: string;
   widthMm: number;
   heightMm: number;
+  /**
+   * Width of the quest flap (rabat quêtes), same height as a face.
+   * Provisional: it depends on the folder format, an open question.
+   */
+  flapWidthMm: number;
 }
 
 export interface FaceLayout {
@@ -23,8 +28,8 @@ export interface FaceLayout {
 }
 
 export const FORMATS = {
-  A4: { id: 'A4', label: 'A4 (210 × 297 mm)', widthMm: 210, heightMm: 297 },
-  A5: { id: 'A5', label: 'A5 (148 × 210 mm)', widthMm: 148, heightMm: 210 },
+  A4: { id: 'A4', label: 'A4 (210 × 297 mm)', widthMm: 210, heightMm: 297, flapWidthMm: 90 },
+  A5: { id: 'A5', label: 'A5 (148 × 210 mm)', widthMm: 148, heightMm: 210, flapWidthMm: 64 },
 } as const satisfies Record<string, PageFormat>;
 
 export type FormatId = keyof typeof FORMATS;
@@ -47,15 +52,23 @@ export interface Template {
   label: string;
   /** Faces in reading order; a nested array is a spread shown open (side by side). */
   layout: (string | string[])[];
+  /** Folio printed at the foot of each face. */
+  folio: boolean;
+  /** Narrow face of the flap width instead of a full face. */
+  flap?: boolean;
+  /** Fixed title generated at the top of the face (flaps). */
+  title?: string;
 }
 
 export const TEMPLATES = {
-  single: { id: 'single', label: 'Feuille simple page', layout: ['Recto', 'Verso'] },
+  single: { id: 'single', label: 'Feuille simple page', layout: ['Recto', 'Verso'], folio: true },
   double: {
     id: 'double',
     label: 'Feuille double page',
     layout: ['Face 1', ['Face 2', 'Face 3'], 'Face 4'],
+    folio: true,
   },
+  questFlap: { id: 'questFlap', label: 'Rabat quêtes', layout: ['Rabat quêtes'], folio: false, flap: true, title: 'Quêtes' },
 } as const satisfies Record<string, Template>;
 
 export type TemplateId = keyof typeof TEMPLATES;
@@ -82,6 +95,7 @@ export function formatCssVars(format: PageFormat, layout: FaceLayout = FACE_LAYO
   const m = layout.marginMm;
   return {
     '--face-w': `${format.widthMm}mm`,
+    '--flap-w': `${format.flapWidthMm}mm`,
     '--face-h': `${format.heightMm}mm`,
     '--face-mt': `${m.top}mm`,
     '--face-mr': `${m.right}mm`,
@@ -92,9 +106,12 @@ export function formatCssVars(format: PageFormat, layout: FaceLayout = FACE_LAYO
   };
 }
 
-/** The `@page` rule for printing faces of this format, one face per sheet. */
+/** The `@page` rules for printing faces of this format, one face per sheet; the flap uses a named page. */
 export function pageRule(format: PageFormat): string {
-  return `@page { size: ${format.widthMm}mm ${format.heightMm}mm; margin: 0; }`;
+  return (
+    `@page { size: ${format.widthMm}mm ${format.heightMm}mm; margin: 0; }\n` +
+    `@page flap { size: ${format.flapWidthMm}mm ${format.heightMm}mm; margin: 0; }`
+  );
 }
 
 /** Publishes the format to the document (CSS variables and print page size). */

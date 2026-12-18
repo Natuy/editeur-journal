@@ -7,8 +7,9 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import { NIGHT_STATUS_LABELS } from '../model/catalog';
-import { isEmpty } from '../model/richtext';
-import type { Block, BlockOf, NightRow } from '../model/types';
+import { refName, refReminder } from '../model/data';
+import { isEmpty, resolveInline } from '../model/richtext';
+import type { Block, BlockOf, NightRow, PackData } from '../model/types';
 import { useRender } from './context';
 import { RichText } from './RichText';
 import { sanitizeSvg } from './svg';
@@ -29,14 +30,15 @@ function Children({ blocks }: { blocks?: Block[] }) {
 }
 
 function DayHeader({ block }: Props<'dayHeader'>) {
-  const { day, subtitle, environmentIcon, environmentName, defeatSymbol } = block.params;
-  const env = environmentName.trim();
+  const { data } = useRender();
+  const { day, subtitle, environment, defeatSymbol } = block.params;
+  const env = environment && data.environments.some((e) => e.id === environment) ? environment : '';
   return (
     <p class="day-header" {...useBlockAttrs(block)}>
       Jour {day}
       {subtitle ? ` · ${subtitle}` : ''}
       {env ? (subtitle ? ' ' : ' · ') : ''}
-      {env && <span class="env-badge">{[environmentIcon.trim(), env].filter(Boolean).join(' ')}</span>}{' '}
+      {env && <span class="env-badge">{resolveInline({ type: 'env', ref: env }, { data, numbers: new Map() }).text}</span>}{' '}
       <span class="defeat-badge">0 PV : encart {defeatSymbol}</span>
     </p>
   );
@@ -247,7 +249,9 @@ function nightEntries(rows: NightRow[]): ComponentChildren[] {
 }
 
 function NightList({ block }: Props<'nightList'>) {
-  const { rows, questTitle } = block.params;
+  const { nightRows } = useRender();
+  const { rows: own, questTitle, common: withCommon } = block.params;
+  const rows = withCommon ? [...nightRows, ...own] : own;
   const common = rows.filter((r) => !r.quest);
   const quest = rows.filter((r) => r.quest);
   return (
@@ -255,6 +259,164 @@ function NightList({ block }: Props<'nightList'>) {
       {nightEntries(common)}
       {quest.length > 0 && <div class="night-quest">Si {questTitle || 'quête'} :</div>}
       {nightEntries(quest)}
+    </div>
+  );
+}
+
+function CardChoice({ block }: Props<'cardChoice'>) {
+  return (
+    <div class="card-choice" {...useBlockAttrs(block)}>
+      {block.params.cards.map((c, i) => (
+        <div key={i}>
+          <strong>{c.title}</strong>
+          <span>
+            <RichText value={c.text} />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RulesBox({ block }: Props<'rulesBox'>) {
+  return (
+    <div class="rules-box" {...useBlockAttrs(block)}>
+      {block.params.rules.map((r, i) => (
+        <p key={i}>
+          {!isEmpty(r.term) && (
+            <>
+              <b>
+                <RichText value={r.term} />
+              </b>
+              {' : '}
+            </>
+          )}
+          <RichText value={r.text} />
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Boxes and style of a Piste de cases: its own, or those of the declared track. */
+export function trackShape(params: BlockOf<'track'>['params'], data: PackData) {
+  const linked = params.track ? data.tracks.find((t) => t.id === params.track) : undefined;
+  return {
+    label: params.label.trim() || linked?.name || '',
+    boxes: linked ? linked.boxes : params.boxes,
+    countdown: linked ? linked.countdown : params.countdown,
+  };
+}
+
+function Boxes({ count, countdown, inline }: { count: number; countdown?: boolean; inline?: boolean }) {
+  const Tag = inline ? 'span' : 'div';
+  return (
+    <Tag class={countdown ? 'track track--countdown' : 'track'}>
+      {Array.from({ length: Math.max(0, Math.min(count, 60)) }, (_, i) => (
+        <i key={i} class="track-box" />
+      ))}
+    </Tag>
+  );
+}
+
+function Track({ block }: Props<'track'>) {
+  const { data } = useRender();
+  const { label, boxes, countdown } = trackShape(block.params, data);
+  return (
+    <div class="track-block" {...useBlockAttrs(block)}>
+      {label && <div>{label}</div>}
+      <Boxes count={boxes} countdown={countdown} />
+    </div>
+  );
+}
+
+/** Side track inside a Bloc ennemi: « Berceuse : » then the boxes. */
+function SideTrack({ block }: Props<'track'>) {
+  const { data } = useRender();
+  const { label, boxes, countdown } = trackShape(block.params, data);
+  return (
+    <div {...useBlockAttrs(block)}>
+      {label} : <Boxes count={boxes} countdown={countdown} inline />
+    </div>
+  );
+}
+
+function Enemy({ block }: Props<'enemy'>) {
+  const { name, hp, preparation, attack, intentDie, intentNote, intents } = block.params;
+  return (
+    <div class="enemy" {...useBlockAttrs(block)}>
+      <h3>{name}</h3>
+      <div>
+        PV <Boxes count={hp} />
+      </div>
+      {preparation.map((line, i) => (
+        <div key={i}>
+          <RichText value={line} />
+        </div>
+      ))}
+      <div>
+        <b>Ton attaque :</b> <RichText value={attack} />
+      </div>
+      {block.children?.map((c) => (c.type === 'track' ? <SideTrack key={c.id} block={c} /> : <BlockView key={c.id} block={c} />))}
+      <table>
+        <tbody>
+          <tr>
+            <td>{intentDie}</td>
+            <td>
+              <b>Son intention</b>
+              {intentNote ? `, ${intentNote}` : ''}
+            </td>
+          </tr>
+          {intents.map((r, i) => (
+            <tr key={i}>
+              <td>{r.range}</td>
+              <td>
+                <RichText value={r.text} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function SectionTitle({ block }: Props<'sectionTitle'>) {
+  return (
+    <h3 class="section-title" {...useBlockAttrs(block)}>
+      {block.params.text}
+    </h3>
+  );
+}
+
+function Counter({ block }: Props<'counter'>) {
+  const { data } = useRender();
+  const { resource, label, start, max } = block.params;
+  const linked = resource ? data.resources.find((r) => r.id === resource) : undefined;
+  const value = start ?? linked?.start;
+  return (
+    <div class="counter" {...useBlockAttrs(block)}>
+      <span>
+        {label.trim() || linked?.name || ''}
+        {max != null ? ` (sur ${max})` : ''}
+      </span>
+      <span class="counter-value">{value ?? ''}</span>
+    </div>
+  );
+}
+
+function Checkbox({ block }: Props<'checkbox'>) {
+  const { data } = useRender();
+  const { ref, label, reminder } = block.params;
+  const name = (ref && refName(data, ref)) || label;
+  const note = reminder.trim() || (ref ? refReminder(data, ref) : '');
+  return (
+    <div class="check" {...useBlockAttrs(block)}>
+      <i class="check-box" />
+      <span>
+        {name}
+        {note && <small>{note}</small>}
+      </span>
     </div>
   );
 }
@@ -275,6 +437,13 @@ const VIEWS: { [T in Block['type']]: (props: Props<T>) => ComponentChildren } = 
   consequences: Consequences,
   endBanner: EndBanner,
   nightList: NightList,
+  cardChoice: CardChoice,
+  rulesBox: RulesBox,
+  track: Track,
+  enemy: Enemy,
+  sectionTitle: SectionTitle,
+  counter: Counter,
+  checkbox: Checkbox,
 };
 
 export function BlockView({ block }: { block: Block }) {

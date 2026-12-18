@@ -7,7 +7,8 @@ import { CATALOG } from '../model/catalog';
 import { commit, initHistory, redo as redoHistory, undo as undoHistory } from '../model/history';
 import * as ops from '../model/pack';
 import { allowedTypes, checkFace, surfaceOf } from '../model/placement';
-import type { Block, BlockType, Pack, TemplateId } from '../model/types';
+import { newId } from '../model/ids';
+import type { Block, BlockType, DataRef, Effect, Pack, PackData, TemplateId } from '../model/types';
 import { revokeAll, type AssetMap } from './assets';
 import { getState, pack, setState, type ViewRef } from './store';
 
@@ -18,7 +19,7 @@ export function notify(text: string, kind: 'info' | 'error' = 'info'): void {
 
 function issueCount(p: Pack): number {
   let n = 0;
-  for (const sheet of p.sheets) for (const face of sheet.faces) n += checkFace(face, surfaceOf(sheet.role)).length;
+  for (const sheet of ops.allSheets(p)) for (const face of sheet.faces) n += checkFace(face, surfaceOf(sheet.role)).length;
   return n;
 }
 
@@ -30,8 +31,9 @@ export function apply(next: Pack, key?: string): boolean {
   const current = pack();
   if (next === current) return true;
   if (issueCount(next) > issueCount(current)) {
-    const before = new Set(current.sheets.flatMap((s) => s.faces.flatMap((f) => checkFace(f, surfaceOf(s.role)).map((i) => i.message))));
-    const msg = next.sheets
+    const before = new Set(ops.allSheets(current).flatMap((s) => s.faces.flatMap((f) => checkFace(f, surfaceOf(s.role)).map((i) => i.message))));
+    const msg = ops
+      .allSheets(next)
       .flatMap((s) => s.faces.flatMap((f) => checkFace(f, surfaceOf(s.role))))
       .find((i) => !before.has(i.message))?.message;
     notify(msg ?? 'Cette opération enfreint une règle de placement.', 'error');
@@ -57,8 +59,8 @@ function fixSelection(): void {
   const p = pack();
   const patch: Partial<ReturnType<typeof getState>> = {};
   if (selectedBlockId && !ops.findBlock(p, selectedBlockId)) patch.selectedBlockId = undefined;
-  if (view && !p.sheets.some((s) => s.id === view.sheetId)) patch.view = undefined;
-  if (inspectSheetId && !p.sheets.some((s) => s.id === inspectSheetId)) patch.inspectSheetId = undefined;
+  if (view && !ops.allSheets(p).some((s) => s.id === view.sheetId)) patch.view = undefined;
+  if (inspectSheetId && !ops.allSheets(p).some((s) => s.id === inspectSheetId)) patch.inspectSheetId = undefined;
   if (Object.keys(patch).length) setState(patch);
 }
 
@@ -73,6 +75,7 @@ export function loadPack(next: Pack, assets: AssetMap, folder?: FileSystemDirect
     folder,
     dirty: false,
     selectedBlockId: undefined,
+    dataPanel: false,
     view: first ? { sheetId: first.id, view: 0 } : undefined,
     activeFaceId: first?.faces[0]?.id,
     inspectSheetId: first?.id,
@@ -93,14 +96,18 @@ export function viewLabel(template: TemplateId, view: number): string {
 }
 
 export function showView(view: ViewRef): void {
-  const sheet = pack().sheets.find((s) => s.id === view.sheetId);
+  const sheet = ops.allSheets(pack()).find((s) => s.id === view.sheetId);
   if (!sheet) return;
   const faceIndex = viewFaces(sheet.template)[view.view][0];
-  setState({ view, activeFaceId: sheet.faces[faceIndex].id, selectedBlockId: undefined, inspectSheetId: sheet.id });
+  setState({ view, activeFaceId: sheet.faces[faceIndex].id, selectedBlockId: undefined, inspectSheetId: sheet.id, dataPanel: false });
 }
 
 export function showPack(): void {
-  setState({ view: undefined, selectedBlockId: undefined, inspectSheetId: undefined });
+  setState({ view: undefined, selectedBlockId: undefined, inspectSheetId: undefined, dataPanel: false });
+}
+
+export function showData(): void {
+  setState({ selectedBlockId: undefined, dataPanel: true });
 }
 
 export function selectBlock(id: string | undefined): void {
@@ -114,6 +121,7 @@ export function selectBlock(id: string | undefined): void {
   const view = views.findIndex((faces) => faces.includes(loc.faceIndex));
   setState({
     selectedBlockId: id,
+    dataPanel: false,
     activeFaceId: loc.face.id,
     inspectSheetId: loc.sheet.id,
     view: { sheetId: loc.sheet.id, view },
@@ -152,9 +160,14 @@ export function insertionPoint(type: BlockType, into: boolean): ops.InsertPositi
   }
   if (loc?.parent) {
     if (!CATALOG[loc.parent.type].accepts?.includes(type)) {
-      // Not a child type: goes after the container, on the face.
-      const parentIndex = loc.face.blocks.findIndex((b) => b.id === loc.parent!.id);
-      return clampToFace(loc.face.blocks, type, { faceId: loc.face.id, index: parentIndex + 1 });
+      // Not a child type: goes after the container (or its own container).
+      const outer = ops.findBlock(p, loc.parent.id)!;
+      if (outer.parent && CATALOG[outer.parent.type].accepts?.includes(type)) {
+        return { faceId: loc.face.id, parentId: outer.parent.id, index: outer.index + 1 };
+      }
+      const top = ops.topBlock(p, loc.parent.id)!;
+      const topIndex = loc.face.blocks.findIndex((b) => b.id === top.id);
+      return clampToFace(loc.face.blocks, type, { faceId: loc.face.id, index: topIndex + 1 });
     }
     return { faceId: loc.face.id, parentId: loc.parent.id, index: loc.index + 1 };
   }
@@ -228,6 +241,10 @@ export function moveSheet(sheetId: string, toIndex: number): void {
   apply(ops.moveSheet(pack(), sheetId, toIndex));
 }
 
+export function setSheetRole(sheetId: string, role: 'day' | 'creation'): void {
+  apply(ops.updateSheet(pack(), sheetId, { role }));
+}
+
 export function setSheetDays(sheetId: string, days: number[]): void {
   apply(ops.updateSheet(pack(), sheetId, { days }), `${sheetId}:days`);
 }
@@ -243,7 +260,30 @@ export function canInsert(type: BlockType, into: boolean): boolean {
   const current = pack();
   const found = ops.findFace(current, at.faceId);
   if (!found) return false;
-  const parent = at.parentId ? found.face.blocks.find((b) => b.id === at.parentId) : undefined;
+  const parent = at.parentId ? ops.findBlock(current, at.parentId)?.block : undefined;
   if (!allowedTypes(surfaceOf(found.sheet.role), parent).includes(type)) return false;
   return issueCount(ops.insertBlock(current, ops.createBlock(type), at)) <= issueCount(current);
+}
+
+// ---- Pack data and effects ----
+
+export function updateData<K extends keyof PackData>(kind: K, items: PackData[K], field: string): void {
+  apply(ops.updateData(pack(), kind, items), `data:${field}`);
+}
+
+/** Declares a repère (from the « @ » menu) and returns its reference. */
+export function createLandmark(name: string): DataRef {
+  const p = pack();
+  const landmark = { id: newId(), name, reminder: '', removable: false };
+  apply(ops.updateData(p, 'landmarks', [...p.data.landmarks, landmark]));
+  notify(`Repère déclaré : ${name}`);
+  return { kind: 'landmark', id: landmark.id };
+}
+
+export function setEffects(id: string, effects: Effect[], field: string): void {
+  apply(ops.setEffects(pack(), id, effects), `${id}:effects:${field}`);
+}
+
+export function setNightRows(rows: Pack['nightRows'], field: string): void {
+  apply(ops.updatePack(pack(), { nightRows: rows }), `pack:nightRows:${field}`);
 }

@@ -1,6 +1,6 @@
 /** File menu actions: new, open, save, import, export, example. */
 import { createPack } from '../model/pack';
-import { loadExample } from '../samples/creuxval-day1';
+import { loadExample } from '../samples/creuxval';
 import { loadPack, notify } from './actions';
 import * as files from './files';
 import { getState, pack, setState } from './store';
@@ -24,7 +24,7 @@ export async function openExample(): Promise<void> {
   if (!confirmDiscard()) return;
   const { pack: p, assets } = await loadExample();
   loadPack(p, assets);
-  notify('Exemple ouvert : jour 1 de « Le chant sous Creuxval ».');
+  notify('Exemple ouvert : « Le chant sous Creuxval », sans la chemise (lot 3).');
 }
 
 export async function openFolder(): Promise<void> {

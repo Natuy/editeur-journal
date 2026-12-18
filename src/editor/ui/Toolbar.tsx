@@ -61,7 +61,7 @@ export function Toolbar() {
           Exporter
         </button>
         <button type="button" onClick={() => void fileActions.openExample()}>
-          Exemple : jour 1
+          Exemple : Creuxval
         </button>
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => importAndReset(e.currentTarget)} />
         <input

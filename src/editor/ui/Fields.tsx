@@ -3,11 +3,14 @@
  * component declares in the catalogue.
  */
 import type { Editor } from '@tiptap/core';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Field } from '../../model/catalog';
-import type { RichText } from '../../model/types';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { DataSource, Field } from '../../model/catalog';
+import { refTargets } from '../../model/data';
+import { stepNumbers } from '../../model/pack';
+import type { DataRef, Pack, RichText } from '../../model/types';
 import { ACCEPTED_IMAGES, assetPath, makeAsset } from '../assets';
-import { createRichTextEditor, insertKeyword, insertTest, syncEditor } from '../richtext-editor';
+import { createRichTextEditor, insertKeyword, insertTest, setEditorContext, startSuggestion, syncEditor } from '../richtext-editor';
+import { STATS } from '../suggestions';
 import { getState, setState, useStore } from '../store';
 import { notify } from '../actions';
 
@@ -85,7 +88,12 @@ function BooleanField(props: { label: string; value: boolean; onChange: (v: bool
   );
 }
 
-const STATS = ['Force', 'Agilité', 'Esprit'];
+/** Keeps the editors' view of the pack data and step numbers current. */
+function useEditorContext(): void {
+  const p = useStore((st) => st.history.present);
+  const numbers = useMemo(() => stepNumbers(p), [p]);
+  setEditorContext({ data: p.data, numbers });
+}
 
 /** One paragraph of rich text, with bold, italic, Mot-clé and Balise de test. */
 export function RichTextField(props: { label?: string; value: RichText; onChange: (v: RichText) => void; placeholder?: string }) {
@@ -93,8 +101,8 @@ export function RichTextField(props: { label?: string; value: RichText; onChange
   const editor = useRef<Editor | null>(null);
   const onChange = useRef(props.onChange);
   onChange.current = props.onChange;
-  const [form, setForm] = useState<null | 'keyword' | 'test'>(null);
-  const [keywordLabel, setKeywordLabel] = useState('');
+  useEditorContext();
+  const [form, setForm] = useState<null | 'test'>(null);
   const [stat, setStat] = useState(STATS[0]);
   const [nd, setNd] = useState(8);
   const [, setTick] = useState(0);
@@ -118,10 +126,10 @@ export function RichTextField(props: { label?: string; value: RichText; onChange
   }, [revision, props.value]);
 
   const ed = editor.current;
-  const keywordFromSelection = () => {
+  const keyword = () => {
     if (!ed) return;
     if (!ed.state.selection.empty && insertKeyword(ed)) return;
-    setForm(form === 'keyword' ? null : 'keyword');
+    startSuggestion(ed, '@');
   };
 
   return (
@@ -135,28 +143,26 @@ export function RichTextField(props: { label?: string; value: RichText; onChange
           <button type="button" title="Italique (Ctrl+I)" aria-pressed={ed?.isActive('italic') ?? false} onMouseDown={(e) => e.preventDefault()} onClick={() => ed?.chain().focus().toggleItalic().run()}>
             <i>I</i>
           </button>
-          <button type="button" title="Transformer la sélection en mot-clé, ou insérer un mot-clé" onMouseDown={(e) => e.preventDefault()} onClick={keywordFromSelection}>
+          <button
+            type="button"
+            title="Transformer la sélection en mot-clé libre, ou choisir un élément des données (tape aussi « @ »)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={keyword}
+          >
             Mot-clé
           </button>
           <button type="button" title="Insérer une balise de test" onMouseDown={(e) => e.preventDefault()} onClick={() => setForm(form === 'test' ? null : 'test')}>
             Test
           </button>
-        </div>
-        {form === 'keyword' && (
-          <form
-            class="rt-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (ed && insertKeyword(ed, keywordLabel)) {
-                setForm(null);
-                setKeywordLabel('');
-              }
-            }}
+          <button
+            type="button"
+            title="Insérer un composant en ligne : test, badge, symbole, renvoi d'étape (tape aussi « / »)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => ed && startSuggestion(ed, '/')}
           >
-            <input aria-label="Mot-clé" placeholder="Ami d'Aubin" value={keywordLabel} onInput={(e) => setKeywordLabel(e.currentTarget.value)} autoFocus />
-            <button type="submit">Insérer</button>
-          </form>
-        )}
+            /
+          </button>
+        </div>
         {form === 'test' && (
           <form
             class="rt-form"
@@ -224,6 +230,120 @@ function ImageField(props: { label: string; value: string; onChange: (v: string)
   );
 }
 
+function OptNumberField(props: { label: string; value: number | null; onChange: (v: number | null) => void; min?: number; max?: number }) {
+  const id = useId();
+  return (
+    <div class="field">
+      <label for={id}>{props.label}</label>
+      <input
+        id={id}
+        type="number"
+        value={props.value ?? ''}
+        min={props.min}
+        max={props.max}
+        onInput={(e) => {
+          const el = e.currentTarget as HTMLInputElement;
+          if (el.value === '') props.onChange(null);
+          else if (!Number.isNaN(el.valueAsNumber)) props.onChange(el.valueAsNumber);
+        }}
+      />
+    </div>
+  );
+}
+
+const refKey = (r: DataRef | null | undefined) => (r ? `${r.kind}:${r.id}` : '');
+
+function dataOptions(p: Pack, source: DataSource): { value: string; label: string; group?: string }[] {
+  switch (source) {
+    case 'environments':
+      return p.data.environments.map((e) => ({ value: e.id, label: [e.icon, e.name].filter(Boolean).join(' ') }));
+    case 'tracks':
+      return p.data.tracks.map((t) => ({ value: t.id, label: `${t.name} (${t.boxes} cases)` }));
+    case 'resources':
+      return p.data.resources.map((r) => ({ value: r.id, label: r.name }));
+    case 'checkTarget':
+      return refTargets(p.data).map((t) => ({ value: refKey(t.ref), label: t.name, group: t.detail.split(' · ')[0] }));
+  }
+}
+
+/** Choice of an element declared in the pack data. */
+function DataField(props: { field: Extract<Field, { kind: 'data' }>; value: unknown; onChange: (v: unknown) => void }) {
+  const p = useStore((st) => st.history.present);
+  const id = useId();
+  const { field } = props;
+  const options = dataOptions(p, field.source);
+  const isRef = field.source === 'checkTarget';
+  const current = isRef ? refKey(props.value as DataRef | null) : String(props.value ?? '');
+  const missing = current && !options.some((o) => o.value === current);
+  return (
+    <div class="field">
+      <label for={id}>{field.label}</label>
+      <select
+        id={id}
+        value={current}
+        onChange={(e) => {
+          const v = (e.currentTarget as HTMLSelectElement).value;
+          if (!isRef) props.onChange(v);
+          else if (!v) props.onChange(null);
+          else {
+            const [kind, ...rest] = v.split(':');
+            props.onChange({ kind, id: rest.join(':') });
+          }
+        }}
+      >
+        <option value="">{field.none}</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.group ? `${o.group} · ${o.label}` : o.label}
+          </option>
+        ))}
+        {missing && <option value={current}>Élément supprimé</option>}
+      </select>
+      {options.length === 0 && <p class="muted small">Rien de déclaré : ajoute-le dans « Données du pack ».</p>}
+    </div>
+  );
+}
+
+function TextListField(props: { field: Extract<Field, { kind: 'textlist' }>; value: string[]; onChange: OnChange<string[]> }) {
+  const { field, value } = props;
+  const [rev, bump] = useListKeys();
+  return (
+    <fieldset class="field list-field">
+      <legend>{field.label}</legend>
+      {value.map((item, i) => (
+        <div class="list-item list-item--inline" key={`${rev}:${i}`}>
+          <input
+            aria-label={`${field.itemLabel} ${i + 1}`}
+            value={item}
+            onInput={(e) => props.onChange(value.map((it, j) => (j === i ? (e.currentTarget as HTMLInputElement).value : it)), `${field.key}[${i}]`)}
+          />
+          <ItemActions
+            index={i}
+            count={value.length}
+            label={field.itemLabel}
+            onMove={(to) => {
+              bump();
+              props.onChange(move(value, i, to), field.key);
+            }}
+            onRemove={() => {
+              bump();
+              props.onChange(value.filter((_, j) => j !== i), field.key);
+            }}
+          />
+        </div>
+      ))}
+      <button type="button" class="small" onClick={() => props.onChange([...value, ''], field.key)}>
+        Ajouter : {field.itemLabel.toLowerCase()}
+      </button>
+    </fieldset>
+  );
+}
+
+/** Fields shown for these values (a field may depend on another one). */
+export function visibleFields(fields: Field[], values: Record<string, unknown>): Field[] {
+  return fields.filter((f) => !f.when || f.when(values));
+}
+
 function move<T>(items: T[], from: number, to: number): T[] {
   const copy = [...items];
   const [item] = copy.splice(from, 1);
@@ -254,7 +374,13 @@ function useListKeys(): [number, () => void] {
   return [rev, () => setRev((r) => r + 1)];
 }
 
-function ListField(props: { field: Extract<Field, { kind: 'list' }>; value: Record<string, unknown>[]; onChange: OnChange<Record<string, unknown>[]> }) {
+/** Name shown in the head of a list item (data items have one). */
+function itemName(item: Record<string, unknown>): string {
+  const name = item.name ?? item.subject ?? item.title;
+  return typeof name === 'string' ? name : '';
+}
+
+export function ListField(props: { field: Extract<Field, { kind: 'list' }>; value: Record<string, unknown>[]; onChange: OnChange<Record<string, unknown>[]> }) {
   const { field, value } = props;
   const [rev, bump] = useListKeys();
   return (
@@ -265,6 +391,7 @@ function ListField(props: { field: Extract<Field, { kind: 'list' }>; value: Reco
           <div class="list-item-head">
             <span>
               {field.itemLabel} {i + 1}
+              {itemName(item) && <b> · {itemName(item)}</b>}
             </span>
             <ItemActions
               index={i}
@@ -280,7 +407,7 @@ function ListField(props: { field: Extract<Field, { kind: 'list' }>; value: Reco
               }}
             />
           </div>
-          {field.fields.map((sub) => (
+          {visibleFields(field.fields, item).map((sub) => (
             <FieldEditor
               key={sub.key}
               field={sub}
@@ -349,6 +476,12 @@ export function FieldEditor({ field, value, onChange }: { field: Field; value: u
       return <RichTextField label={field.label} value={(value as RichText) ?? []} onChange={set} placeholder={field.placeholder} />;
     case 'image':
       return <ImageField label={field.label} value={String(value ?? '')} onChange={set} />;
+    case 'optnumber':
+      return <OptNumberField label={field.label} value={(value as number | null) ?? null} onChange={set} min={field.min} max={field.max} />;
+    case 'data':
+      return <DataField field={field} value={value} onChange={set} />;
+    case 'textlist':
+      return <TextListField field={field} value={(value as string[]) ?? []} onChange={onChange as OnChange<string[]>} />;
     case 'list':
       return <ListField field={field} value={(value as Record<string, unknown>[]) ?? []} onChange={onChange as OnChange<Record<string, unknown>[]>} />;
     case 'richlist':

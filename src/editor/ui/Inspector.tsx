@@ -1,16 +1,18 @@
 /** Parameter panel: the selected component, or the sheet, or the pack. */
-import { CATALOG } from '../../model/catalog';
+import { CATALOG, EFFECT_TYPES, NIGHT_ROW_FIELDS } from '../../model/catalog';
+import { DATA_SECTIONS, refName } from '../../model/data';
 import { findBlock, formatDays, parseDays, stepNumbers, technicalSheet } from '../../model/pack';
 import { toPlain } from '../../model/richtext';
-import type { Block, Pack, Sheet } from '../../model/types';
+import type { Block, Pack, PackData, Sheet } from '../../model/types';
 import { TEMPLATES } from '../../config/formats';
 import * as actions from '../actions';
 import { useStore } from '../store';
-import { FieldEditor, NumberField, TextField } from './Fields';
+import { EffectsEditor } from './Effects';
+import { FieldEditor, ListField, NumberField, TextField, visibleFields } from './Fields';
 import { useState } from 'preact/hooks';
 
 /** Short description of a block, for lists and the tree. */
-export function blockSummary(block: Block, numbers: Map<string, number>): string {
+export function blockSummary(block: Block, numbers: Map<string, number>, data?: PackData): string {
   const p = block.params as Record<string, unknown>;
   switch (block.type) {
     case 'step':
@@ -21,6 +23,13 @@ export function blockSummary(block: Block, numbers: Map<string, number>): string
     case 'lede':
     case 'turnHint':
       return toPlain(block.params.text).slice(0, 40);
+    case 'enemy':
+      return block.params.name;
+    case 'track':
+    case 'counter':
+      return block.params.label;
+    case 'checkbox':
+      return (block.params.ref && data && refName(data, block.params.ref)) || block.params.label;
     default:
       return typeof p.title === 'string' ? p.title : typeof p.text === 'string' ? p.text : '';
   }
@@ -30,6 +39,10 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
   const def = CATALOG[block.type];
   const loc = findBlock(pack, block.id)!;
   const numbers = stepNumbers(pack);
+  const [tab, setTab] = useState<'params' | 'effects'>('params');
+  const hasEffects = EFFECT_TYPES.includes(block.type);
+  const effectsTab = hasEffects && tab === 'effects';
+  const params = block.params as Record<string, unknown>;
   return (
     <section class="panel" aria-label={`Paramètres : ${def.label}`}>
       <header class="panel-head">
@@ -50,21 +63,35 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
         </div>
         {loc.parent && (
           <button type="button" class="link" onClick={() => actions.selectBlock(loc.parent!.id)}>
-            ← Dans : {CATALOG[loc.parent.type].label} {blockSummary(loc.parent, numbers)}
+            ← Dans : {CATALOG[loc.parent.type].label} {blockSummary(loc.parent, numbers, pack.data)}
           </button>
         )}
       </header>
-      <div key={block.id}>
-        {def.fields.map((field) => (
-          <FieldEditor
-            key={field.key}
-            field={field}
-            value={(block.params as Record<string, unknown>)[field.key]}
-            onChange={(value, fieldKey) => actions.updateBlock(block.id, { [field.key]: value }, fieldKey)}
-          />
-        ))}
-      </div>
-      {def.accepts && (
+      {hasEffects && (
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={!effectsTab} onClick={() => setTab('params')}>
+            Paramètres
+          </button>
+          <button type="button" role="tab" aria-selected={effectsTab} onClick={() => setTab('effects')}>
+            Effets{block.effects?.length ? ` (${block.effects.length})` : ''}
+          </button>
+        </div>
+      )}
+      {effectsTab ? (
+        <EffectsEditor key={`fx:${block.id}`} block={block} pack={pack} />
+      ) : (
+        <div key={block.id}>
+          {visibleFields(def.fields, params).map((field) => (
+            <FieldEditor
+              key={field.key}
+              field={field}
+              value={params[field.key]}
+              onChange={(value, fieldKey) => actions.updateBlock(block.id, { [field.key]: value }, fieldKey)}
+            />
+          ))}
+        </div>
+      )}
+      {!effectsTab && def.accepts && (
         <div class="children">
           <h3>Contenu</h3>
           {block.children?.length ? (
@@ -73,7 +100,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
                 <li key={c.id}>
                   <button type="button" class="link" onClick={() => actions.selectBlock(c.id)}>
                     {CATALOG[c.type].label}
-                    {blockSummary(c, numbers) && <small> · {blockSummary(c, numbers)}</small>}
+                    {blockSummary(c, numbers, pack.data) && <small> · {blockSummary(c, numbers, pack.data)}</small>}
                   </button>
                 </li>
               ))}
@@ -87,8 +114,23 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
   );
 }
 
+function FlapPanel() {
+  return (
+    <section class="panel" aria-label="Rabat quêtes">
+      <header class="panel-head">
+        <h2>Rabat quêtes</h2>
+      </header>
+      <p class="muted">
+        Une colonne propre au pack : mention de face, titres de rubrique, compteurs, cases à cocher et pistes de cases. Les cases
+        et les compteurs peuvent renvoyer aux données du pack : un renommage s'y reporte.
+      </p>
+    </section>
+  );
+}
+
 function SheetPanel({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
   const [days, setDays] = useState(sheet.days.join(', '));
+  if (sheet.role === 'questFlap') return <FlapPanel />;
   const index = pack.sheets.indexOf(sheet);
   return (
     <section class="panel" aria-label="Paramètres de la feuille" key={sheet.id}>
@@ -114,6 +156,13 @@ function SheetPanel({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
           </button>
         </div>
       </header>
+      <div class="field">
+        <label for="sheet-role">Rôle de la feuille</label>
+        <select id="sheet-role" value={sheet.role} onChange={(e) => actions.setSheetRole(sheet.id, e.currentTarget.value as 'day' | 'creation')}>
+          <option value="day">Feuille de jours</option>
+          <option value="creation">Feuille de création</option>
+        </select>
+      </div>
       <TextField
         label="Jours couverts (ex. 1, ou 2-4)"
         value={days}
@@ -144,6 +193,19 @@ function PackPanel({ pack }: { pack: Pack }) {
         min={0}
         onChange={(v) => actions.updatePack({ firstStepNumber: v }, 'firstStepNumber')}
       />
+      <ListField
+        field={{
+          kind: 'list',
+          key: 'nightRows',
+          label: 'Lignes communes de la nuit',
+          itemLabel: 'Ligne',
+          fields: NIGHT_ROW_FIELDS.filter((f) => f.key !== 'quest'),
+          newItem: () => ({ action: 'Action', status: 'optional', effect: '', quest: false }),
+        }}
+        value={pack.nightRows as unknown as Record<string, unknown>[]}
+        onChange={(v, key) => actions.setNightRows(v as unknown as Pack['nightRows'], key)}
+      />
+      <p class="muted small">Elles ouvrent chaque liste de nuit qui le demande (case « lignes communes »).</p>
       <p class="tech">
         Fiche technique : {tech.days} jour{tech.days > 1 ? 's' : ''} · {tech.sheets} feuille{tech.sheets > 1 ? 's' : ''}
         {pack.newRule ? ` · nouvelle règle : ${pack.newRule}` : ''}
@@ -152,13 +214,45 @@ function PackPanel({ pack }: { pack: Pack }) {
   );
 }
 
+/** Pack data: repères, quêtes, pistes, ressources, environnements, encarts de défaite, échos. */
+function DataPanel({ pack }: { pack: Pack }) {
+  return (
+    <section class="panel" aria-label="Données du pack">
+      <header class="panel-head">
+        <h2>Données du pack</h2>
+      </header>
+      <p class="muted small">
+        Déclarés une fois, les éléments sont repris par les composants (mots-clés avec « @ », cases, compteurs, pistes, en-têtes
+        de jour, effets). Un renommage se reporte partout.
+      </p>
+      {DATA_SECTIONS.map((section) => {
+        const items = pack.data[section.kind] as unknown as Record<string, unknown>[];
+        return (
+          <details class="data-section" key={section.kind} open={section.kind === 'landmarks'}>
+            <summary>
+              {section.label} <small>{items.length}</small>
+            </summary>
+            <ListField
+              field={{ kind: 'list', key: section.kind, label: section.label, itemLabel: section.itemLabel, fields: section.fields, newItem: section.newItem }}
+              value={items}
+              onChange={(v, key) => actions.updateData(section.kind, v as unknown as PackData[typeof section.kind], key)}
+            />
+          </details>
+        );
+      })}
+    </section>
+  );
+}
+
 export function Inspector() {
   const pack = useStore((s) => s.history.present);
   const selectedId = useStore((s) => s.selectedBlockId);
   const sheetId = useStore((s) => s.inspectSheetId);
+  const dataPanel = useStore((s) => s.dataPanel);
   const block = selectedId ? findBlock(pack, selectedId)?.block : undefined;
   if (block) return <BlockPanel block={block} pack={pack} />;
-  const sheet = pack.sheets.find((s) => s.id === sheetId);
+  if (dataPanel) return <DataPanel pack={pack} />;
+  const sheet = sheetId === pack.questFlap.id ? pack.questFlap : pack.sheets.find((s) => s.id === sheetId);
   if (sheet) return <SheetPanel sheet={sheet} pack={pack} />;
   return <PackPanel pack={pack} />;
 }

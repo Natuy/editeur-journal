@@ -171,10 +171,18 @@ button.primary {
   font: 700 1.05rem 'Alegreya SC', Georgia, serif;
   padding: 0.3rem 0.5rem !important;
 }
+.tree-data small,
 .tree-pack small {
   display: block;
   font: 0.8rem 'Alegreya Sans', sans-serif;
   opacity: 0.75;
+}
+.tree-data {
+  margin-top: 0.3rem;
+}
+.tree-flap {
+  margin-top: 0.4rem;
+  font-weight: 700;
 }
 .tree-sheets,
 .tree-sheets ul {
@@ -274,6 +282,9 @@ button.primary {
   width: calc(var(--face-w) * var(--zoom));
   height: calc(var(--face-h) * var(--zoom));
   cursor: default;
+}
+.face-frame--flap {
+  width: calc(var(--flap-w) * var(--zoom));
 }
 .face-frame > .face {
   transform: scale(var(--zoom));
@@ -464,12 +475,154 @@ button.primary {
   color: #2d55c4;
   white-space: nowrap;
 }
+.rt-input .env-badge,
+.rt-input .defeat-badge {
+  font-size: 0.8em;
+  border: 1px solid #5d5a55;
+  border-radius: 1em;
+  padding: 0 0.4em;
+  color: #5d5a55;
+  white-space: nowrap;
+}
+.rt-input .defeat-badge {
+  border-style: dashed;
+}
+.rt-input .box-symbol {
+  color: #c93a25;
+}
+.rt-input .step-ref {
+  background: #e6ecfa;
+  border-radius: 3px;
+  padding: 0 0.15em;
+}
 .rt-input .ProseMirror-selectednode {
   outline: 2px solid var(--ui-focus);
 }
 .rt:focus-within {
   outline: 3px solid var(--ui-focus);
   outline-offset: 1px;
+}
+
+/* Autocompletion menu (« @ », « / ») */
+.suggest {
+  position: absolute;
+  z-index: 50;
+  min-width: 16rem;
+  max-width: 24rem;
+  max-height: 16rem;
+  overflow: auto;
+  background: #fff;
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  box-shadow: 0 6px 24px #0004;
+  padding: 0.2rem;
+  font: 0.9rem 'Alegreya Sans', system-ui, sans-serif;
+}
+.suggest button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 0.8rem;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  min-height: 1.9rem;
+  padding: 0 0.5rem;
+  color: inherit;
+}
+.suggest button[aria-selected='true'] {
+  background: #e6ecfa;
+}
+.suggest small {
+  color: var(--ui-mute);
+  white-space: nowrap;
+}
+.suggest p {
+  margin: 0.3rem 0.5rem;
+  color: var(--ui-mute);
+}
+
+/* Tabs, effects, data panel */
+.tabs {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0.6rem;
+  border-bottom: 1px solid var(--ui-line);
+}
+.tabs button {
+  border-radius: 6px 6px 0 0;
+  border-bottom: 0;
+  background: transparent;
+}
+.tabs button[aria-selected='true'] {
+  background: var(--ui-ink);
+  color: #fff;
+}
+.effect {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed var(--ui-line);
+}
+.effect > :not(.effect-symbol) {
+  grid-column: 2;
+}
+.effect-symbol {
+  grid-row: span 4;
+  align-self: start;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.effect .icon {
+  justify-self: end;
+}
+.proposals {
+  margin-top: 0.8rem;
+}
+.proposals h3 {
+  font-size: 0.9rem;
+  margin: 0 0 0.3rem;
+}
+.proposals button {
+  margin: 0 0.3rem 0.3rem 0;
+}
+.data-section {
+  border-top: 1px solid var(--ui-line);
+  padding: 0.3rem 0;
+}
+.data-section summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.3rem 0;
+}
+.data-section summary small {
+  font-weight: 400;
+  color: var(--ui-mute);
+}
+.data-section .list-field {
+  border-top: 0;
+}
+.data-section .list-field > legend {
+  display: none;
+}
+.list-item--inline {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+.muted.small,
+.small.muted {
+  font-size: 0.82rem;
 }
 
 /* ---- Notices ---- */
@@ -528,5 +681,8 @@ button.primary {
   }
   .pack-render .face {
     break-after: page;
+  }
+  .pack-render .face--flap {
+    page: flap;
   }
 }

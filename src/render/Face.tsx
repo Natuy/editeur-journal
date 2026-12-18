@@ -1,3 +1,4 @@
+import { TEMPLATES, type Template } from '../config/formats';
 import { folio } from '../model/pack';
 import type { Sheet } from '../model/types';
 import { BlockView } from './Blocks';
@@ -17,16 +18,20 @@ export function Face({ sheet, faceIndex, side }: FaceProps) {
   const face = sheet.faces[faceIndex];
   const classes = ['face'];
   if (side) classes.push(`face--${side}`);
+  const template: Template = TEMPLATES[sheet.template];
+  if (template.flap) classes.push('face--flap');
+  const footer = folio(sheet, faceIndex);
   return (
     <article class={classes.join(' ')} data-face-id={face.id}>
       <div class="face-content">
         <div class="face-flow">
+          {template.title && <h2 class="flap-title">{template.title}</h2>}
           {face.blocks.map((b) => (
             <BlockView key={b.id} block={b} />
           ))}
         </div>
       </div>
-      <div class="folio">{folio(sheet, faceIndex)}</div>
+      {footer && <div class="folio">{footer}</div>}
     </article>
   );
 }

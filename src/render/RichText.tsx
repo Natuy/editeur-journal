@@ -1,22 +1,27 @@
 import type { ComponentChildren } from 'preact';
+import { resolveInline } from '../model/richtext';
 import type { Inline, RichText as RichTextValue } from '../model/types';
-
-function renderInline(item: Inline, key: number): ComponentChildren {
-  switch (item.type) {
-    case 'keyword':
-      return <span key={key} class="keyword">{item.label}</span>;
-    case 'test':
-      return <span key={key} class="test-tag">Test {item.stat} ND {item.nd}</span>;
-    case 'text': {
-      let node: ComponentChildren = item.text;
-      if (item.marks?.includes('italic')) node = <i>{node}</i>;
-      if (item.marks?.includes('bold')) node = <b>{node}</b>;
-      return <span key={key}>{node}</span>;
-    }
-  }
-}
+import { useRender } from './context';
 
 /** Rich text with its inline components. */
 export function RichText({ value }: { value: RichTextValue }) {
-  return <>{value.map(renderInline)}</>;
+  const ctx = useRender();
+  return (
+    <>
+      {value.map((item: Inline, key): ComponentChildren => {
+        if (item.type !== 'text') {
+          const { cls, text } = resolveInline(item, ctx);
+          return (
+            <span key={key} class={cls}>
+              {text}
+            </span>
+          );
+        }
+        let node: ComponentChildren = item.text;
+        if (item.marks?.includes('italic')) node = <i>{node}</i>;
+        if (item.marks?.includes('bold')) node = <b>{node}</b>;
+        return <span key={key}>{node}</span>;
+      })}
+    </>
+  );
 }

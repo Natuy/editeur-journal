@@ -1,8 +1,11 @@
 /**
  * Rich text editing with TipTap (ProseMirror), limited to one paragraph:
- * bold, italic and the inline components of lot 1 (Mot-clé, Balise de test).
+ * bold, italic and the inline components (Mot-clé, Balise de test, Badge
+ * d'environnement, Badge de défaite, Symbole d'encart, Renvoi d'étape).
  * The pack keeps its own rich text format (model/types.ts); this module
  * converts both ways, so the editor can change without touching pack files.
+ *
+ * « @ » and « / » open an autocompletion menu (suggest.ts).
  */
 import { Editor, Node, mergeAttributes, type JSONContent } from '@tiptap/core';
 import Bold from '@tiptap/extension-bold';
@@ -10,64 +13,112 @@ import Document from '@tiptap/extension-document';
 import Italic from '@tiptap/extension-italic';
 import Paragraph from '@tiptap/extension-paragraph';
 import Text from '@tiptap/extension-text';
-import { normalize } from '../model/richtext';
-import type { Inline, Mark, RichText } from '../model/types';
+import { normalize, resolveInline, type InlineContext } from '../model/richtext';
+import type { DataRefKind, DefeatSymbol, Inline, Mark, RichText } from '../model/types';
+import { SuggestExtension } from './suggest';
 
 const SingleParagraph = Document.extend({ content: 'paragraph' });
 
-const Keyword = Node.create({
-  name: 'keyword',
-  group: 'inline',
-  inline: true,
-  atom: true,
-  selectable: true,
-  addAttributes: () => ({ label: { default: '' } }),
-  parseHTML: () => [{ tag: 'span.keyword', getAttrs: (el) => ({ label: (el as HTMLElement).textContent ?? '' }) }],
-  renderHTML: ({ node, HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes, { class: 'keyword' }), node.attrs.label],
-  renderText: ({ node }) => node.attrs.label,
-});
+/** Data and step numbers used to show inline components in the editor; set by the UI. */
+let context: InlineContext | undefined;
+export function setEditorContext(ctx: InlineContext): void {
+  context = ctx;
+}
 
-const TestTag = Node.create({
-  name: 'testTag',
-  group: 'inline',
-  inline: true,
-  atom: true,
-  selectable: true,
-  addAttributes: () => ({ stat: { default: 'Force' }, nd: { default: 8 } }),
-  renderHTML: ({ node, HTMLAttributes }) => [
-    'span',
-    mergeAttributes(HTMLAttributes, { class: 'test-tag' }),
-    `Test ${node.attrs.stat} ND ${node.attrs.nd}`,
-  ],
-  renderText: ({ node }) => `Test ${node.attrs.stat} ND ${node.attrs.nd}`,
-});
+/** An inline atom node shown with the same class and text as in the faces. */
+function inlineNode(name: string, attrs: Record<string, unknown>, toInline: (a: Record<string, unknown>) => Exclude<Inline, { type: 'text' }>) {
+  return Node.create({
+    name,
+    group: 'inline',
+    inline: true,
+    atom: true,
+    selectable: true,
+    addAttributes: () => Object.fromEntries(Object.entries(attrs).map(([k, v]) => [k, { default: v }])),
+    renderHTML: ({ node, HTMLAttributes }) => {
+      const { cls, text } = resolveInline(toInline(node.attrs), context);
+      return ['span', mergeAttributes(HTMLAttributes, { class: cls }), text];
+    },
+    renderText: ({ node }) => resolveInline(toInline(node.attrs), context).text,
+  });
+}
+
+const refOf = (a: Record<string, unknown>) =>
+  a.refKind && a.refId ? { ref: { kind: a.refKind as DataRefKind, id: String(a.refId) } } : {};
+
+const NODES = [
+  inlineNode('keyword', { label: '', refKind: null, refId: null }, (a) => ({ type: 'keyword', label: String(a.label), ...refOf(a) })),
+  inlineNode('testTag', { stat: 'Force', nd: 8 }, (a) => ({ type: 'test', stat: String(a.stat), nd: Number(a.nd) })),
+  inlineNode('envBadge', { ref: '' }, (a) => ({ type: 'env', ref: String(a.ref) })),
+  inlineNode('defeatBadge', { symbol: '●' }, (a) => ({ type: 'defeat', symbol: a.symbol as DefeatSymbol })),
+  inlineNode('boxSymbol', { symbol: '●' }, (a) => ({ type: 'symbol', symbol: a.symbol as DefeatSymbol })),
+  inlineNode('stepRef', { ref: '' }, (a) => ({ type: 'stepRef', ref: String(a.ref) })),
+];
+
+/** Editor node for an inline component of the pack. */
+export function inlineToNode(item: Exclude<Inline, { type: 'text' }>): JSONContent {
+  switch (item.type) {
+    case 'keyword':
+      return { type: 'keyword', attrs: { label: item.label, refKind: item.ref?.kind ?? null, refId: item.ref?.id ?? null } };
+    case 'test':
+      return { type: 'testTag', attrs: { stat: item.stat, nd: item.nd } };
+    case 'env':
+      return { type: 'envBadge', attrs: { ref: item.ref } };
+    case 'defeat':
+      return { type: 'defeatBadge', attrs: { symbol: item.symbol } };
+    case 'symbol':
+      return { type: 'boxSymbol', attrs: { symbol: item.symbol } };
+    case 'stepRef':
+      return { type: 'stepRef', attrs: { ref: item.ref } };
+  }
+}
 
 export function toDoc(rt: RichText): JSONContent {
-  const content: JSONContent[] = rt.map((item) => {
-    switch (item.type) {
-      case 'text':
-        return item.marks?.length
+  const content: JSONContent[] = [];
+  for (const item of rt) {
+    if (item.type !== 'text') content.push(inlineToNode(item));
+    else if (item.text) {
+      content.push(
+        item.marks?.length
           ? { type: 'text', text: item.text, marks: item.marks.map((m) => ({ type: m })) }
-          : { type: 'text', text: item.text };
-      case 'keyword':
-        return { type: 'keyword', attrs: { label: item.label } };
-      case 'test':
-        return { type: 'testTag', attrs: { stat: item.stat, nd: item.nd } };
+          : { type: 'text', text: item.text },
+      );
     }
-  });
-  return { type: 'doc', content: [{ type: 'paragraph', content: content.filter((c) => c.type !== 'text' || c.text) }] };
+  }
+  return { type: 'doc', content: [{ type: 'paragraph', content }] };
 }
 
 export function fromDoc(doc: JSONContent): RichText {
   const out: Inline[] = [];
   for (const node of doc.content?.[0]?.content ?? []) {
-    if (node.type === 'text') {
-      const marks = (node.marks ?? []).map((m) => m.type).filter((m): m is Mark => m === 'bold' || m === 'italic');
-      out.push(marks.length ? { type: 'text', text: node.text ?? '', marks } : { type: 'text', text: node.text ?? '' });
-    } else if (node.type === 'keyword') {
-      out.push({ type: 'keyword', label: String(node.attrs?.label ?? '') });
-    } else if (node.type === 'testTag') {
-      out.push({ type: 'test', stat: String(node.attrs?.stat ?? ''), nd: Number(node.attrs?.nd ?? 0) });
+    const a = node.attrs ?? {};
+    switch (node.type) {
+      case 'text': {
+        const marks = (node.marks ?? []).map((m) => m.type).filter((m): m is Mark => m === 'bold' || m === 'italic');
+        out.push(marks.length ? { type: 'text', text: node.text ?? '', marks } : { type: 'text', text: node.text ?? '' });
+        break;
+      }
+      case 'keyword': {
+        // Keep the current name of a linked keyword as its fallback label.
+        const item: Inline = { type: 'keyword', label: String(a.label ?? ''), ...refOf(a) };
+        if (item.ref) item.label = resolveInline(item, context).text;
+        out.push(item);
+        break;
+      }
+      case 'testTag':
+        out.push({ type: 'test', stat: String(a.stat ?? ''), nd: Number(a.nd ?? 0) });
+        break;
+      case 'envBadge':
+        out.push({ type: 'env', ref: String(a.ref ?? '') });
+        break;
+      case 'defeatBadge':
+        out.push({ type: 'defeat', symbol: a.symbol as DefeatSymbol });
+        break;
+      case 'boxSymbol':
+        out.push({ type: 'symbol', symbol: a.symbol as DefeatSymbol });
+        break;
+      case 'stepRef':
+        out.push({ type: 'stepRef', ref: String(a.ref ?? '') });
+        break;
     }
   }
   return normalize(out);
@@ -81,7 +132,7 @@ export function createRichTextEditor(
 ): Editor {
   return new Editor({
     element,
-    extensions: [SingleParagraph, Paragraph, Text, Bold, Italic, Keyword, TestTag],
+    extensions: [SingleParagraph, Paragraph, Text, Bold, Italic, ...NODES, SuggestExtension],
     content: toDoc(value),
     editorProps: { attributes: { class: 'rt-input', 'data-placeholder': placeholder, spellcheck: 'true', lang: 'fr' } },
     onUpdate: ({ editor }) => onChange(fromDoc(editor.getJSON())),
@@ -95,14 +146,21 @@ export function syncEditor(editor: Editor, value: RichText): void {
   }
 }
 
-/** Turns the selected text into a keyword, or inserts one with this label. */
+/** Turns the selected text into a free keyword, or inserts one with this label. */
 export function insertKeyword(editor: Editor, label?: string): boolean {
   const { from, to, empty } = editor.state.selection;
   const text = label ?? (empty ? '' : editor.state.doc.textBetween(from, to));
   if (!text.trim()) return false;
-  return editor.chain().focus().insertContentAt({ from, to }, { type: 'keyword', attrs: { label: text.trim() } }).run();
+  return editor.chain().focus().insertContentAt({ from, to }, inlineToNode({ type: 'keyword', label: text.trim() })).run();
 }
 
 export function insertTest(editor: Editor, stat: string, nd: number): boolean {
-  return editor.chain().focus().insertContent({ type: 'testTag', attrs: { stat, nd } }).run();
+  return editor.chain().focus().insertContent(inlineToNode({ type: 'test', stat, nd })).run();
+}
+
+/** Starts the autocompletion by typing its trigger character. */
+export function startSuggestion(editor: Editor, char: '@' | '/'): void {
+  const { from } = editor.state.selection;
+  const before = from > 1 ? editor.state.doc.textBetween(from - 1, from) : '';
+  editor.chain().focus().insertContent(before && before !== ' ' ? ` ${char}` : char).run();
 }

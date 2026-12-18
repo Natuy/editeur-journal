@@ -32,6 +32,7 @@
     "@tiptap/extension-paragraph": "^3.35.2",
     "@tiptap/extension-text": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
+    "@tiptap/suggestion": "^3.35.2",
     "preact": "^11.3.0"
   },
   "private": true,
