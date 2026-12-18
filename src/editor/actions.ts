@@ -233,6 +233,60 @@ export function insert(type: BlockType, into = false): void {
   if (apply(ops.insertBlock(pack(), block, at))) selectBlock(block.id);
 }
 
+/** Inserts a new block at an explicit position (drop from the palette), if allowed there. */
+export function insertAt(type: BlockType, at: ops.InsertPosition): boolean {
+  if (!validAt(type, at)) {
+    notify(`Impossible de placer « ${CATALOG[type].label} » ici.`, 'error');
+    return false;
+  }
+  const block = ops.createBlock(type);
+  if (!apply(ops.insertBlock(pack(), block, at))) return false;
+  selectBlock(block.id);
+  return true;
+}
+
+/** Where a drop lands, shown on the face before the author lets go. */
+export interface DropTarget {
+  at: ops.InsertPosition;
+  /** Block the indicator is drawn on; none: at the end of the face. */
+  blockId?: string;
+  where: 'before' | 'after' | 'into';
+}
+
+/**
+ * Position of a block dropped on a face, from the block under the pointer
+ * (innermost first) and which half of it the pointer is in: into that block
+ * if it accepts the type, else before or after it, else the same around
+ * its container, and so on up to the face. Over empty space: end of the face.
+ */
+export function dropTarget(type: BlockType, faceId: string, chain: { id: string; after: boolean }[]): DropTarget | undefined {
+  const p = pack();
+  const found = ops.findFace(p, faceId);
+  if (!found) return undefined;
+  for (const { id, after } of chain) {
+    const loc = ops.findBlock(p, id);
+    if (!loc || loc.face.id !== faceId) continue;
+    if (CATALOG[loc.block.type].accepts?.includes(type)) {
+      const at = { faceId, parentId: loc.block.id, index: loc.block.children?.length ?? 0 };
+      if (validAt(type, at)) return marked(at);
+    }
+    const index = loc.index + (after ? 1 : 0);
+    const at = loc.parent ? { faceId, parentId: loc.parent.id, index } : clampToFace(loc.face.blocks, type, { faceId, index });
+    if (validAt(type, at)) return marked(at);
+  }
+  const at = clampToFace(found.face.blocks, type, { faceId, index: found.face.blocks.length });
+  return validAt(type, at) ? marked(at) : undefined;
+}
+
+/** The drop indicator of a position: before the block it precedes, after the last one, or into an empty container. */
+function marked(at: ops.InsertPosition): DropTarget {
+  const p = pack();
+  const list = at.parentId ? (ops.findBlock(p, at.parentId)?.block.children ?? []) : (ops.findFace(p, at.faceId)?.face.blocks ?? []);
+  if (at.index < list.length) return { at, blockId: list[at.index].id, where: 'before' };
+  if (list.length) return { at, blockId: list[list.length - 1].id, where: 'after' };
+  return { at, blockId: at.parentId, where: 'into' };
+}
+
 export function updateBlock(id: string, patch: Record<string, unknown>, field: string): void {
   apply(ops.updateParams(pack(), id, patch), `${id}:${field}`);
 }
@@ -294,7 +348,11 @@ export function updatePack(patch: Parameters<typeof ops.updatePack>[1], field: s
 /** Whether a block of this type can be inserted at the current position without breaking a rule. */
 export function canInsert(type: BlockType, into: boolean): boolean {
   const at = insertionPoint(type, into);
-  if (!at) return false;
+  return !!at && validAt(type, at);
+}
+
+/** Whether a block of this type can go at this position without breaking a rule. */
+export function validAt(type: BlockType, at: ops.InsertPosition): boolean {
   const current = pack();
   const found = ops.findFace(current, at.faceId);
   if (!found) return false;

@@ -365,6 +365,26 @@ button.primary {
   outline-offset: 2px;
 }
 
+/* Drop from the palette: a line before or after the block, a frame around a container. */
+.face [data-drop='before'] {
+  box-shadow: 0 -3px 0 0 var(--ui-accent);
+}
+.face [data-drop='after'] {
+  box-shadow: 0 3px 0 0 var(--ui-accent);
+}
+.face [data-drop='into'],
+.face[data-drop='into'] {
+  outline: 2px dashed var(--ui-accent) !important;
+  outline-offset: 2px;
+}
+.palette button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: grab;
+}
+.palette button[draggable='true'] {
+  cursor: grab;
+}
+
 /* ---- Palette ---- */
 /*
  * Fixed height: the palette changes with the selection, the faces below it

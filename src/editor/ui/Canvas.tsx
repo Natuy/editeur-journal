@@ -10,6 +10,7 @@ import { useStore } from '../store';
 import { InlineEditor } from './InlineEditor';
 import { ChecksPage, MapPage, PlayPage } from './Pages';
 import { Palette } from './Palette';
+import { draggedType, endDrag } from './drag';
 
 /** Render context of the editor canvas: selection marker and in-place editing. */
 function useCanvasContext(selectedId?: string): RenderContextValue {
@@ -52,6 +53,59 @@ function nearest(texts: HTMLElement[], x: number, y: number): HTMLElement | null
     if (d < best) [found, best] = [t, d];
   }
   return found;
+}
+
+// ---- Drop from the palette ----
+
+let marked: HTMLElement | undefined;
+
+/** Draws the drop indicator on an element (block or face); none clears it. */
+function mark(el?: HTMLElement, where?: string): void {
+  if (marked && marked !== el) delete marked.dataset.drop;
+  marked = el;
+  if (el && where) el.dataset.drop = where;
+}
+
+/** Where the dragged component would land, from the pointer position. */
+function dropAt(e: DragEvent, faceId: string): actions.DropTarget | undefined {
+  const type = draggedType(e);
+  if (!type) return undefined;
+  const chain: { id: string; after: boolean }[] = [];
+  for (let el = (e.target as HTMLElement).closest<HTMLElement>('[data-block-id]'); el; el = el.parentElement?.closest<HTMLElement>('[data-block-id]') ?? null) {
+    const r = el.getBoundingClientRect();
+    chain.push({ id: el.dataset.blockId!, after: e.clientY > r.top + r.height / 2 });
+  }
+  return actions.dropTarget(type, faceId, chain);
+}
+
+function onDragOver(e: DragEvent, faceId: string): void {
+  if (!draggedType(e)) return;
+  const target = dropAt(e, faceId);
+  const frame = e.currentTarget as HTMLElement;
+  if (!target) {
+    mark();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+    return;
+  }
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  const el = target.blockId ? frame.querySelector<HTMLElement>(`[data-block-id="${target.blockId}"]`) : frame.querySelector<HTMLElement>('.face');
+  mark(el ?? undefined, target.blockId ? target.where : 'into');
+}
+
+function onDrop(e: DragEvent, faceId: string): void {
+  const type = draggedType(e);
+  const target = dropAt(e, faceId);
+  mark();
+  endDrag();
+  if (!type || !target) return;
+  e.preventDefault();
+  actions.insertAt(type, target.at);
+}
+
+function onDragLeave(e: DragEvent): void {
+  const frame = e.currentTarget as HTMLElement;
+  if (!frame.contains(e.relatedTarget as Node | null)) mark();
 }
 
 export function Canvas() {
@@ -118,7 +172,11 @@ export function Canvas() {
                   {faceName(sheet, faceIndex)}
                   {result ? ` · ${describe(result)}` : ''}
                 </output>
-                <div class={`face-frame${frameSize ? ` face-frame--${frameSize}` : ''}`} onClick={(e) => onClick(e as unknown as MouseEvent, face.id)}>
+                <div class={`face-frame${frameSize ? ` face-frame--${frameSize}` : ''}`} onClick={(e) => onClick(e as unknown as MouseEvent, face.id)}
+                  onDragOver={(e) => onDragOver(e as unknown as DragEvent, face.id)}
+                  onDragLeave={(e) => onDragLeave(e as unknown as DragEvent)}
+                  onDrop={(e) => onDrop(e as unknown as DragEvent, face.id)}
+                >
                   <Face sheet={sheet} faceIndex={faceIndex} side={spread ? (i === 0 ? 'left' : 'right') : undefined} />
                 </div>
               </div>

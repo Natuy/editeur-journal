@@ -5,6 +5,7 @@ import { allowedTypes, surfaceOf } from '../../model/placement';
 import type { BlockType } from '../../model/types';
 import * as actions from '../actions';
 import { useStore } from '../store';
+import { endDrag, startDrag } from './drag';
 
 function Group({ title, types, into }: { title: string; types: BlockType[]; into: boolean }) {
   return (
@@ -16,11 +17,25 @@ function Group({ title, types, into }: { title: string; types: BlockType[]; into
         return (
           <div class="palette-family" key={family}>
             <span>{family}</span>
-            {inFamily.map((t) => (
-              <button type="button" key={t} class="small" title={DESCRIPTIONS[t]} disabled={!actions.canInsert(t, into)} onClick={() => actions.insert(t, into)}>
-                {CATALOG[t].label}
-              </button>
-            ))}
+            {inFamily.map((t) => {
+              // Not « disabled »: a component that cannot go here may still be dragged elsewhere.
+              const here = actions.canInsert(t, into);
+              return (
+                <button
+                  type="button"
+                  key={t}
+                  class="small"
+                  title={`${DESCRIPTIONS[t]}\nClique pour l'ajouter ici, ou glisse-le sur la face.`}
+                  aria-disabled={!here}
+                  draggable
+                  onDragStart={(e) => startDrag(e as unknown as DragEvent, t)}
+                  onDragEnd={endDrag}
+                  onClick={() => here && actions.insert(t, into)}
+                >
+                  {CATALOG[t].label}
+                </button>
+              );
+            })}
           </div>
         );
       })}
