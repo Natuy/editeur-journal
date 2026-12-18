@@ -2,18 +2,61 @@
 import { useState } from 'preact/hooks';
 import { TEMPLATES } from '../../config/formats';
 import { formatDays } from '../../model/pack';
+import type { Sheet } from '../../model/types';
 import * as actions from '../actions';
 import { useStore } from '../store';
+
+/** Buttons of a sheet's views (faces, or open spreads). */
+function ViewButtons({ sheet }: { sheet: Sheet }) {
+  const view = useStore((s) => s.view);
+  const overflow = useStore((s) => s.overflow);
+  return (
+    <ul>
+      {actions.viewFaces(sheet.template).map((faces, v) => {
+        const bad = faces.some((f) => overflow.get(sheet.faces[f].id)?.fits === false);
+        const current = view?.sheetId === sheet.id && view.view === v;
+        return (
+          <li key={v}>
+            <button
+              type="button"
+              class={`tree-view${current ? ' current' : ''}${bad ? ' bad' : ''}`}
+              aria-current={current ? 'page' : undefined}
+              onClick={() => actions.showView({ sheetId: sheet.id, view: v })}
+            >
+              {actions.viewLabel(sheet.template, v)}
+              {bad && <span class="dot" title="Une face dépasse" aria-label="dépasse" />}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** One-face sheet shown as a single button (flaps). */
+function FlapButton({ sheet, label }: { sheet: Sheet; label: string }) {
+  const view = useStore((s) => s.view);
+  const overflow = useStore((s) => s.overflow);
+  const current = view?.sheetId === sheet.id;
+  const bad = overflow.get(sheet.faces[0].id)?.fits === false;
+  return (
+    <button
+      type="button"
+      class={`tree-view tree-flap${current ? ' current' : ''}${bad ? ' bad' : ''}`}
+      aria-current={current ? 'page' : undefined}
+      onClick={() => actions.showView({ sheetId: sheet.id, view: 0 })}
+    >
+      {label}
+      {bad && <span class="dot" title="Le rabat dépasse" aria-label="dépasse" />}
+    </button>
+  );
+}
 
 export function Tree() {
   const pack = useStore((s) => s.history.present);
   const view = useStore((s) => s.view);
-  const overflow = useStore((s) => s.overflow);
   const dataPanel = useStore((s) => s.dataPanel);
   const selected = useStore((s) => s.selectedBlockId);
-  const flap = pack.questFlap;
-  const flapCurrent = view?.sheetId === flap.id;
-  const flapBad = overflow.get(flap.faces[0].id)?.fits === false;
   const [dragged, setDragged] = useState<string | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
 
@@ -29,9 +72,16 @@ export function Tree() {
           {pack.data.landmarks.length} repères · {pack.data.quests.length} quêtes
         </small>
       </button>
+      <div class="tree-folder">
+        <div class="tree-sheet-head">
+          <span>
+            Chemise <small>· 4 faces à rôle fixe</small>
+          </span>
+        </div>
+        <ViewButtons sheet={pack.folder} />
+      </div>
       <ol class="tree-sheets">
         {pack.sheets.map((sheet, index) => {
-          const views = actions.viewFaces(sheet.template);
           return (
             <li
               key={sheet.id}
@@ -66,25 +116,7 @@ export function Tree() {
                   <small> · {TEMPLATES[sheet.template].id === 'double' ? 'double page' : 'simple page'}</small>
                 </span>
               </div>
-              <ul>
-                {views.map((faces, v) => {
-                  const bad = faces.some((f) => overflow.get(sheet.faces[f].id)?.fits === false);
-                  const current = view?.sheetId === sheet.id && view.view === v;
-                  return (
-                    <li key={v}>
-                      <button
-                        type="button"
-                        class={`tree-view${current ? ' current' : ''}${bad ? ' bad' : ''}`}
-                        aria-current={current ? 'page' : undefined}
-                        onClick={() => actions.showView({ sheetId: sheet.id, view: v })}
-                      >
-                        {actions.viewLabel(sheet.template, v)}
-                        {bad && <span class="dot" title="Une face dépasse" aria-label="dépasse" />}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <ViewButtons sheet={sheet} />
             </li>
           );
         })}
@@ -102,15 +134,8 @@ export function Tree() {
           }}
         />
       </ol>
-      <button
-        type="button"
-        class={`tree-view tree-flap${flapCurrent ? ' current' : ''}${flapBad ? ' bad' : ''}`}
-        aria-current={flapCurrent ? 'page' : undefined}
-        onClick={() => actions.showView({ sheetId: flap.id, view: 0 })}
-      >
-        Rabat quêtes
-        {flapBad && <span class="dot" title="Le rabat dépasse" aria-label="dépasse" />}
-      </button>
+      <FlapButton sheet={pack.questFlap} label="Rabat quêtes" />
+      <FlapButton sheet={pack.characterFlap} label="Rabat personnage (commun)" />
       <div class="tree-add">
         <button type="button" class="small" onClick={() => actions.addSheet('single')}>
           + Feuille simple

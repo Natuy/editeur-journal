@@ -1,15 +1,17 @@
 /** Parameter panel: the selected component, or the sheet, or the pack. */
 import { CATALOG, EFFECT_TYPES, NIGHT_ROW_FIELDS } from '../../model/catalog';
 import { DATA_SECTIONS, refName } from '../../model/data';
-import { findBlock, formatDays, parseDays, stepNumbers, technicalSheet } from '../../model/pack';
+import { allSheets, findBlock, formatDays, parseDays, stepNumbers, technicalSheetText } from '../../model/pack';
 import { toPlain } from '../../model/richtext';
 import type { Block, Pack, PackData, Sheet } from '../../model/types';
 import { TEMPLATES } from '../../config/formats';
 import * as actions from '../actions';
+import { exportGame, importGame, publishPackEchoes } from '../game';
+import { getGame } from '../../model/game';
 import { useStore } from '../store';
 import { EffectsEditor } from './Effects';
 import { FieldEditor, ListField, NumberField, TextField, visibleFields } from './Fields';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 
 /** Short description of a block, for lists and the tree. */
 export function blockSummary(block: Block, numbers: Map<string, number>, data?: PackData): string {
@@ -30,6 +32,23 @@ export function blockSummary(block: Block, numbers: Map<string, number>, data?: 
       return block.params.label;
     case 'checkbox':
       return (block.params.ref && data && refName(data, block.params.ref)) || block.params.label;
+    case 'list':
+      return toPlain(block.params.items[0]?.text ?? []).slice(0, 40);
+    case 'defeatBox': {
+      const d = data?.defeats.find((x) => x.id === block.params.defeat);
+      return d ? `${d.symbol} ${d.title}` : '';
+    }
+    case 'echoLine':
+      return data?.echoes.find((x) => x.id === block.params.echo)?.subject ?? '';
+    case 'nextPack':
+      return `Pack ${block.params.number} · ${block.params.title}`;
+    case 'pocket':
+      return block.params.sheetName;
+    case 'freeText':
+    case 'traitBox':
+      return block.params.placeholder.slice(0, 40);
+    case 'helpBox':
+      return toPlain(block.params.text[0] ?? []).slice(0, 40);
     default:
       return typeof p.title === 'string' ? p.title : typeof p.text === 'string' ? p.text : '';
   }
@@ -81,6 +100,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
         <EffectsEditor key={`fx:${block.id}`} block={block} pack={pack} />
       ) : (
         <div key={block.id}>
+          {def.note && <p class="muted small">{def.note}</p>}
           {visibleFields(def.fields, params).map((field) => (
             <FieldEditor
               key={field.key}
@@ -121,8 +141,73 @@ function FlapPanel() {
         <h2>Rabat quêtes</h2>
       </header>
       <p class="muted">
-        Une colonne propre au pack : mention de face, titres de rubrique, compteurs, cases à cocher et pistes de cases. Les cases
-        et les compteurs peuvent renvoyer aux données du pack : un renommage s'y reporte.
+        Un rabat propre au pack, sur deux colonnes : mention de face, titres de rubrique, compteurs, cases à cocher et pistes de
+        cases. Les cases et les compteurs peuvent renvoyer aux données du pack : un renommage s'y reporte.
+      </p>
+    </section>
+  );
+}
+
+function CharacterFlapPanel() {
+  const gameInput = useRef<HTMLInputElement>(null);
+  const published = getGame().echoes;
+  const packs = [...new Set(published.map((e) => e.pack))];
+  return (
+    <section class="panel" aria-label="Rabat personnage">
+      <header class="panel-head">
+        <h2>Rabat personnage</h2>
+      </header>
+      <p class="notice-inline">
+        Ce rabat est <b>commun à tous les packs</b> : il n'est pas enregistré avec le pack, mais dans le fichier du jeu (gardé
+        par le navigateur). Une modification s'applique à tous les packs.
+      </p>
+      <p class="muted small">
+        Ses compteurs et ses jauges montrent les caractéristiques et ressources déclarées au niveau du jeu (PV, Fatigue, Force,
+        Or…).
+      </p>
+      <div class="panel-actions">
+        <button type="button" class="small" onClick={exportGame}>
+          Exporter le fichier du jeu
+        </button>
+        <button type="button" class="small" onClick={() => gameInput.current?.click()}>
+          Importer un fichier du jeu…
+        </button>
+        <input
+          ref={gameInput}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(e) => {
+            void importGame(e.currentTarget.files);
+            e.currentTarget.value = '';
+          }}
+        />
+      </div>
+      <h3>Échos des packs publiés</h3>
+      <p class="muted small">
+        Le renvoi d'écho (« @ » dans un texte) propose les échos de ce pack et ceux des packs publiés.
+        {packs.length ? ` Bibliothèque : ${packs.join(', ')}.` : ' La bibliothèque est vide.'}
+      </p>
+      <button type="button" class="small" onClick={publishPackEchoes}>
+        Ajouter les échos de ce pack à la bibliothèque
+      </button>
+    </section>
+  );
+}
+
+function FolderPanel() {
+  return (
+    <section class="panel" aria-label="Chemise">
+      <header class="panel-head">
+        <h2>Chemise</h2>
+      </header>
+      <p class="muted">
+        Créée d'office, impossible à supprimer. Ses quatre faces ont un rôle fixe : couverture, défaite, bilan (lue une fois
+        toutes les feuilles jouées, ses étapes suivent celles des feuilles) et dos. Chaque face n'accepte que ses composants.
+      </p>
+      <p class="muted small">
+        Le numéro, le titre, le synopsis et la fiche technique viennent de la fiche du pack ; les encarts de défaite et les lignes
+        d'écho, des données du pack.
       </p>
     </section>
   );
@@ -131,6 +216,8 @@ function FlapPanel() {
 function SheetPanel({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
   const [days, setDays] = useState(sheet.days.join(', '));
   if (sheet.role === 'questFlap') return <FlapPanel />;
+  if (sheet.role === 'characterFlap') return <CharacterFlapPanel />;
+  if (sheet.role === 'folder') return <FolderPanel />;
   const index = pack.sheets.indexOf(sheet);
   return (
     <section class="panel" aria-label="Paramètres de la feuille" key={sheet.id}>
@@ -177,7 +264,6 @@ function SheetPanel({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
 }
 
 function PackPanel({ pack }: { pack: Pack }) {
-  const tech = technicalSheet(pack);
   return (
     <section class="panel" aria-label="Fiche du pack">
       <header class="panel-head">
@@ -206,10 +292,8 @@ function PackPanel({ pack }: { pack: Pack }) {
         onChange={(v, key) => actions.setNightRows(v as unknown as Pack['nightRows'], key)}
       />
       <p class="muted small">Elles ouvrent chaque liste de nuit qui le demande (case « lignes communes »).</p>
-      <p class="tech">
-        Fiche technique : {tech.days} jour{tech.days > 1 ? 's' : ''} · {tech.sheets} feuille{tech.sheets > 1 ? 's' : ''}
-        {pack.newRule ? ` · nouvelle règle : ${pack.newRule}` : ''}
-      </p>
+      <p class="tech">Fiche technique : {technicalSheetText(pack)}</p>
+      <p class="muted small">Calculée : jours et feuilles de jours (la feuille de création n'est pas comptée).</p>
     </section>
   );
 }
@@ -252,7 +336,7 @@ export function Inspector() {
   const block = selectedId ? findBlock(pack, selectedId)?.block : undefined;
   if (block) return <BlockPanel block={block} pack={pack} />;
   if (dataPanel) return <DataPanel pack={pack} />;
-  const sheet = sheetId === pack.questFlap.id ? pack.questFlap : pack.sheets.find((s) => s.id === sheetId);
+  const sheet = allSheets(pack).find((s) => s.id === sheetId);
   if (sheet) return <SheetPanel sheet={sheet} pack={pack} />;
   return <PackPanel pack={pack} />;
 }

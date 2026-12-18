@@ -8,6 +8,8 @@ import type { ResolvedAsset } from '../render/context';
 
 export interface Asset extends ResolvedAsset {
   blob: Blob;
+  /** Size in pixels of a raster image (not SVG), for the resolution check. */
+  pixels?: { width: number; height: number };
 }
 
 export type AssetMap = ReadonlyMap<string, Asset>;
@@ -30,7 +32,20 @@ export async function makeAsset(blob: Blob, name: string): Promise<Asset> {
   const typed = blob.type ? blob : new Blob([blob], { type });
   const asset: Asset = { blob: typed, url: URL.createObjectURL(typed) };
   if (type === 'image/svg+xml') asset.svg = await typed.text();
+  else asset.pixels = await pixelSize(typed);
   return asset;
+}
+
+async function pixelSize(blob: Blob): Promise<Asset['pixels']> {
+  if (typeof createImageBitmap !== 'function') return undefined;
+  try {
+    const bitmap = await createImageBitmap(blob);
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return size;
+  } catch {
+    return undefined;
+  }
 }
 
 /** A free path under images/ for a file name. */

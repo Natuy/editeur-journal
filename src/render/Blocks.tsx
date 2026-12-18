@@ -7,7 +7,7 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import { NIGHT_STATUS_LABELS } from '../model/catalog';
-import { refName, refReminder } from '../model/data';
+import { findResource, refName, refReminder } from '../model/data';
 import { isEmpty, resolveInline } from '../model/richtext';
 import type { Block, BlockOf, NightRow, PackData } from '../model/types';
 import { useRender } from './context';
@@ -80,7 +80,16 @@ function List({ block }: Props<'list'>) {
     <ul {...useBlockAttrs(block)}>
       {block.params.items.map((item, i) => (
         <li key={i}>
-          <RichText value={item} />
+          <RichText value={item.text} />
+          {item.sub.length > 0 && (
+            <ul>
+              {item.sub.map((sub, j) => (
+                <li key={j}>
+                  <RichText value={sub} />
+                </li>
+              ))}
+            </ul>
+          )}
         </li>
       ))}
     </ul>
@@ -392,7 +401,7 @@ function SectionTitle({ block }: Props<'sectionTitle'>) {
 function Counter({ block }: Props<'counter'>) {
   const { data } = useRender();
   const { resource, label, start, max } = block.params;
-  const linked = resource ? data.resources.find((r) => r.id === resource) : undefined;
+  const linked = resource ? findResource(data, resource) : undefined;
   const value = start ?? linked?.start;
   return (
     <div class="counter" {...useBlockAttrs(block)}>
@@ -421,6 +430,180 @@ function Checkbox({ block }: Props<'checkbox'>) {
   );
 }
 
+// ---- Chemise ----
+
+function PackNumber({ block }: Props<'packNumber'>) {
+  const { pack } = useRender();
+  return (
+    <p class="pack-number" {...useBlockAttrs(block)}>
+      Pack {pack.number}
+    </p>
+  );
+}
+
+function Synopsis({ block }: Props<'synopsis'>) {
+  const { pack } = useRender();
+  return (
+    <p class="synopsis" {...useBlockAttrs(block)}>
+      {pack.synopsis}
+    </p>
+  );
+}
+
+function TechSheet({ block }: Props<'techSheet'>) {
+  const { pack } = useRender();
+  return (
+    <p class="tech-sheet" {...useBlockAttrs(block)}>
+      {pack.techSheet}
+    </p>
+  );
+}
+
+function DefeatBox({ block }: Props<'defeatBox'>) {
+  const { data } = useRender();
+  const box = data.defeats.find((d) => d.id === block.params.defeat);
+  return (
+    <div class="defeat-box" {...useBlockAttrs(block)}>
+      <h3>
+        <span class="box-symbol">{box?.symbol ?? '?'}</span>
+        {box?.title ?? 'Encart introuvable'}
+      </h3>
+      {box?.text.map((p, i) => (
+        <p key={i}>
+          <RichText value={p} />
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function NextPack({ block }: Props<'nextPack'>) {
+  const { number, title, text } = block.params;
+  return (
+    <div class="next-pack" {...useBlockAttrs(block)}>
+      <h3>
+        Pack {number} · {title}
+      </h3>
+      {!isEmpty(text) && (
+        <p>
+          <RichText value={text} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+function EchoLine({ block }: Props<'echoLine'>) {
+  const { data } = useRender();
+  const echo = data.echoes.find((e) => e.id === block.params.echo);
+  return (
+    <div class="echo-line" {...useBlockAttrs(block)}>
+      <span>{echo?.subject ?? 'Écho introuvable'}</span>
+      <span class="echo-outcomes">
+        {echo?.outcomes.map((o, i) => (
+          <span key={i} class="check">
+            <i class="check-box" />
+            {o}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function SortColumns({ block }: Props<'sortColumns'>) {
+  return (
+    <div class="sort-columns" {...useBlockAttrs(block)}>
+      {block.params.columns.map((c, i) => (
+        <div key={i}>
+          <h4>{c.title}</h4>
+          <ul>
+            {c.items.map((item, j) => (
+              <li key={j}>
+                <RichText value={item} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Pocket({ block }: Props<'pocket'>) {
+  const { sheetName, sheetText, title, text } = block.params;
+  return (
+    <div class="pocket" {...useBlockAttrs(block)}>
+      <div class="pocket-sheet">
+        <b>{sheetName}</b>
+        {sheetText}
+      </div>
+      <div class="pocket-front">
+        {title && (
+          <>
+            <b>{title}</b>
+            <br />
+          </>
+        )}
+        {text}
+      </div>
+    </div>
+  );
+}
+
+function FreeText({ block }: Props<'freeText'>) {
+  const { placeholder, lines } = block.params;
+  return (
+    <div class="free-text-line" {...useBlockAttrs(block)}>
+      <span class="free-text" style={{ '--lines': String(Math.max(1, lines)) }}>
+        {placeholder}
+      </span>
+    </div>
+  );
+}
+
+// ---- Rabat personnage ----
+
+function TraitBox({ block }: Props<'traitBox'>) {
+  return (
+    <div class="trait-box" {...useBlockAttrs(block)}>
+      {block.params.placeholder}
+    </div>
+  );
+}
+
+function Gauge({ block }: Props<'gauge'>) {
+  const { data } = useRender();
+  const { counter, max, color } = block.params;
+  const value = findResource(data, counter)?.start ?? 0;
+  const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
+  return (
+    <div class={`gauge gauge--${color}`} {...useBlockAttrs(block)}>
+      <i style={{ width: `${ratio * 100}%` }} />
+    </div>
+  );
+}
+
+function HelpBox({ block }: Props<'helpBox'>) {
+  const { text, button } = block.params;
+  return (
+    <div class="help-box" {...useBlockAttrs(block)}>
+      {text.map((line, i) => (
+        <span key={i}>
+          {i > 0 && <br />}
+          <RichText value={line} />
+        </span>
+      ))}
+      {button && (
+        <>
+          <br />
+          <span class="help-button">{button}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 const VIEWS: { [T in Block['type']]: (props: Props<T>) => ComponentChildren } = {
   dayHeader: DayHeader,
   pageTitle: PageTitle,
@@ -444,6 +627,18 @@ const VIEWS: { [T in Block['type']]: (props: Props<T>) => ComponentChildren } = 
   sectionTitle: SectionTitle,
   counter: Counter,
   checkbox: Checkbox,
+  packNumber: PackNumber,
+  synopsis: Synopsis,
+  techSheet: TechSheet,
+  defeatBox: DefeatBox,
+  nextPack: NextPack,
+  echoLine: EchoLine,
+  sortColumns: SortColumns,
+  pocket: Pocket,
+  freeText: FreeText,
+  traitBox: TraitBox,
+  gauge: Gauge,
+  helpBox: HelpBox,
 };
 
 export function BlockView({ block }: { block: Block }) {

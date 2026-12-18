@@ -9,7 +9,7 @@ import { DEFEAT_SYMBOLS, type BlockParams, type BlockType } from './types';
 import { text } from './richtext';
 
 /** Pack data a field can point to. `checkTarget`: landmark, quest or quest step (a DataRef). */
-export type DataSource = 'environments' | 'tracks' | 'resources' | 'checkTarget';
+export type DataSource = 'environments' | 'tracks' | 'resources' | 'checkTarget' | 'defeats' | 'echoes';
 
 interface FieldBase {
   key: string;
@@ -34,7 +34,7 @@ export type Field = FieldBase &
     | { kind: 'list'; itemLabel: string; fields: Field[]; newItem: () => object }
   );
 
-export type Family = 'Titres et texte' | 'Blocs de jeu' | 'Encarts' | 'Combat' | 'Fin de journée' | 'Rabats';
+export type Family = 'Titres et texte' | 'Blocs de jeu' | 'Encarts' | 'Combat' | 'Fin de journée' | 'Chemise' | 'Rabats';
 
 export interface ComponentDef<T extends BlockType = BlockType> {
   type: T;
@@ -44,6 +44,8 @@ export interface ComponentDef<T extends BlockType = BlockType> {
   defaults: () => BlockParams[T];
   /** Child component types accepted, for containers. */
   accepts?: BlockType[];
+  /** Where the component takes its content from, shown to the author. */
+  note?: string;
 }
 
 const NIGHT_STATUS_OPTIONS = [
@@ -97,7 +99,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     family: 'Titres et texte',
     fields: [{ kind: 'text', key: 'title', label: 'Titre' }],
     defaults: () => ({ title: 'Nouvelle étape' }),
-    accepts: ['paragraph', 'list', 'choice', 'cardChoice', 'resultTable', 'shop', 'track', 'enemy'],
+    accepts: ['paragraph', 'list', 'choice', 'cardChoice', 'resultTable', 'shop', 'track', 'enemy', 'sortColumns'],
   },
   paragraph: {
     type: 'paragraph',
@@ -110,8 +112,20 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     type: 'list',
     label: 'Liste',
     family: 'Titres et texte',
-    fields: [{ kind: 'richlist', key: 'items', label: 'Éléments', itemLabel: 'Élément' }],
-    defaults: () => ({ items: [text('Premier élément.')] }),
+    fields: [
+      {
+        kind: 'list',
+        key: 'items',
+        label: 'Éléments',
+        itemLabel: 'Élément',
+        fields: [
+          { kind: 'richtext', key: 'text', label: 'Texte' },
+          { kind: 'richlist', key: 'sub', label: 'Sous-éléments (facultatifs)', itemLabel: 'Sous-élément' },
+        ],
+        newItem: () => ({ text: text('Nouvel élément.'), sub: [] }),
+      },
+    ],
+    defaults: () => ({ items: [{ text: text('Premier élément.'), sub: [] }] }),
   },
   illustration: {
     type: 'illustration',
@@ -355,7 +369,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     label: 'Compteur',
     family: 'Rabats',
     fields: [
-      { kind: 'data', key: 'resource', label: 'Ressource déclarée', source: 'resources', none: 'Aucune (compteur libre)' },
+      { kind: 'data', key: 'resource', label: 'Ressource déclarée (pack ou jeu)', source: 'resources', none: 'Aucune (compteur libre)' },
       { kind: 'text', key: 'label', label: 'Libellé (vide : nom de la ressource)' },
       { kind: 'optnumber', key: 'start', label: 'Valeur de départ (vide : quantité de la ressource, ou rien)' },
       { kind: 'optnumber', key: 'max', label: 'Maximum (facultatif)', min: 1 },
@@ -373,11 +387,151 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     ],
     defaults: () => ({ ref: null, label: 'Case', reminder: '' }),
   },
+
+  // ---- Chemise ----
+  packNumber: {
+    type: 'packNumber',
+    note: 'Affiche le numéro saisi dans la fiche du pack.',
+    label: 'Numéro de pack',
+    family: 'Chemise',
+    fields: [],
+    defaults: () => ({}),
+  },
+  synopsis: {
+    type: 'synopsis',
+    note: 'Affiche le synopsis saisi dans la fiche du pack.',
+    label: 'Synopsis',
+    family: 'Chemise',
+    fields: [],
+    defaults: () => ({}),
+  },
+  techSheet: {
+    type: 'techSheet',
+    note: 'Calculée : nombre de jours, nombre de feuilles de jours, et la règle nouvelle de la fiche du pack.',
+    label: 'Fiche technique',
+    family: 'Chemise',
+    fields: [],
+    defaults: () => ({}),
+  },
+  defeatBox: {
+    type: 'defeatBox',
+    note: 'Le symbole, le titre et le texte se saisissent dans « Données du pack », rubrique Encarts de défaite.',
+    label: 'Encart de défaite',
+    family: 'Chemise',
+    fields: [{ kind: 'data', key: 'defeat', label: 'Encart déclaré', source: 'defeats', none: 'Choisir un encart' }],
+    defaults: () => ({ defeat: '' }),
+  },
+  nextPack: {
+    type: 'nextPack',
+    label: 'Annonce du pack suivant',
+    family: 'Chemise',
+    fields: [
+      { kind: 'number', key: 'number', label: 'Numéro du pack suivant', min: 1 },
+      { kind: 'text', key: 'title', label: 'Titre du pack suivant' },
+      { kind: 'richtext', key: 'text', label: 'Texte' },
+    ],
+    defaults: () => ({ number: 2, title: 'Titre du pack suivant', text: text('Une accroche pour la suite.') }),
+  },
+  echoLine: {
+    type: 'echoLine',
+    note: 'Le sujet et les issues se saisissent dans « Données du pack », rubrique Échos.',
+    label: "Ligne d'écho",
+    family: 'Chemise',
+    fields: [{ kind: 'data', key: 'echo', label: 'Écho déclaré', source: 'echoes', none: 'Choisir un écho' }],
+    defaults: () => ({ echo: '' }),
+  },
+  sortColumns: {
+    type: 'sortColumns',
+    label: 'Colonnes de tri',
+    family: 'Chemise',
+    fields: [
+      {
+        kind: 'list',
+        key: 'columns',
+        label: 'Colonnes',
+        itemLabel: 'Colonne',
+        fields: [
+          { kind: 'text', key: 'title', label: 'Titre' },
+          { kind: 'richlist', key: 'items', label: 'Éléments', itemLabel: 'Élément' },
+        ],
+        newItem: () => ({ title: 'Colonne', items: [] }),
+      },
+    ],
+    defaults: () => ({
+      columns: [
+        { title: 'Tu emportes', items: [] },
+        { title: 'Tu vends tout de suite', items: [] },
+        { title: 'Tu laisses ici', items: [] },
+      ],
+    }),
+  },
+  pocket: {
+    type: 'pocket',
+    label: 'Pochette',
+    family: 'Chemise',
+    fields: [
+      { kind: 'text', key: 'sheetName', label: 'Nom de la feuille rangée' },
+      { kind: 'text', key: 'sheetText', label: 'Texte de la feuille rangée' },
+      { kind: 'text', key: 'title', label: 'Titre sur la poche' },
+      { kind: 'text', key: 'text', label: 'Texte sur la poche', multiline: true },
+    ],
+    defaults: () => ({ sheetName: 'Feuille de quêtes', sheetText: '', title: 'Pochette', text: '' }),
+  },
+  freeText: {
+    type: 'freeText',
+    label: 'Zone de texte libre',
+    family: 'Rabats',
+    fields: [
+      { kind: 'text', key: 'placeholder', label: "Texte d'exemple (grisé)" },
+      { kind: 'number', key: 'lines', label: 'Hauteur (en lignes)', min: 1, max: 30 },
+    ],
+    defaults: () => ({ placeholder: '', lines: 3 }),
+  },
+
+  // ---- Rabat personnage ----
+  traitBox: {
+    type: 'traitBox',
+    note: 'Le joueur y note le trait choisi sur la feuille de création.',
+    label: 'Encart de trait',
+    family: 'Rabats',
+    fields: [{ kind: 'text', key: 'placeholder', label: 'Texte tant que le joueur n’a pas choisi' }],
+    defaults: () => ({ placeholder: 'Aucun trait choisi : commence par la feuille de création.' }),
+  },
+  gauge: {
+    type: 'gauge',
+    note: 'La barre se remplit selon la valeur de la ressource liée, rapportée au maximum.',
+    label: 'Jauge',
+    family: 'Rabats',
+    fields: [
+      { kind: 'data', key: 'counter', label: 'Compteur lié', source: 'resources', none: 'Choisir une ressource' },
+      { kind: 'number', key: 'max', label: 'Maximum', min: 1, max: 99 },
+      {
+        kind: 'select',
+        key: 'color',
+        label: 'Couleur',
+        options: [
+          { value: 'accent', label: 'Rouge (accent)' },
+          { value: 'ore', label: 'Bleu (minerai)' },
+        ],
+      },
+    ],
+    defaults: () => ({ counter: '', max: 10, color: 'accent' }),
+  },
+  helpBox: {
+    type: 'helpBox',
+    label: "Encart d'aide",
+    family: 'Rabats',
+    fields: [
+      { kind: 'richlist', key: 'text', label: 'Texte', itemLabel: 'Ligne' },
+      { kind: 'text', key: 'button', label: 'Bouton de renvoi (facultatif)', placeholder: 'Ouvrir la page de défaite' },
+    ],
+    defaults: () => ({ text: [text('Un rappel de règle.')], button: '' }),
+  },
 };
 
 export const CATALOG = defs as { [T in BlockType]: ComponentDef<T> };
 
-export const FAMILIES: Family[] = ['Titres et texte', 'Blocs de jeu', 'Encarts', 'Combat', 'Fin de journée', 'Rabats'];
+export const FAMILIES: Family[] = ['Titres et texte', 'Blocs de jeu', 'Encarts', 'Combat', 'Fin de journée', 'Chemise', 'Rabats'];
 
 export function componentDef<T extends BlockType>(type: T): ComponentDef<T> {
   return CATALOG[type];

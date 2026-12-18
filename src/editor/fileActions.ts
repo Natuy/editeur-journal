@@ -24,7 +24,7 @@ export async function openExample(): Promise<void> {
   if (!confirmDiscard()) return;
   const { pack: p, assets } = await loadExample();
   loadPack(p, assets);
-  notify('Exemple ouvert : « Le chant sous Creuxval », sans la chemise (lot 3).');
+  notify('Exemple ouvert : « Le chant sous Creuxval ».');
 }
 
 export async function openFolder(): Promise<void> {

@@ -5,7 +5,7 @@
  */
 import type { Block, DataRef, Effect, EffectVerb, Inline, RichText } from './types';
 
-const INLINE_TYPES = new Set(['text', 'keyword', 'test', 'env', 'defeat', 'symbol', 'stepRef']);
+const INLINE_TYPES = new Set(['text', 'keyword', 'test', 'env', 'defeat', 'symbol', 'stepRef', 'echoRef']);
 
 function isRichText(value: unknown): value is RichText {
   return Array.isArray(value) && value.length > 0 && value.every((v) => v && typeof v === 'object' && INLINE_TYPES.has((v as Inline).type));

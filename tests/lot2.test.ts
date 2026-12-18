@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { proposedEffects, readChecks } from '../src/model/effects';
-import { parse, serialize } from '../src/model/file';
+import { FILE_VERSION, parse, serialize } from '../src/model/file';
 import { createBlock, createPack, findBlock, insertBlock, topBlock } from '../src/model/pack';
 import { checkFace } from '../src/model/placement';
 import { keyword, rich, testTag, toPlain } from '../src/model/richtext';
@@ -44,7 +44,7 @@ describe('file format 1 → 2', () => {
 
   it('turns typed environments into pack data and keeps night rows as typed', () => {
     const { pack, version } = parse(JSON.stringify(v1));
-    expect(version).toBe(2);
+    expect(version).toBe(FILE_VERSION);
     expect(pack.data.environments).toHaveLength(1);
     expect(pack.data.environments[0]).toMatchObject({ name: 'Obscur', icon: '◐' });
     const [a, b, c] = pack.sheets[0].faces[0].blocks;
@@ -109,8 +109,9 @@ describe('effects', () => {
 
   it('carries the effects of the prototype map in the example', () => {
     const pack = examplePack();
-    const steps = pack.sheets.flatMap((s) => s.faces.flatMap((f) => f.blocks.filter((b) => b.type === 'step')));
-    expect(steps.filter((s) => s.effects?.length).length).toBe(17);
+    // §0–§16 on the sheets, plus the three steps of the map's « Bilan » column (§17–19).
+    const steps = [...pack.sheets, pack.folder].flatMap((s) => s.faces.flatMap((f) => f.blocks.filter((b) => b.type === 'step')));
+    expect(steps.filter((s) => s.effects?.length).length).toBe(20);
   });
 });
 

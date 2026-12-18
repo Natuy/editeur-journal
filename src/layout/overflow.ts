@@ -6,7 +6,7 @@
  * coordinate space, then scaled by the content height known from the
  * configuration (mm). It is therefore independent of the on-screen zoom.
  */
-import { contentHeightMm, type PageFormat } from '../config/formats';
+import { contentHeightMm, FACE_LAYOUT, type PageFormat, type Template } from '../config/formats';
 
 export interface OverflowResult {
   fits: boolean;
@@ -58,7 +58,7 @@ function contentBottom(flow: HTMLElement): number {
   return bottom;
 }
 
-/** Measures one face. Expects `.face-content > .face-flow` inside it. */
+/** Measures one face. Expects `.face-content > .face-flow` inside it, and its size in `data-size`. */
 export function measureFace(face: HTMLElement, format: PageFormat): OverflowResult {
   const box = face.querySelector<HTMLElement>('.face-content');
   const flow = face.querySelector<HTMLElement>('.face-flow');
@@ -66,7 +66,7 @@ export function measureFace(face: HTMLElement, format: PageFormat): OverflowResu
   const boxRect = box.getBoundingClientRect();
   const bottom = contentBottom(flow);
   const usedPx = Number.isFinite(bottom) ? bottom - boxRect.top : 0;
-  return computeOverflow(usedPx, boxRect.height, contentHeightMm(format));
+  return computeOverflow(usedPx, boxRect.height, contentHeightMm(format, FACE_LAYOUT, face.dataset.size as Template['size']));
 }
 
 const mmFormat = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

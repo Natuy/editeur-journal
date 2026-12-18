@@ -35,9 +35,9 @@ export function Palette() {
   // Re-render on selection and pack changes (canInsert reads the store).
   void pack;
   const loc = selectedId ? findBlock(pack, selectedId) : undefined;
-  const face = loc ? { sheet: loc.sheet } : activeFaceId ? findFace(pack, activeFaceId) : undefined;
+  const face = loc ? { sheet: loc.sheet, faceIndex: loc.faceIndex } : activeFaceId ? findFace(pack, activeFaceId) : undefined;
   if (!face) return null;
-  const surface = surfaceOf(face.sheet.role);
+  const surface = surfaceOf(face.sheet, face.faceIndex);
   const container = loc && CATALOG[loc.block.type].accepts ? loc.block : undefined;
   const sameLevel = loc?.parent ? allowedTypes(surface, loc.parent) : allowedTypes(surface);
   return (

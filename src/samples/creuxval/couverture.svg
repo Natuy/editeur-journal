@@ -1,0 +1,13 @@
+<svg viewBox="0 0 400 220" role="img" aria-label="Un village de montagne la nuit ; sous la roche, des veines de cristal et un ver géant endormi" xmlns="http://www.w3.org/2000/svg">
+<rect width="400" height="220" fill="#162d61"></rect>
+<g fill="#dfe7ff"><circle cx="40" cy="20" r="1.5"></circle><circle cx="110" cy="34" r="1.2"></circle><circle cx="260" cy="16" r="1.5"></circle><circle cx="350" cy="40" r="1.2"></circle><circle cx="190" cy="10" r="1"></circle></g>
+<path d="M0 110L70 50l50 40 70-70 80 70 40-30 90 60v10H0Z" fill="#24427f"></path>
+<path d="M0 120h400v100H0Z" fill="#0e1a36"></path>
+<g fill="#2f4d8c"><rect x="60" y="96" width="26" height="24"></rect><rect x="92" y="90" width="22" height="30"></rect><rect x="300" y="98" width="30" height="22"></rect></g>
+<g fill="#f3f1ec"><rect x="68" y="104" width="5" height="6"></rect><rect x="100" y="100" width="5" height="6"></rect><rect x="312" y="106" width="5" height="6"></rect></g>
+<path d="M186 120v-22h28v22" fill="#05080f" stroke="#8d6a45" stroke-width="4"></path>
+<g stroke="#8fb0ff" stroke-width="2" fill="none" opacity=".8"><path d="M200 122l-20 30 14 18-10 22"></path><path d="M240 140l30 10 10 24"></path><path d="M120 150l-30 16"></path></g>
+<path d="M40 205Q120 160 200 190T360 180" stroke="#2b3550" stroke-width="22" fill="none" stroke-linecap="round"></path>
+<g fill="#8fb0ff"><path d="M110 178l6-16 6 16z"></path><path d="M190 186l5-14 5 14z"></path><path d="M270 182l6-16 6 16z"></path></g>
+<circle cx="360" cy="180" r="6" fill="#ff7a5c"></circle>
+</svg>

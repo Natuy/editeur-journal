@@ -1,7 +1,8 @@
 /**
  * Rich text editing with TipTap (ProseMirror), limited to one paragraph:
  * bold, italic and the inline components (Mot-clé, Balise de test, Badge
- * d'environnement, Badge de défaite, Symbole d'encart, Renvoi d'étape).
+ * d'environnement, Badge de défaite, Symbole d'encart, Renvoi d'étape, Renvoi
+ * d'écho).
  * The pack keeps its own rich text format (model/types.ts); this module
  * converts both ways, so the editor can change without touching pack files.
  *
@@ -35,8 +36,9 @@ function inlineNode(name: string, attrs: Record<string, unknown>, toInline: (a: 
     selectable: true,
     addAttributes: () => Object.fromEntries(Object.entries(attrs).map(([k, v]) => [k, { default: v }])),
     renderHTML: ({ node, HTMLAttributes }) => {
-      const { cls, text } = resolveInline(toInline(node.attrs), context);
-      return ['span', mergeAttributes(HTMLAttributes, { class: cls }), text];
+      const { cls, text, strong } = resolveInline(toInline(node.attrs), context);
+      const attrs = mergeAttributes(HTMLAttributes, { class: cls });
+      return strong ? ['span', attrs, ['b', text.slice(0, strong)], text.slice(strong)] : ['span', attrs, text];
     },
     renderText: ({ node }) => resolveInline(toInline(node.attrs), context).text,
   });
@@ -45,6 +47,17 @@ function inlineNode(name: string, attrs: Record<string, unknown>, toInline: (a: 
 const refOf = (a: Record<string, unknown>) =>
   a.refKind && a.refId ? { ref: { kind: a.refKind as DataRefKind, id: String(a.refId) } } : {};
 
+const echoOf = (a: Record<string, unknown>): Extract<Inline, { type: 'echoRef' }> => {
+  const item: Extract<Inline, { type: 'echoRef' }> = {
+    type: 'echoRef',
+    subject: String(a.subject ?? ''),
+    outcome: String(a.outcome ?? ''),
+    pack: String(a.pack ?? ''),
+  };
+  if (a.ref) item.ref = String(a.ref);
+  return item;
+};
+
 const NODES = [
   inlineNode('keyword', { label: '', refKind: null, refId: null }, (a) => ({ type: 'keyword', label: String(a.label), ...refOf(a) })),
   inlineNode('testTag', { stat: 'Force', nd: 8 }, (a) => ({ type: 'test', stat: String(a.stat), nd: Number(a.nd) })),
@@ -52,6 +65,7 @@ const NODES = [
   inlineNode('defeatBadge', { symbol: '●' }, (a) => ({ type: 'defeat', symbol: a.symbol as DefeatSymbol })),
   inlineNode('boxSymbol', { symbol: '●' }, (a) => ({ type: 'symbol', symbol: a.symbol as DefeatSymbol })),
   inlineNode('stepRef', { ref: '' }, (a) => ({ type: 'stepRef', ref: String(a.ref) })),
+  inlineNode('echoRef', { subject: '', outcome: '', pack: '', ref: null }, (a) => echoOf(a)),
 ];
 
 /** Editor node for an inline component of the pack. */
@@ -69,6 +83,8 @@ export function inlineToNode(item: Exclude<Inline, { type: 'text' }>): JSONConte
       return { type: 'boxSymbol', attrs: { symbol: item.symbol } };
     case 'stepRef':
       return { type: 'stepRef', attrs: { ref: item.ref } };
+    case 'echoRef':
+      return { type: 'echoRef', attrs: { subject: item.subject, outcome: item.outcome, pack: item.pack, ref: item.ref ?? null } };
   }
 }
 
@@ -119,6 +135,16 @@ export function fromDoc(doc: JSONContent): RichText {
       case 'stepRef':
         out.push({ type: 'stepRef', ref: String(a.ref ?? '') });
         break;
+      case 'echoRef': {
+        // Keep the current subject of an echo of this pack as its fallback.
+        const item = echoOf(a);
+        if (item.ref) {
+          const own = context?.data.echoes.find((e) => e.id === item.ref);
+          if (own) item.subject = own.subject;
+        }
+        out.push(item);
+        break;
+      }
     }
   }
   return normalize(out);

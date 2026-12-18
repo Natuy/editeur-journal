@@ -33,7 +33,13 @@ export type Inline =
   /** Symbole d'encart. */
   | { type: 'symbol'; symbol: DefeatSymbol }
   /** Renvoi d'étape: « §N », N read from the step's position. */
-  | { type: 'stepRef'; ref: string };
+  | { type: 'stepRef'; ref: string }
+  /**
+   * Renvoi d'écho: « Sujet : issue (Titre du pack) ». `ref` points to an echo
+   * of this pack (its subject is then read from the data and `pack` is left
+   * empty); an echo of a published pack keeps its subject and pack title.
+   */
+  | { type: 'echoRef'; subject: string; outcome: string; pack: string; ref?: string };
 
 /** One paragraph of rich text. */
 export type RichText = Inline[];
@@ -73,6 +79,17 @@ export interface RuleLine {
   text: RichText;
 }
 
+/** Item of a Liste, with optional sub-items (one level, as in §18). */
+export interface ListItem {
+  text: RichText;
+  sub: RichText[];
+}
+
+export interface SortColumn {
+  title: string;
+  items: RichText[];
+}
+
 export interface NightRow {
   action: string;
   status: NightStatus;
@@ -94,7 +111,7 @@ export interface BlockParams {
   lede: { text: RichText };
   step: { title: string };
   paragraph: { text: RichText };
-  list: { items: RichText[] };
+  list: { items: ListItem[] };
   illustration: { image: string; alt: string };
   turnHint: { text: RichText };
   faceNote: { text: string };
@@ -125,6 +142,34 @@ export interface BlockParams {
   counter: { resource: string; label: string; start: number | null; max: number | null };
   /** Case à cocher. Linked to a landmark, quest or quest step, or free. */
   checkbox: { ref: DataRef | null; label: string; reminder: string };
+
+  // ---- Chemise (folder) ----
+  /** Numéro de pack: reads the pack sheet. */
+  packNumber: Record<string, never>;
+  /** Synopsis: reads the pack sheet. */
+  synopsis: Record<string, never>;
+  /** Fiche technique: computed (days, day sheets) and the new rule of the pack sheet. */
+  techSheet: Record<string, never>;
+  /** Encart de défaite: one of the pack data. */
+  defeatBox: { defeat: string };
+  /** Annonce du pack suivant. */
+  nextPack: { number: number; title: string; text: RichText };
+  /** Ligne d'écho: one echo of the pack data. */
+  echoLine: { echo: string };
+  /** Colonnes de tri. */
+  sortColumns: { columns: SortColumn[] };
+  /** Pochette: the stored sheet's name and text, then the text on the pocket. */
+  pocket: { sheetName: string; sheetText: string; title: string; text: string };
+  /** Zone de texte libre: empty frame; the example text is shown greyed. */
+  freeText: { placeholder: string; lines: number };
+
+  // ---- Rabat personnage ----
+  /** Encart de trait: filled by the player's choice; `placeholder` until then. */
+  traitBox: { placeholder: string };
+  /** Jauge: bar filled according to a counter of the same face. */
+  gauge: { counter: string; max: number; color: 'accent' | 'ore' };
+  /** Encart d'aide: short text, optional button sending to a face. */
+  helpBox: { text: RichText[]; button: string };
 }
 
 export type BlockType = keyof BlockParams;
@@ -225,10 +270,10 @@ export interface PackData {
 
 // ---- Pack structure ----
 
-export type TemplateId = 'single' | 'double' | 'questFlap';
+export type TemplateId = 'single' | 'double' | 'folder' | 'questFlap' | 'characterFlap';
 
 /** What a sheet is for; decides which components its faces accept. */
-export type SheetRole = 'day' | 'creation' | 'questFlap';
+export type SheetRole = 'day' | 'creation' | 'folder' | 'questFlap' | 'characterFlap';
 
 export interface Face {
   id: string;
@@ -257,6 +302,14 @@ export interface Pack {
   nightRows: NightRow[];
   data: PackData;
   sheets: Sheet[];
+  /** Chemise: 4 faces with a fixed role (cover, defeat, review, back). */
+  folder: Sheet;
   /** Rabat quêtes: one face, specific to the pack. */
   questFlap: Sheet;
+  /**
+   * Rabat personnage: common to every pack. It is held here while editing so
+   * that it is shown and edited like any sheet, but it is not saved in the
+   * pack file: it lives in the game file (see game.ts).
+   */
+  characterFlap: Sheet;
 }
