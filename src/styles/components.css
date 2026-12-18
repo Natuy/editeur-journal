@@ -1,0 +1,488 @@
+/*
+ * Component stylesheet (charte graphique).
+ *
+ * Taken from the CSS of the Creuxval prototype (docs/prototype/creuxval.html)
+ * and converted to print units: 1 CSS px = 0.75 pt (96 px = 72 pt = 1 in).
+ * Rules for this file:
+ *   - print units (pt, mm) or relative units only, never px;
+ *   - no face or template dimension: they come from src/config/formats.ts
+ *     as CSS custom properties (--face-w, --face-h, --face-m*, ...);
+ *   - the light palette of the prototype only: faces are paper.
+ *
+ * Class names are kept from the prototype for now, to ease comparison.
+ * Catalogue component → class:
+ *   En-tête de jour .day · Titre de page h2 · Chapeau .lede · Étape .p
+ *   Paragraphe p · Liste ul · Illustration .ill · Consigne de tourne .hint
+ *   Mention de face .tag · Table de résultats .rt · Boutique .shop
+ *   Piste de cases .hp (.cd = compte à rebours) · Bloc ennemi .enemy
+ *   Encart de règles .rules · Encart de conséquences .csq · Encart de défaite .enc
+ *   Annonce du pack suivant .teaser · Bandeau de fin .moon · Liste de nuit .nl
+ *   Choix en cartes .traits · Colonnes de tri .keep · Pochette .pocket
+ *   Inline: Balise de test .t · Mot-clé .k · Badge d'environnement .dark
+ *   Badge de défaite .dz · Symbole d'encart .sym
+ */
+
+.face {
+  --paper: #fbfaf7;
+  --card: #eef0f2;
+  --chem: #dde3ec;
+  --ink: #1d1b19;
+  --mute: #5d5a55;
+  --line: #d9d6cf;
+  --acc: #c93a25;
+  --ore: #2d55c4;
+
+  position: relative;
+  box-sizing: border-box;
+  width: var(--face-w);
+  height: var(--face-h);
+  padding: var(--face-mt) var(--face-mr) var(--face-mb) var(--face-ml);
+  overflow: clip;
+  background: var(--paper);
+  color: var(--ink);
+  font: 12pt/1.55 'Alegreya Sans', system-ui, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.face *,
+.face *::before,
+.face *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.face.chem {
+  background: var(--chem);
+}
+
+/* The content box: fixed height, the overflow check measures its flow. */
+.face-content {
+  height: 100%;
+}
+.face-flow {
+  display: flow-root;
+}
+
+.face h1,
+.face h2,
+.face h3,
+.face h4 {
+  font-family: 'Alegreya SC', Georgia, serif;
+  line-height: 1.05;
+  margin: 0;
+}
+
+/* Folio (generated, not placed) */
+.folio {
+  position: absolute;
+  bottom: var(--face-folio-bottom);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 9.75pt;
+  color: var(--mute);
+}
+
+/* ---- Titres et texte ---- */
+.face h2 {
+  font-size: 34.5pt;
+  margin-bottom: 4.5pt;
+}
+.day {
+  font-weight: 700;
+  font-size: 11.25pt;
+  color: var(--acc);
+  margin: 16.5pt 0 3pt;
+}
+.day:first-child {
+  margin-top: 0;
+}
+.lede {
+  color: var(--mute);
+  font-style: italic;
+  margin: 0 0 10.5pt;
+}
+.tag {
+  font-size: 9.75pt;
+  color: var(--mute);
+  margin: 0 0 7.5pt;
+}
+.p {
+  margin: 10.5pt 0;
+}
+.p b.n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22.5pt;
+  height: 22.5pt;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 10.5pt;
+  margin-inline-end: 6pt;
+}
+.p h3 {
+  display: inline;
+  font-size: 15.75pt;
+}
+.p ul {
+  margin: 6pt 0;
+  padding-inline-start: 15pt;
+}
+.p li {
+  margin: 4.5pt 0;
+}
+.ill {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 3pt 0 7.5pt;
+  border-radius: 3pt;
+}
+.hint {
+  font-size: 10.5pt;
+  color: var(--mute);
+  font-style: italic;
+  margin-top: 12pt;
+}
+
+/* ---- Composants en ligne ---- */
+.t {
+  display: inline-block;
+  font-weight: 700;
+  color: var(--ore);
+  white-space: nowrap;
+}
+.k {
+  font-style: italic;
+  font-weight: 700;
+  color: var(--acc);
+}
+.dark {
+  display: inline-block;
+  font-size: 9.75pt;
+  border: 0.75pt solid var(--mute);
+  border-radius: 9pt;
+  padding: 0 6pt;
+  color: var(--mute);
+  font-weight: 500;
+}
+.dz {
+  font-weight: 500;
+  font-size: 9.75pt;
+  color: var(--mute);
+  border: 0.75pt dashed var(--mute);
+  border-radius: 9pt;
+  padding: 0 6pt;
+  white-space: nowrap;
+}
+.sym {
+  color: var(--acc);
+  margin-inline-end: 4.5pt;
+}
+
+/* ---- Blocs de jeu ---- */
+.shop {
+  width: 100%;
+  border-collapse: collapse;
+}
+.shop td {
+  padding: 4.5pt 3pt;
+  border-bottom: 0.75pt dashed var(--line);
+}
+.shop td:last-child {
+  text-align: end;
+  font-weight: 700;
+}
+/* Piste de cases: static boxes (the prototype used checkboxes). */
+.hp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3.75pt;
+  margin: 4.5pt 0;
+}
+.hp i {
+  display: block;
+  width: 18pt;
+  height: 18pt;
+  border: 1.5pt solid var(--ink);
+  border-radius: 2.25pt;
+  background: var(--paper);
+}
+.hp.cd i {
+  border-color: var(--acc);
+}
+.traits {
+  display: grid;
+  gap: 7.5pt;
+  grid-template-columns: repeat(auto-fit, minmax(135pt, 1fr));
+  margin: 9pt 0;
+}
+.traits > div {
+  border: 1.5pt solid var(--line);
+  border-radius: 6pt;
+  padding: 9pt;
+  background: var(--card);
+}
+.traits strong {
+  display: block;
+  font-family: 'Alegreya SC', serif;
+  font-size: 15pt;
+}
+.traits span {
+  font-size: 11.25pt;
+  color: var(--mute);
+}
+
+/* ---- Combat ---- */
+.enemy {
+  border: 1.5pt solid var(--ink);
+  border-radius: 4.5pt;
+  padding: 9pt 10.5pt;
+  margin: 10.5pt 0;
+  background: var(--card);
+}
+.enemy h3 {
+  font-size: 16.5pt;
+}
+.enemy table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.25pt;
+  margin-top: 4.5pt;
+}
+.enemy td {
+  padding: 3pt 4.5pt;
+  border-top: 0.75pt solid var(--line);
+  vertical-align: top;
+}
+.enemy td:first-child {
+  font-weight: 700;
+  white-space: nowrap;
+  width: 4.5em;
+}
+
+/* ---- Encarts ---- */
+.rules {
+  background: var(--card);
+  padding: 9pt 10.5pt;
+  border-radius: 4.5pt;
+  font-size: 11.25pt;
+}
+.rules p {
+  margin: 3pt 0;
+}
+.csq {
+  border: 1.5pt dashed var(--acc);
+  border-radius: 4.5pt;
+  padding: 9pt 10.5pt;
+  margin: 10.5pt 0;
+  background: var(--card);
+}
+.csq h3 {
+  font-size: 14.25pt;
+  color: var(--acc);
+  margin-bottom: 3pt;
+}
+.csq ul {
+  margin: 4.5pt 0;
+  padding-inline-start: 15pt;
+}
+.csq li {
+  margin: 4.5pt 0;
+}
+.enc {
+  border: 1.5pt solid var(--ink);
+  border-radius: 4.5pt;
+  padding: 9pt 10.5pt;
+  margin: 9pt 0;
+  background: var(--paper);
+}
+.enc h3 {
+  font-size: 15.75pt;
+}
+.enc p {
+  margin: 4.5pt 0;
+}
+.teaser {
+  background: #1b2027;
+  color: #f3f1ec;
+  border-radius: 4.5pt;
+  padding: 10.5pt;
+  margin-top: 12pt;
+}
+.teaser h3 {
+  font-size: 16.5pt;
+  color: #fff;
+}
+
+/* ---- Fin de journée ---- */
+.moon {
+  margin: 15pt 0 3pt;
+  border-top: 1.5pt solid var(--ink);
+  border-bottom: 1.5pt solid var(--ink);
+  padding: 7.5pt 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7.5pt;
+  flex-wrap: wrap;
+}
+.moon strong {
+  font-family: 'Alegreya SC', serif;
+  font-size: 15pt;
+}
+.nl {
+  display: grid;
+  gap: 1.5pt;
+  margin: 0 0 15pt;
+  font-size: 11.25pt;
+}
+.nr {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 7.5pt;
+  border-bottom: 0.75pt dashed var(--line);
+  padding: 1.5pt 0;
+}
+.nr em {
+  color: var(--mute);
+  font-style: normal;
+  font-size: 10.5pt;
+  text-align: end;
+}
+.req {
+  display: inline-block;
+  font-size: 9pt;
+  font-weight: 700;
+  border-radius: 7.5pt;
+  padding: 0 5.25pt;
+  margin-inline-start: 3pt;
+  vertical-align: 0.75pt;
+}
+.req.ob {
+  background: var(--ink);
+  color: var(--paper);
+}
+.req.op {
+  border: 0.75pt solid var(--mute);
+  color: var(--mute);
+}
+.req.ou {
+  border: 0.75pt solid var(--acc);
+  color: var(--acc);
+}
+.nl .pair {
+  border-left: 2.25pt solid var(--acc);
+  padding-inline-start: 6pt;
+}
+.qh {
+  font-weight: 700;
+  font-size: 10.5pt;
+  margin-top: 4.5pt;
+  color: var(--acc);
+}
+
+/* ---- Chemise ---- */
+.face.cov {
+  background: #1e3a78;
+  color: #f3f1ec;
+}
+.cov .tag,
+.cov .folio,
+.cov .meta {
+  color: #c9d4ee;
+}
+.packn {
+  font-weight: 700;
+  color: #ff9a7f;
+  margin: 0 0 3pt;
+}
+.cov h2 {
+  font-size: 42pt;
+  color: #fff;
+}
+.syn {
+  font-size: 12.75pt;
+  max-width: 60ch;
+}
+.meta {
+  font-size: 10.5pt;
+}
+.keep {
+  display: grid;
+  gap: 7.5pt;
+  grid-template-columns: repeat(auto-fit, minmax(142.5pt, 1fr));
+  margin-top: 7.5pt;
+}
+.keep > div {
+  background: var(--paper);
+  border-radius: 4.5pt;
+  padding: 7.5pt 9pt;
+  border-top: 3pt solid var(--ore);
+}
+.keep > div:nth-child(2) {
+  border-top-color: #b8862b;
+}
+.keep > div:nth-child(3) {
+  border-top-color: var(--acc);
+}
+.keep h4 {
+  margin: 0 0 3pt;
+  font-family: 'Alegreya SC', serif;
+  font-size: 13.5pt;
+}
+.keep ul {
+  margin: 0;
+  padding-inline-start: 13.5pt;
+  font-size: 11.25pt;
+}
+.keep li {
+  margin: 3pt 0;
+}
+.eh {
+  font-size: 14.25pt;
+  margin: 12pt 0 3pt;
+  color: var(--acc);
+}
+.pocket {
+  position: relative;
+  margin-top: 18pt;
+  padding-top: 34.5pt;
+}
+.pocket .sheet {
+  position: absolute;
+  top: 0;
+  left: 7%;
+  right: 7%;
+  height: 82.5pt;
+  background: var(--paper);
+  border: 0.75pt solid var(--line);
+  border-radius: 3pt 3pt 0 0;
+  padding: 7.5pt 10.5pt;
+  transform: rotate(-1.5deg);
+  font-size: 10.5pt;
+}
+.pocket .sheet b {
+  display: block;
+  font-family: 'Alegreya SC', serif;
+  font-size: 13.5pt;
+}
+.pocket .front {
+  position: relative;
+  background: #b7c4d8;
+  border-radius: 0 0 9pt 9pt;
+  border-top: 2.25pt dashed #7d8ea8;
+  padding: 15pt 12pt 12pt;
+  font-size: 11.25pt;
+}
+
+/* ---- Spread (double page shown open), screen only ---- */
+@media screen {
+  .spread .face:first-child {
+    box-shadow: inset -13.5pt 0 16.5pt -13.5pt #0004;
+  }
+  .spread .face:last-child {
+    box-shadow: inset 13.5pt 0 16.5pt -13.5pt #0004;
+    border-left: 0.75pt solid var(--line);
+  }
+}

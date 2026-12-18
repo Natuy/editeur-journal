@@ -1,0 +1,31 @@
+{
+  "name": "editeur-journal",
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Natuy/editeur-journal.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Natuy/editeur-journal/issues"
+  },
+  "homepage": "https://github.com/Natuy/editeur-journal#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/alegreya-sc": "^5.3.1"
+  },
+  "private": true,
+  "type": "module",
+  "description": "Éditeur de packs pour un jeu d’aventure papier journalier"
+}

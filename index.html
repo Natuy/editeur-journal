@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Éditeur de packs · essai de mise en page</title>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>Essai de mise en page<small>Lot 0 · deux surfaces de « Le chant sous Creuxval »</small></h1>
+    <label>Format <select id="format"></select></label>
+    <label>Zoom <select id="zoom">
+      <option value="0.5">50 %</option>
+      <option value="0.75" selected>75 %</option>
+      <option value="1">100 %</option>
+    </select></label>
+    <label class="check"><input type="checkbox" id="guides"> Marges et zone de sécurité</label>
+    <button type="button" id="print"></button>
+  </header>
+  <p class="help">Les paragraphes encadrés en pointillé sont modifiables : tape du texte pour faire déborder la face. L'indicateur au-dessus de chaque face est recalculé en direct.</p>
+  <main id="surfaces"></main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
