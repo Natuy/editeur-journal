@@ -5,6 +5,7 @@
 import { TEMPLATES } from '../config/formats';
 import { CATALOG } from './catalog';
 import { emptyData } from './data';
+import { characterFlapCopy } from './game';
 import { newId } from './ids';
 import type { Block, BlockParams, BlockType, Face, NightRow, Pack, PackData, Sheet, SheetRole, TemplateId } from './types';
 
@@ -57,6 +58,35 @@ export function createQuestFlap(): Sheet {
   return createSheet('questFlap', 'questFlap');
 }
 
+/** Chemise with its usual components on each face. */
+export function createFolder(): Sheet {
+  const folder = createSheet('folder', 'folder');
+  const [cover, defeat, review, back] = folder.faces;
+  cover.blocks = [
+    createBlock('faceNote', { text: 'Face 1 · couverture' }),
+    createBlock('packNumber'),
+    createBlock('pageTitle', { text: 'Titre du pack' }),
+    createBlock('synopsis'),
+    createBlock('techSheet'),
+  ];
+  defeat.blocks = [
+    createBlock('faceNote', { text: 'Face 2 · revers de la couverture' }),
+    createBlock('pageTitle', { text: 'Si tu tombes' }),
+  ];
+  review.blocks = [
+    createBlock('faceNote', { text: 'Face 3 · visible une fois toutes les feuilles jouées' }),
+    createBlock('pageTitle', { text: 'Bilan' }),
+  ];
+  back.blocks = [
+    createBlock('faceNote', { text: 'Face 4 · dos, visible chemise fermée' }),
+    createBlock('pageTitle', { text: 'Titre du pack' }),
+    createBlock('sectionTitle', { text: 'Échos' }),
+    createBlock('sectionTitle', { text: 'Journal' }),
+    createBlock('freeText', { placeholder: "Ce qui s'est passé, en quelques lignes…", lines: 3 }),
+  ];
+  return folder;
+}
+
 export function createPack(): Pack {
   return {
     id: newId(),
@@ -68,13 +98,23 @@ export function createPack(): Pack {
     nightRows: defaultNightRows(),
     data: emptyData(),
     sheets: [createSheet('double', 'day', [1])],
+    folder: createFolder(),
     questFlap: createQuestFlap(),
+    characterFlap: characterFlapCopy(),
   };
 }
 
-/** Every sheet with faces to edit: the pack's sheets, then the quest flap. */
+/** Every sheet with faces to edit: the chemise, the pack's sheets, then the flaps. */
 export function allSheets(pack: Pack): Sheet[] {
-  return [...pack.sheets, pack.questFlap];
+  return [pack.folder, ...pack.sheets, pack.questFlap, pack.characterFlap];
+}
+
+/**
+ * Sheets in the order steps are read: the sheets, then the chemise (its
+ * review face is read once every sheet is played).
+ */
+function readingSheets(pack: Pack): Sheet[] {
+  return [...pack.sheets, pack.folder];
 }
 
 // ---- Lookup ----
@@ -202,7 +242,7 @@ export function updateParams(pack: Pack, id: string, patch: Record<string, unkno
 
 // ---- Sheet and pack operations ----
 
-export function updatePack(pack: Pack, patch: Partial<Omit<Pack, 'sheets' | 'id' | 'questFlap'>>): Pack {
+export function updatePack(pack: Pack, patch: Partial<Omit<Pack, 'sheets' | 'id' | 'folder' | 'questFlap' | 'characterFlap'>>): Pack {
   return { ...pack, ...structuredClone(patch) };
 }
 
@@ -278,7 +318,7 @@ export function formatDays(days: number[]): string {
 export function stepNumbers(pack: Pack): Map<string, number> {
   const numbers = new Map<string, number>();
   let n = pack.firstStepNumber;
-  for (const sheet of pack.sheets) {
+  for (const sheet of readingSheets(pack)) {
     for (const face of sheet.faces) {
       for (const block of face.blocks) {
         if (block.type === 'step') numbers.set(block.id, n++);
@@ -288,10 +328,11 @@ export function stepNumbers(pack: Pack): Map<string, number> {
   return numbers;
 }
 
-/** Folio printed at the foot of a face: « Recto », « Face 2 »…; empty for the flap. */
+/** Folio printed at the foot of a face: « Recto », « Face 2 »…; empty for the flaps. */
 export function folio(sheet: Sheet, faceIndex: number): string {
-  if (!TEMPLATES[sheet.template].folio) return '';
-  return faceLabels(sheet.template)[faceIndex] ?? '';
+  const template: { folio: boolean; folios?: readonly string[] } = TEMPLATES[sheet.template];
+  if (!template.folio) return '';
+  return template.folios?.[faceIndex] ?? faceLabels(sheet.template)[faceIndex] ?? '';
 }
 
 /** Name of a face for the author: « Face 2 », « Rabat quêtes ». */
@@ -303,15 +344,27 @@ export function faceName(sheet: Sheet, faceIndex: number): string {
 export function listSteps(pack: Pack): { id: string; number: number; title: string }[] {
   const numbers = stepNumbers(pack);
   const out: { id: string; number: number; title: string }[] = [];
-  for (const sheet of pack.sheets)
+  for (const sheet of readingSheets(pack))
     for (const face of sheet.faces)
       for (const block of face.blocks)
         if (block.type === 'step') out.push({ id: block.id, number: numbers.get(block.id)!, title: block.params.title });
   return out;
 }
 
-/** Fiche technique, computed: number of days and sheets. */
+/**
+ * Fiche technique, computed: number of days and of day sheets (the creation
+ * sheet is not counted: Creuxval reads « 7 jours · 5 feuilles »).
+ */
 export function technicalSheet(pack: Pack): { days: number; sheets: number } {
-  const days = new Set(pack.sheets.flatMap((s) => s.days));
-  return { days: days.size, sheets: pack.sheets.length };
+  const daySheets = pack.sheets.filter((s) => s.role === 'day');
+  const days = new Set(daySheets.flatMap((s) => s.days));
+  return { days: days.size, sheets: daySheets.length };
+}
+
+/** Text of the Fiche technique: « 7 jours · 5 feuilles · nouvelle règle : l'Obscur ». */
+export function technicalSheetText(pack: Pack): string {
+  const { days, sheets } = technicalSheet(pack);
+  const parts = [`${days} jour${days > 1 ? 's' : ''}`, `${sheets} feuille${sheets > 1 ? 's' : ''}`];
+  if (pack.newRule.trim()) parts.push(`nouvelle règle : ${pack.newRule.trim()}`);
+  return parts.join(' · ');
 }

@@ -5,8 +5,10 @@
 import type { Editor } from '@tiptap/core';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DataSource, Field } from '../../model/catalog';
-import { refTargets } from '../../model/data';
-import { stepNumbers } from '../../model/pack';
+import { columnWidthMm, FORMATS, PRINT, TEMPLATES, type Template } from '../../config/formats';
+import { checkResolution, type ResolutionCheck } from '../../layout/resolution';
+import { GAME_RESOURCES, refTargets } from '../../model/data';
+import { findBlock, stepNumbers } from '../../model/pack';
 import type { DataRef, Pack, RichText } from '../../model/types';
 import { ACCEPTED_IMAGES, assetPath, makeAsset } from '../assets';
 import { createRichTextEditor, insertKeyword, insertTest, setEditorContext, startSuggestion, syncEditor } from '../richtext-editor';
@@ -92,7 +94,7 @@ function BooleanField(props: { label: string; value: boolean; onChange: (v: bool
 function useEditorContext(): void {
   const p = useStore((st) => st.history.present);
   const numbers = useMemo(() => stepNumbers(p), [p]);
-  setEditorContext({ data: p.data, numbers });
+  setEditorContext({ data: p.data, numbers, packTitle: p.title });
 }
 
 /** One paragraph of rich text, with bold, italic, Mot-clé and Balise de test. */
@@ -188,8 +190,24 @@ export function RichTextField(props: { label?: string; value: RichText; onChange
   );
 }
 
+/** Resolution of a raster image at the width of the text column where the selected block sits. */
+function useResolution(path: string): { check: ResolutionCheck; widthMm: number; pixels: { width: number; height: number } } | undefined {
+  const asset = useStore((s) => (path ? s.assets.get(path) : undefined));
+  const selected = useStore((s) => s.selectedBlockId);
+  const formatId = useStore((s) => s.formatId);
+  const p = useStore((s) => s.history.present);
+  if (!asset?.pixels) return undefined;
+  const loc = selected ? findBlock(p, selected) : undefined;
+  const size = loc ? (TEMPLATES[loc.sheet.template] as Template).size : undefined;
+  const widthMm = columnWidthMm(FORMATS[formatId], size);
+  return { check: checkResolution(asset.pixels.width, widthMm), widthMm, pixels: asset.pixels };
+}
+
+const intFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+
 function ImageField(props: { label: string; value: string; onChange: (v: string) => void }) {
   const assets = useStore((s) => s.assets);
+  const resolution = useResolution(props.value);
   const id = useId();
   const file = useRef<HTMLInputElement>(null);
   const importImage = async (f: File) => {
@@ -198,7 +216,11 @@ function ImageField(props: { label: string; value: string; onChange: (v: string)
     const asset = await makeAsset(f, f.name);
     setState({ assets: new Map(current).set(path, asset) });
     props.onChange(path);
-    notify(`Image importée : ${path}`);
+    const loc = getState().selectedBlockId ? findBlock(getState().history.present, getState().selectedBlockId!) : undefined;
+    const widthMm = columnWidthMm(FORMATS[getState().formatId], loc && (TEMPLATES[loc.sheet.template] as Template).size);
+    const check = asset.pixels && checkResolution(asset.pixels.width, widthMm);
+    if (check && !check.ok) notify(`Image importée, mais trop petite pour l’impression : ${Math.round(check.dpi)} ppp (${PRINT.minDpi} au moins).`, 'error');
+    else notify(`Image importée : ${path}`);
   };
   return (
     <div class="field">
@@ -212,6 +234,16 @@ function ImageField(props: { label: string; value: string; onChange: (v: string)
         ))}
         {props.value && !assets.has(props.value) && <option value={props.value}>{props.value} (introuvable)</option>}
       </select>
+      {resolution && (
+        <p class={resolution.check.ok ? 'muted small' : 'warning small'} role={resolution.check.ok ? undefined : 'alert'}>
+          {resolution.pixels.width} × {resolution.pixels.height} px, imprimée sur {intFormat.format(resolution.widthMm)} mm de large :{' '}
+          {intFormat.format(resolution.check.dpi)} ppp.
+          {resolution.check.ok
+            ? ' Résolution suffisante pour l’impression.'
+            : ` Trop petite pour l’impression (${PRINT.minDpi} ppp au moins) : il faudrait ${resolution.check.neededPx} px de large.`}
+        </p>
+      )}
+      {props.value.endsWith('.svg') && <p class="muted small">Image vectorielle : nette à toutes les tailles.</p>}
       <button type="button" class="small" onClick={() => file.current?.click()}>
         Importer une image…
       </button>
@@ -260,7 +292,14 @@ function dataOptions(p: Pack, source: DataSource): { value: string; label: strin
     case 'tracks':
       return p.data.tracks.map((t) => ({ value: t.id, label: `${t.name} (${t.boxes} cases)` }));
     case 'resources':
-      return p.data.resources.map((r) => ({ value: r.id, label: r.name }));
+      return [
+        ...p.data.resources.map((r) => ({ value: r.id, label: r.name, group: 'Pack' })),
+        ...GAME_RESOURCES.map((r) => ({ value: r.id, label: r.name, group: 'Jeu' })),
+      ];
+    case 'defeats':
+      return p.data.defeats.map((d) => ({ value: d.id, label: `${d.symbol} ${d.title}` }));
+    case 'echoes':
+      return p.data.echoes.map((e) => ({ value: e.id, label: e.subject }));
     case 'checkTarget':
       return refTargets(p.data).map((t) => ({ value: refKey(t.ref), label: t.name, group: t.detail.split(' · ')[0] }));
   }

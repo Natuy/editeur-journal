@@ -13,15 +13,26 @@ export const envBadge = (ref: string): Inline => ({ type: 'env', ref });
 export const defeatBadge = (symbol: DefeatSymbol): Inline => ({ type: 'defeat', symbol });
 export const boxSymbol = (symbol: DefeatSymbol): Inline => ({ type: 'symbol', symbol });
 export const stepRef = (ref: string): Inline => ({ type: 'stepRef', ref });
+/** Renvoi d'écho to an echo of this pack (`ref`) or of a published pack (`pack`). */
+export const echoRef = (subject: string, outcome: string, pack = '', ref?: string): Inline =>
+  ref ? { type: 'echoRef', subject, outcome, pack, ref } : { type: 'echoRef', subject, outcome, pack };
 
 /** What inline components need to show their text: the pack data and the step numbers. */
 export interface InlineContext {
   data: PackData;
   numbers: Map<string, number>;
+  /** Title of the pack, for a Renvoi d'écho to one of its own echoes. */
+  packTitle?: string;
 }
 
-/** CSS class of each inline component (the charter), and the text it shows. */
-export function resolveInline(item: Exclude<Inline, { type: 'text' }>, ctx?: InlineContext): { cls: string; text: string } {
+/**
+ * CSS class of each inline component (the charter), and the text it shows.
+ * `strong`: length of the leading part of `text` shown in bold.
+ */
+export function resolveInline(
+  item: Exclude<Inline, { type: 'text' }>,
+  ctx?: InlineContext,
+): { cls: string; text: string; strong?: number } {
   switch (item.type) {
     case 'keyword':
       return { cls: 'keyword', text: (item.ref && ctx && refName(ctx.data, item.ref)) || item.label };
@@ -37,6 +48,12 @@ export function resolveInline(item: Exclude<Inline, { type: 'text' }>, ctx?: Inl
       return { cls: 'box-symbol', text: item.symbol };
     case 'stepRef':
       return { cls: 'step-ref', text: `§${ctx?.numbers.get(item.ref) ?? '?'}` };
+    case 'echoRef': {
+      const own = item.ref ? ctx?.data.echoes.find((e) => e.id === item.ref) : undefined;
+      const head = `${own?.subject ?? item.subject} : ${item.outcome}`;
+      const pack = own ? (ctx?.packTitle ?? item.pack) : item.pack;
+      return { cls: 'echo-ref', text: pack ? `${head} (${pack})` : head, strong: head.length };
+    }
   }
 }
 

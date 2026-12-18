@@ -108,21 +108,31 @@ export const DATA_SECTIONS: DataSection[] = [
 ];
 
 /**
- * Resources and objects of the character sheet, declared at game level and
- * shared by all packs (the character flap comes in lot 3). Effects may
- * point to them.
+ * Characteristics, resources and objects of the character sheet, declared at
+ * game level and shared by all packs. The character flap's counters and
+ * gauges show them; effects may point to them. `start`: value at the start
+ * of the game (prototype).
  */
-export const GAME_RESOURCES: { id: string; name: string }[] = [
-  { id: 'game:pv', name: 'PV' },
-  { id: 'game:fatigue', name: 'Fatigue' },
-  { id: 'game:or', name: 'Or' },
-  { id: 'game:rations', name: 'Rations' },
-  { id: 'game:torches', name: 'Torches' },
-  { id: 'game:charges', name: 'Charges de torche' },
-  { id: 'game:bandages', name: 'Bandages' },
-  { id: 'game:pioche', name: 'Pioche' },
-  { id: 'game:corde', name: 'Corde' },
+export const GAME_RESOURCES: { id: string; name: string; start: number }[] = [
+  { id: 'game:pv', name: 'PV', start: 10 },
+  { id: 'game:pvmax', name: 'PV max', start: 10 },
+  { id: 'game:fatigue', name: 'Fatigue', start: 0 },
+  { id: 'game:force', name: 'Force', start: 1 },
+  { id: 'game:agilite', name: 'Agilité', start: 1 },
+  { id: 'game:esprit', name: 'Esprit', start: 1 },
+  { id: 'game:or', name: 'Or', start: 8 },
+  { id: 'game:rations', name: 'Rations', start: 2 },
+  { id: 'game:torches', name: 'Torches', start: 1 },
+  { id: 'game:charges', name: 'Charges de la torche', start: 3 },
+  { id: 'game:bandages', name: 'Bandages', start: 0 },
+  { id: 'game:pioche', name: 'Pioche', start: 0 },
+  { id: 'game:corde', name: 'Corde', start: 0 },
 ];
+
+/** A resource of the pack data or of the game. */
+export function findResource(data: PackData, id: string): { id: string; name: string; start: number } | undefined {
+  return data.resources.find((r) => r.id === id) ?? GAME_RESOURCES.find((r) => r.id === id);
+}
 
 // ---- Lookups ----
 

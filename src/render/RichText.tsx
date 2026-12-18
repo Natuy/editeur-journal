@@ -10,10 +10,17 @@ export function RichText({ value }: { value: RichTextValue }) {
     <>
       {value.map((item: Inline, key): ComponentChildren => {
         if (item.type !== 'text') {
-          const { cls, text } = resolveInline(item, ctx);
+          const { cls, text, strong } = resolveInline(item, { ...ctx, packTitle: ctx.pack.title });
           return (
             <span key={key} class={cls}>
-              {text}
+              {strong ? (
+                <>
+                  <b>{text.slice(0, strong)}</b>
+                  {text.slice(strong)}
+                </>
+              ) : (
+                text
+              )}
             </span>
           );
         }

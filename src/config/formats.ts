@@ -16,6 +16,13 @@ export interface PageFormat {
    * A column keeps the prototype's width, so lines break as in the prototype.
    */
   flap: { columns: number; columnWidthMm: number; gapMm: number };
+  /**
+   * Chemise (folder) face. OPEN QUESTION of the cahier des charges: an A3
+   * folded in two (each face the size of a sheet) or a slightly larger format
+   * so that the sheets slip inside. Provisionally the size of a face; change
+   * it here only.
+   */
+  folder: { widthMm: number; heightMm: number };
 }
 
 export interface FaceLayout {
@@ -28,8 +35,22 @@ export interface FaceLayout {
 }
 
 export const FORMATS = {
-  A4: { id: 'A4', label: 'A4 (210 × 297 mm)', widthMm: 210, heightMm: 297, flap: { columns: 2, columnWidthMm: 66, gapMm: 8 } },
-  A5: { id: 'A5', label: 'A5 (148 × 210 mm)', widthMm: 148, heightMm: 210, flap: { columns: 2, columnWidthMm: 56, gapMm: 6 } },
+  A4: {
+    id: 'A4',
+    label: 'A4 (210 × 297 mm)',
+    widthMm: 210,
+    heightMm: 297,
+    flap: { columns: 2, columnWidthMm: 66, gapMm: 8 },
+    folder: { widthMm: 210, heightMm: 297 },
+  },
+  A5: {
+    id: 'A5',
+    label: 'A5 (148 × 210 mm)',
+    widthMm: 148,
+    heightMm: 210,
+    flap: { columns: 2, columnWidthMm: 56, gapMm: 6 },
+    folder: { widthMm: 148, heightMm: 210 },
+  },
 } as const satisfies Record<string, PageFormat>;
 
 export type FormatId = keyof typeof FORMATS;
@@ -46,6 +67,12 @@ export const FACE_LAYOUT: FaceLayout = {
   folioBottomMm: 5,
 };
 
+/**
+ * Printing: below this resolution at its printed width, an illustration is
+ * reported as too small (the usual minimum of printers).
+ */
+export const PRINT = { minDpi: 300 };
+
 /** Templates (gabarits): which faces a sheet has, and which are seen together. */
 export interface Template {
   id: string;
@@ -54,8 +81,12 @@ export interface Template {
   layout: (string | string[])[];
   /** Folio printed at the foot of each face. */
   folio: boolean;
-  /** Narrow face of the flap width instead of a full face. */
-  flap?: boolean;
+  /** Folio of each face when it differs from the face name. */
+  folios?: string[];
+  /** Fixed role of each face (chemise): decides its components and its look. */
+  faceRoles?: string[];
+  /** Size of the faces: a face of the format (default), a flap or the chemise. */
+  size?: 'flap' | 'folder';
   /** Fixed title generated at the top of the face (flaps). */
   title?: string;
 }
@@ -68,7 +99,24 @@ export const TEMPLATES = {
     layout: ['Face 1', ['Face 2', 'Face 3'], 'Face 4'],
     folio: true,
   },
-  questFlap: { id: 'questFlap', label: 'Rabat quêtes', layout: ['Rabat quêtes'], folio: false, flap: true, title: 'Quêtes' },
+  folder: {
+    id: 'folder',
+    label: 'Chemise',
+    layout: ['Couverture', 'Défaite', 'Bilan', 'Dos'],
+    folio: true,
+    folios: ['Face 1', 'Face 2 · les feuilles du pack se glissent ici', 'Face 3', 'Face 4'],
+    faceRoles: ['cover', 'defeat', 'review', 'back'],
+    size: 'folder',
+  },
+  questFlap: { id: 'questFlap', label: 'Rabat quêtes', layout: ['Rabat quêtes'], folio: false, size: 'flap', title: 'Quêtes' },
+  characterFlap: {
+    id: 'characterFlap',
+    label: 'Rabat personnage',
+    layout: ['Rabat personnage'],
+    folio: false,
+    size: 'flap',
+    title: 'Personnage',
+  },
 } as const satisfies Record<string, Template>;
 
 export type TemplateId = keyof typeof TEMPLATES;
@@ -91,9 +139,22 @@ export function flapWidthMm(format: PageFormat, layout: FaceLayout = FACE_LAYOUT
   return layout.marginMm.left + columns * columnWidthMm + (columns - 1) * gapMm + layout.marginMm.right;
 }
 
+/** Size (mm) of a face: of the format, of a flap or of the chemise. */
+export function faceSizeMm(format: PageFormat, size?: Template['size'], layout: FaceLayout = FACE_LAYOUT): { widthMm: number; heightMm: number } {
+  if (size === 'folder') return { ...format.folder };
+  if (size === 'flap') return { widthMm: flapWidthMm(format, layout), heightMm: format.heightMm };
+  return { widthMm: format.widthMm, heightMm: format.heightMm };
+}
+
+/** Width (mm) of the text column of a face: the content box, or one column of a flap. */
+export function columnWidthMm(format: PageFormat, size?: Template['size'], layout: FaceLayout = FACE_LAYOUT): number {
+  if (size === 'flap') return format.flap.columnWidthMm;
+  return faceSizeMm(format, size, layout).widthMm - layout.marginMm.left - layout.marginMm.right;
+}
+
 /** Height (mm) available to the content of a face. */
-export function contentHeightMm(format: PageFormat, layout: FaceLayout = FACE_LAYOUT): number {
-  return format.heightMm - layout.marginMm.top - layout.marginMm.bottom;
+export function contentHeightMm(format: PageFormat, layout: FaceLayout = FACE_LAYOUT, size?: Template['size']): number {
+  return faceSizeMm(format, size, layout).heightMm - layout.marginMm.top - layout.marginMm.bottom;
 }
 
 /** CSS custom properties describing a format, consumed by the stylesheets. */
@@ -105,6 +166,8 @@ export function formatCssVars(format: PageFormat, layout: FaceLayout = FACE_LAYO
     '--flap-columns': String(format.flap.columns),
     '--flap-gap': `${format.flap.gapMm}mm`,
     '--face-h': `${format.heightMm}mm`,
+    '--folder-w': `${format.folder.widthMm}mm`,
+    '--folder-h': `${format.folder.heightMm}mm`,
     '--face-mt': `${m.top}mm`,
     '--face-mr': `${m.right}mm`,
     '--face-mb': `${m.bottom}mm`,
@@ -114,11 +177,12 @@ export function formatCssVars(format: PageFormat, layout: FaceLayout = FACE_LAYO
   };
 }
 
-/** The `@page` rules for printing faces of this format, one face per sheet; the flap uses a named page. */
+/** The `@page` rules for printing faces of this format, one face per sheet; flaps and chemise use named pages. */
 export function pageRule(format: PageFormat): string {
   return (
     `@page { size: ${format.widthMm}mm ${format.heightMm}mm; margin: 0; }\n` +
-    `@page flap { size: ${flapWidthMm(format)}mm ${format.heightMm}mm; margin: 0; }`
+    `@page flap { size: ${flapWidthMm(format)}mm ${format.heightMm}mm; margin: 0; }\n` +
+    `@page folder { size: ${format.folder.widthMm}mm ${format.folder.heightMm}mm; margin: 0; }`
   );
 }
 

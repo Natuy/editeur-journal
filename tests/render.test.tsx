@@ -5,7 +5,7 @@ import { createBlock, defaultNightRows, stepNumbers } from '../src/model/pack';
 import { defeatBadge, envBadge, keyword, rich, stepRef, testTag } from '../src/model/richtext';
 import type { Block, Pack, PackData } from '../src/model/types';
 import { BlockView } from '../src/render/Blocks';
-import { RenderContext } from '../src/render/context';
+import { packSheetOf, RenderContext } from '../src/render/context';
 import { Face } from '../src/render/Face';
 import { examplePack } from '../src/samples/creuxval/pack';
 
@@ -16,9 +16,11 @@ const DATA: PackData = {
   tracks: [{ id: 'tr', name: 'Compte à rebours', boxes: 5, countdown: true }],
 };
 
+const SHEET = { number: 1, title: 'Le chant sous Creuxval', synopsis: 'Synopsis.', techSheet: '7 jours · 5 feuilles' };
+
 const html = (block: Block, numbers = new Map<string, number>(), data = DATA) =>
   renderToString(
-    <RenderContext.Provider value={{ numbers, data, nightRows: defaultNightRows(), resolveAsset: () => undefined }}>
+    <RenderContext.Provider value={{ numbers, data, nightRows: defaultNightRows(), pack: SHEET, resolveAsset: () => undefined }}>
       <BlockView block={block} />
     </RenderContext.Provider>,
   )
@@ -124,18 +126,20 @@ describe('lot 2 components', () => {
   });
 });
 
-describe('example pack (Creuxval without the folder)', () => {
+describe('example pack (Creuxval in full)', () => {
   const pack: Pack = examplePack();
   const numbers = stepNumbers(pack);
   const render = (sheet: Pack['sheets'][number], i: number) =>
     renderToString(
-      <RenderContext.Provider value={{ numbers, data: pack.data, nightRows: pack.nightRows, resolveAsset: () => undefined }}>
+      <RenderContext.Provider value={{ numbers, data: pack.data, nightRows: pack.nightRows, pack: packSheetOf(pack), resolveAsset: () => undefined }}>
         <Face sheet={sheet} faceIndex={i} />
       </RenderContext.Provider>,
     );
 
-  it('numbers its steps §0 to §16 in reading order', () => {
-    expect([...numbers.values()]).toEqual([...Array(17).keys()]);
+  it('numbers its steps §0 to §19 in reading order, the review face last', () => {
+    expect([...numbers.values()]).toEqual([...Array(20).keys()]);
+    const review = pack.folder.faces[2].blocks.filter((b) => b.type === 'step');
+    expect(review.map((b) => numbers.get(b.id))).toEqual([17, 18, 19]);
   });
 
   it('has the creation sheet, the 7 days and the quest flap', () => {
@@ -155,7 +159,7 @@ describe('example pack (Creuxval without the folder)', () => {
   it('breaks no placement rule', async () => {
     const { checkFace, surfaceOf } = await import('../src/model/placement');
     const { allSheets } = await import('../src/model/pack');
-    const issues = allSheets(pack).flatMap((s) => s.faces.flatMap((f) => checkFace(f, surfaceOf(s.role))));
+    const issues = allSheets(pack).flatMap((s) => s.faces.flatMap((f, i) => checkFace(f, surfaceOf(s, i))));
     expect(issues).toEqual([]);
   });
 

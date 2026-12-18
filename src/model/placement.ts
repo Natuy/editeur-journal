@@ -1,17 +1,30 @@
 /**
  * Where components may be placed, and the order rules (cahier des charges,
- * « Emplacements et imbrication »). The folder and the character flap come
- * with their components in lot 3.
+ * « Emplacements et imbrication »).
  */
+import { TEMPLATES } from '../config/formats';
 import { CATALOG } from './catalog';
-import type { Block, BlockType, Face, SheetRole } from './types';
+import type { Block, BlockType, Face, Sheet } from './types';
 
-export type SurfaceKind = 'dayFace' | 'creationSheet' | 'questFlap';
+export type SurfaceKind =
+  | 'dayFace'
+  | 'creationSheet'
+  | 'folderCover'
+  | 'folderDefeat'
+  | 'folderReview'
+  | 'folderBack'
+  | 'questFlap'
+  | 'characterFlap';
 
 export const SURFACE_LABELS: Record<SurfaceKind, string> = {
   dayFace: 'Face de jour',
   creationSheet: 'Feuille de création',
+  folderCover: 'Chemise, couverture',
+  folderDefeat: 'Chemise, défaite',
+  folderReview: 'Chemise, bilan',
+  folderBack: 'Chemise, dos',
   questFlap: 'Rabat quêtes',
+  characterFlap: 'Rabat personnage',
 };
 
 /** Components allowed directly on each surface. */
@@ -33,11 +46,37 @@ const DAY_FACE: BlockType[] = [
 export const SURFACE_ALLOWED: Record<SurfaceKind, BlockType[]> = {
   dayFace: DAY_FACE,
   creationSheet: [...DAY_FACE, 'rulesBox', 'cardChoice'],
+  folderCover: ['faceNote', 'packNumber', 'pageTitle', 'illustration', 'synopsis', 'techSheet'],
+  folderDefeat: ['faceNote', 'pageTitle', 'lede', 'defeatBox'],
+  folderReview: ['faceNote', 'pageTitle', 'step', 'nextPack'],
+  folderBack: ['faceNote', 'pageTitle', 'lede', 'sectionTitle', 'echoLine', 'freeText', 'pocket'],
   questFlap: ['faceNote', 'sectionTitle', 'counter', 'checkbox', 'track'],
+  characterFlap: ['faceNote', 'sectionTitle', 'traitBox', 'counter', 'gauge', 'checkbox', 'helpBox', 'freeText'],
 };
 
-export function surfaceOf(role: SheetRole): SurfaceKind {
-  return role === 'creation' ? 'creationSheet' : role === 'questFlap' ? 'questFlap' : 'dayFace';
+const FOLDER_SURFACES: Record<string, SurfaceKind> = {
+  cover: 'folderCover',
+  defeat: 'folderDefeat',
+  review: 'folderReview',
+  back: 'folderBack',
+};
+
+/** Surface of a face: from the sheet's role and, on the chemise, the face's fixed role. */
+export function surfaceOf(sheet: Pick<Sheet, 'role' | 'template'>, faceIndex = 0): SurfaceKind {
+  switch (sheet.role) {
+    case 'creation':
+      return 'creationSheet';
+    case 'questFlap':
+      return 'questFlap';
+    case 'characterFlap':
+      return 'characterFlap';
+    case 'folder': {
+      const roles: readonly string[] = (TEMPLATES[sheet.template] as { faceRoles?: readonly string[] }).faceRoles ?? [];
+      return FOLDER_SURFACES[roles[faceIndex]] ?? 'folderCover';
+    }
+    default:
+      return 'dayFace';
+  }
 }
 
 /** Types allowed at a position: on the face itself or inside a container. */

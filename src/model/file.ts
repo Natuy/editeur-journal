@@ -8,14 +8,22 @@
 import { CATALOG } from './catalog';
 import { emptyData } from './data';
 import { newId } from './ids';
-import { allSheets, createQuestFlap, defaultNightRows } from './pack';
-import type { Block, Pack } from './types';
+import { characterFlapCopy } from './game';
+import { allSheets, createFolder, createQuestFlap, defaultNightRows } from './pack';
+import type { Block, Pack, RichText } from './types';
 
 export const FILE_KIND = 'editeur-journal/pack';
-/** 2: pack data, inline components linked to it, effects, quest flap (lot 2). */
-export const FILE_VERSION = 2;
+/**
+ * 2: pack data, inline components linked to it, effects, quest flap (lot 2).
+ * 3: chemise, list items with sub-items (lot 3). The character flap is not
+ * part of the pack: it belongs to the game file.
+ */
+export const FILE_VERSION = 3;
 export const PACK_FILE_NAME = 'pack.json';
 export const IMAGES_DIR = 'images';
+
+/** A pack as saved: without the character flap, common to every pack. */
+export type SavedPack = Omit<Pack, 'characterFlap'>;
 
 export interface PackFile {
   kind: typeof FILE_KIND;
@@ -25,8 +33,11 @@ export interface PackFile {
   assets?: Record<string, string>;
 }
 
-export function toFile(pack: Pack, assets?: Record<string, string>): PackFile {
-  return assets ? { kind: FILE_KIND, version: FILE_VERSION, pack, assets } : { kind: FILE_KIND, version: FILE_VERSION, pack };
+export function toFile(pack: Pack, assets?: Record<string, string>): Omit<PackFile, 'pack'> & { pack: SavedPack } {
+  const { characterFlap: _common, ...saved } = pack;
+  return assets
+    ? { kind: FILE_KIND, version: FILE_VERSION, pack: saved, assets }
+    : { kind: FILE_KIND, version: FILE_VERSION, pack: saved };
 }
 
 export function serialize(pack: Pack, assets?: Record<string, string>): string {
@@ -57,10 +68,13 @@ export function parse(json: string): PackFile {
   const pack = data.pack;
   if (!Array.isArray(pack.sheets)) throw new PackFileError('Pack sans feuilles.');
   if ((data.version ?? 1) < 2) migrateV1(pack);
+  if ((data.version ?? 1) < 3) migrateV2(pack);
   pack.firstStepNumber ??= 0;
   pack.data = { ...emptyData(), ...pack.data };
   pack.nightRows ??= defaultNightRows();
+  pack.folder ??= createFolder();
   pack.questFlap ??= createQuestFlap();
+  pack.characterFlap = characterFlapCopy();
   allSheets(pack).forEach((sheet, s) => {
     if (!Array.isArray(sheet.faces)) throw new PackFileError(`Feuille ${s + 1} sans faces.`);
     sheet.faces.forEach((face, f) => face.blocks.forEach((b, i) => checkBlock(b, `feuille ${s + 1}, face ${f + 1}, bloc ${i + 1}`)));
@@ -95,6 +109,18 @@ function migrateV1(pack: Pack): void {
     b.children?.forEach(visit);
   };
   pack.sheets.forEach((s) => s.faces?.forEach((f) => f.blocks?.forEach(visit)));
+}
+
+/** Format 2 → 3: list items get sub-items. The chemise is created by parse(). */
+function migrateV2(pack: Pack): void {
+  const visit = (b: Block) => {
+    if (b.type === 'list') {
+      const items = b.params.items as unknown[];
+      b.params.items = items.map((it) => (Array.isArray(it) ? { text: it as RichText, sub: [] } : (it as (typeof b.params.items)[number])));
+    }
+    b.children?.forEach(visit);
+  };
+  [...pack.sheets, pack.questFlap].forEach((s) => s?.faces?.forEach((f) => f.blocks?.forEach(visit)));
 }
 
 /** Image paths used by the pack. */

@@ -3,6 +3,7 @@ import { refTargets } from '../model/data';
 import { listSteps } from '../model/pack';
 import { DEFEAT_SYMBOLS, type Inline } from '../model/types';
 import { createLandmark } from './actions';
+import { publishedEchoes } from './game';
 import { inlineToNode } from './richtext-editor';
 import { pack } from './store';
 import { filterRank, type SuggestItem } from './suggest';
@@ -22,6 +23,20 @@ function dataItems(withKind: boolean): SuggestItem[] {
       insert: node({ type: 'env', ref: e.id }),
     })),
     ...listSteps(p).map((s) => ({ label: `§${s.number} ${s.title}`, detail: "Renvoi d'étape", insert: node({ type: 'stepRef', ref: s.id }) })),
+    ...p.data.echoes.flatMap((e) =>
+      e.outcomes.map((o) => ({
+        label: `${e.subject} : ${o}`,
+        detail: `Renvoi d'écho · ${p.title}`,
+        insert: node({ type: 'echoRef', subject: e.subject, outcome: o, pack: '', ref: e.id }),
+      })),
+    ),
+    ...publishedEchoes().flatMap((e) =>
+      e.outcomes.map((o) => ({
+        label: `${e.subject} : ${o}`,
+        detail: `Renvoi d'écho · ${e.pack}`,
+        insert: node({ type: 'echoRef', subject: e.subject, outcome: o, pack: e.pack }),
+      })),
+    ),
   ];
 }
 

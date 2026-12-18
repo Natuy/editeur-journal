@@ -19,7 +19,7 @@ export function notify(text: string, kind: 'info' | 'error' = 'info'): void {
 
 function issueCount(p: Pack): number {
   let n = 0;
-  for (const sheet of ops.allSheets(p)) for (const face of sheet.faces) n += checkFace(face, surfaceOf(sheet.role)).length;
+  for (const sheet of ops.allSheets(p)) sheet.faces.forEach((face, i) => (n += checkFace(face, surfaceOf(sheet, i)).length));
   return n;
 }
 
@@ -31,10 +31,10 @@ export function apply(next: Pack, key?: string): boolean {
   const current = pack();
   if (next === current) return true;
   if (issueCount(next) > issueCount(current)) {
-    const before = new Set(ops.allSheets(current).flatMap((s) => s.faces.flatMap((f) => checkFace(f, surfaceOf(s.role)).map((i) => i.message))));
+    const before = new Set(ops.allSheets(current).flatMap((s) => s.faces.flatMap((f, fi) => checkFace(f, surfaceOf(s, fi)).map((i) => i.message))));
     const msg = ops
       .allSheets(next)
-      .flatMap((s) => s.faces.flatMap((f) => checkFace(f, surfaceOf(s.role))))
+      .flatMap((s) => s.faces.flatMap((f, fi) => checkFace(f, surfaceOf(s, fi))))
       .find((i) => !before.has(i.message))?.message;
     notify(msg ?? 'Cette opération enfreint une règle de placement.', 'error');
     return false;
@@ -261,7 +261,7 @@ export function canInsert(type: BlockType, into: boolean): boolean {
   const found = ops.findFace(current, at.faceId);
   if (!found) return false;
   const parent = at.parentId ? ops.findBlock(current, at.parentId)?.block : undefined;
-  if (!allowedTypes(surfaceOf(found.sheet.role), parent).includes(type)) return false;
+  if (!allowedTypes(surfaceOf(found.sheet, found.faceIndex), parent).includes(type)) return false;
   return issueCount(ops.insertBlock(current, ops.createBlock(type), at)) <= issueCount(current);
 }
 

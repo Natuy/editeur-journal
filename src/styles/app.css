@@ -286,6 +286,10 @@ button.primary {
 .face-frame--flap {
   width: calc(var(--flap-w) * var(--zoom));
 }
+.face-frame--folder {
+  width: calc(var(--folder-w) * var(--zoom));
+  height: calc(var(--folder-h) * var(--zoom));
+}
 .face-frame > .face {
   transform: scale(var(--zoom));
   transform-origin: 0 0;
@@ -347,6 +351,28 @@ button.primary {
 .panel h2 {
   font: 700 1.25rem/1.1 'Alegreya SC', Georgia, serif;
   margin: 0 0 0.4rem;
+}
+.warning {
+  color: var(--ui-ink);
+  background: #f6d7a7;
+  border-left: 4px solid var(--ui-bad);
+  border-radius: 4px;
+  padding: 0.35rem 0.55rem;
+}
+.notice-inline {
+  background: var(--ui-fg);
+  color: var(--ui-ink);
+  border-radius: 6px;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.9rem;
+}
+.tree-folder {
+  margin: 0.6rem 0;
+}
+.tree-folder ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 .panel h3 {
   font-size: 0.95rem;
@@ -682,7 +708,13 @@ button.primary {
   .pack-render .face {
     break-after: page;
   }
+  .pack-render .face--folder {
+    page: folder;
+  }
   .pack-render .face--flap {
     page: flap;
   }
+}
+.tree-folder .tree-sheet-head {
+  cursor: default;
 }

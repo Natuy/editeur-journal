@@ -1,7 +1,8 @@
 /**
  * Autocompletion of inline components in rich text:
  *   « @ » proposes the pack data (repères, quêtes, étapes de quête,
- *         environnements, étapes du pack) and creates a repère on the fly;
+ *         environnements, étapes du pack, échos of this pack and of published
+ *         packs) and creates a repère on the fly;
  *   « / » proposes the inline components by type (Balise de test, badges,
  *         symboles, renvois d'étape).
  * The items come from a provider set by the UI (it reads the store); the

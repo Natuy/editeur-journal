@@ -1,6 +1,6 @@
 {
   "kind": "editeur-journal/pack",
-  "version": 2,
+  "version": 3,
   "pack": {
     "id": "creuxval",
     "number": 1,
@@ -1290,60 +1290,69 @@
                     "type": "list",
                     "params": {
                       "items": [
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Ami d'Aubin",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm001"
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Ami d'Aubin",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm001"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": ", il te glisse sa vieille gourde au moment de partir : +1 ration."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": ", il te glisse sa vieille gourde au moment de partir : +1 ration."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu n'as pas "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Carte de la mine",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm002"
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu n'as pas "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Carte de la mine",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm002"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": " mais que tu as accepté la quête de Bertille, elle te rattrape avec un plan des galeries que Joris avait tracé à la craie. Coche "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Carte de la mine",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm002"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": " : la pénalité ND +1 ne s'applique plus."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": " mais que tu as accepté la quête de Bertille, elle te rattrape avec un plan des galeries que Joris avait tracé à la craie. Coche "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Carte de la mine",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm002"
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as acheté de la poudre noire, toute l'auberge l'a su. Un vieux mineur te prend le bras : « Pas près des cristaux, petit. Ou alors juste dessous. » Note-le : ça comptera au jour 6."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": " : la pénalité ND +1 ne s'applique plus."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as acheté de la poudre noire, toute l'auberge l'a su. Un vieux mineur te prend le bras : « Pas près des cristaux, petit. Ou alors juste dessous. » Note-le : ça comptera au jour 6."
-                          }
-                        ]
+                          ],
+                          "sub": []
+                        }
                       ]
                     }
                   }
@@ -1717,41 +1726,47 @@
                     "type": "list",
                     "params": {
                       "items": [
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as pris le wagonnet, son fracas a résonné jusqu'au fond. Quelque chose s'est réveillé : coche "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Nid alerté",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm00a"
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as pris le wagonnet, son fracas a résonné jusqu'au fond. Quelque chose s'est réveillé : coche "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Nid alerté",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm00a"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": "."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": "."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as pris les échelles, tu as trouvé au pied du puits la corde d'un mineur, encore nouée : gagne une "
-                          },
-                          {
-                            "type": "text",
-                            "text": "corde",
-                            "marks": [
-                              "bold"
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": "."
-                          }
-                        ]
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as pris les échelles, tu as trouvé au pied du puits la corde d'un mineur, encore nouée : gagne une "
+                            },
+                            {
+                              "type": "text",
+                              "text": "corde",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": "."
+                            }
+                          ],
+                          "sub": []
+                        }
                       ]
                     }
                   }
@@ -1797,78 +1812,87 @@
                     "type": "list",
                     "params": {
                       "items": [
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Rumeur : pompe",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm004"
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Rumeur : pompe",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm004"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": ", tu rouvres la vanne sans effort. Coche "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Pompe réparée",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm006"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": "."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": ", tu rouvres la vanne sans effort. Coche "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Pompe réparée",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm006"
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Sinon, répare-la : "
+                            },
+                            {
+                              "type": "test",
+                              "stat": "Esprit",
+                              "nd": 9
+                            },
+                            {
+                              "type": "text",
+                              "text": ". Si tu réussis, coche "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Pompe réparée",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm006"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": "."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": "."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Sinon, répare-la : "
-                          },
-                          {
-                            "type": "test",
-                            "stat": "Esprit",
-                            "nd": 9
-                          },
-                          {
-                            "type": "text",
-                            "text": ". Si tu réussis, coche "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Pompe réparée",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm006"
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si la pompe ne marche pas, tu traverses à la nage (+2 fatigue) : "
+                            },
+                            {
+                              "type": "test",
+                              "stat": "Agilité",
+                              "nd": 7
+                            },
+                            {
+                              "type": "text",
+                              "text": ". Si tu échoues, ta torche est noyée : retire 1 torche et remets les charges à 0."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": "."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si la pompe ne marche pas, tu traverses à la nage (+2 fatigue) : "
-                          },
-                          {
-                            "type": "test",
-                            "stat": "Agilité",
-                            "nd": 7
-                          },
-                          {
-                            "type": "text",
-                            "text": ". Si tu échoues, ta torche est noyée : retire 1 torche et remets les charges à 0."
-                          }
-                        ]
+                          ],
+                          "sub": []
+                        }
                       ]
                     }
                   },
@@ -2084,30 +2108,36 @@
                     "type": "list",
                     "params": {
                       "items": [
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Rumeur : lumière",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm003"
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Rumeur : lumière",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm003"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": " et au moins 1 charge de torche, brandis la flamme : barre 1 charge et la bête recule dans le noir."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": " et au moins 1 charge de torche, brandis la flamme : barre 1 charge et la bête recule dans le noir."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Sinon, combats-le."
-                          }
-                        ]
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Sinon, combats-le."
+                            }
+                          ],
+                          "sub": []
+                        }
                       ]
                     }
                   }
@@ -2264,48 +2294,57 @@
                     "type": "list",
                     "params": {
                       "items": [
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as tué le rampeur, tu fouilles son repaire : 2 or et une plaque (+1)."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu l'as repoussé avec la flamme, il ne t'a pas oublié. Tu l'entends gratter derrière toi : coche "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Rampeur rôdeur",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm00b"
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as tué le rampeur, tu fouilles son repaire : 2 or et une plaque (+1)."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": "."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu n'as pas "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Pompe réparée",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm006"
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu l'as repoussé avec la flamme, il ne t'a pas oublié. Tu l'entends gratter derrière toi : coche "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Rampeur rôdeur",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm00b"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": "."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": ", un grondement monte derrière toi : la galerie noyée s'est remplie jusqu'à la voûte. Personne ne remontera par là."
-                          }
-                        ]
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu n'as pas "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Pompe réparée",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm006"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": ", un grondement monte derrière toi : la galerie noyée s'est remplie jusqu'à la voûte. Personne ne remontera par là."
+                            }
+                          ],
+                          "sub": []
+                        }
                       ]
                     }
                   }
@@ -2486,68 +2525,77 @@
                     "type": "list",
                     "params": {
                       "items": [
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as accepté la quête et que son compte à rebours "
-                          },
-                          {
-                            "type": "text",
-                            "text": "n'est pas plein",
-                            "marks": [
-                              "bold"
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": ", Joris est là, la jambe bandée. Il te confie la lanterne de son père : écris "
-                          },
-                          {
-                            "type": "text",
-                            "text": "Lanterne de Joris",
-                            "marks": [
-                              "bold"
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": " dans les notes de ta fiche. Elle ne s'éteint jamais : tu n'as plus besoin de charges de torche en journée."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "S'il est "
-                          },
-                          {
-                            "type": "text",
-                            "text": "plein",
-                            "marks": [
-                              "bold"
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": ", les mineurs baissent les yeux et te tendent la lanterne, brisée. Barre la quête."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu "
-                          },
-                          {
-                            "type": "text",
-                            "text": "n'as pas accepté",
-                            "marks": [
-                              "bold"
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": " la quête, lance 1d6. Sur 4–6, Joris est là, blessé, mais il garde la lanterne de son père. Sur 1–3, personne ne l'a vu."
-                          }
-                        ]
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as accepté la quête et que son compte à rebours "
+                            },
+                            {
+                              "type": "text",
+                              "text": "n'est pas plein",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": ", Joris est là, la jambe bandée. Il te confie la lanterne de son père : écris "
+                            },
+                            {
+                              "type": "text",
+                              "text": "Lanterne de Joris",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " dans les notes de ta fiche. Elle ne s'éteint jamais : tu n'as plus besoin de charges de torche en journée."
+                            }
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "S'il est "
+                            },
+                            {
+                              "type": "text",
+                              "text": "plein",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": ", les mineurs baissent les yeux et te tendent la lanterne, brisée. Barre la quête."
+                            }
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu "
+                            },
+                            {
+                              "type": "text",
+                              "text": "n'as pas accepté",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " la quête, lance 1d6. Sur 4–6, Joris est là, blessé, mais il garde la lanterne de son père. Sur 1–3, personne ne l'a vu."
+                            }
+                          ],
+                          "sub": []
+                        }
                       ]
                     }
                   },
@@ -2826,93 +2874,102 @@
                     "type": "list",
                     "params": {
                       "items": [
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu t'es reposé :",
-                            "marks": [
-                              "bold"
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": " tu rêves du chant. Dans ton rêve, il a des mots. Coche "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Rumeur : chant",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm005"
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu t'es reposé :",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " tu rêves du chant. Dans ton rêve, il a des mots. Coche "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Rumeur : chant",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm005"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": "."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": "."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as préparé une charge :",
-                            "marks": [
-                              "bold"
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": " la poudre a pris l'humidité des galeries. Si tu n'as pas "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Pompe réparée",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm006"
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as préparé une charge :",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " la poudre a pris l'humidité des galeries. Si tu n'as pas "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Pompe réparée",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm006"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": ", lance 1d6. Sur 1–2, elle est gâchée : décoche "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Charge posée",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm008"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": "."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": ", lance 1d6. Sur 1–2, elle est gâchée : décoche "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Charge posée",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm008"
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as interrogé les anciens :",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " le plus vieux te suit jusqu'à ta couche et chuchote : « On ne le tue pas. On le berce. » Il te fredonne l'air. Coche "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Berceuse",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm00d"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": "."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": "."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as interrogé les anciens :",
-                            "marks": [
-                              "bold"
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": " le plus vieux te suit jusqu'à ta couche et chuchote : « On ne le tue pas. On le berce. » Il te fredonne l'air. Coche "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Berceuse",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm00d"
-                            }
-                          },
-                          {
-                            "type": "text",
-                            "text": "."
-                          }
-                        ]
+                          ],
+                          "sub": []
+                        }
                       ]
                     }
                   }
@@ -2991,57 +3048,66 @@
                     "type": "list",
                     "params": {
                       "items": [
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Chemin du sanctuaire",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm007"
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Chemin du sanctuaire",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm007"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": ", tu prends le passage des anciens et ne fais pas de test."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": ", tu prends le passage des anciens et ne fais pas de test."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Sinon : "
-                          },
-                          {
-                            "type": "test",
-                            "stat": "Agilité",
-                            "nd": 9
-                          },
-                          {
-                            "type": "text",
-                            "text": " (Sens de la roche : +2, corde : +2). Si tu échoues, l'éboulement te coûte 3 PV."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Rampeur rôdeur",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm00b"
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Sinon : "
+                            },
+                            {
+                              "type": "test",
+                              "stat": "Agilité",
+                              "nd": 9
+                            },
+                            {
+                              "type": "text",
+                              "text": " (Sens de la roche : +2, corde : +2). Si tu échoues, l'éboulement te coûte 3 PV."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": ", il te tombe dessus en pleine escalade : −2 à ce test, ou perds 2 PV si tu n'as pas de test à faire."
-                          }
-                        ]
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Rampeur rôdeur",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm00b"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": ", il te tombe dessus en pleine escalade : −2 à ce test, ou perds 2 PV si tu n'as pas de test à faire."
+                            }
+                          ],
+                          "sub": []
+                        }
                       ]
                     }
                   }
@@ -3341,30 +3407,36 @@
                     "type": "list",
                     "params": {
                       "items": [
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as frappé le cristal 3 fois, le chant monte d'une octave, strident. Le Ver sait que tu es là : coche "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Ver furieux",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm00c"
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as frappé le cristal 3 fois, le chant monte d'une octave, strident. Le Ver sait que tu es là : coche "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Ver furieux",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm00c"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": "."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": "."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu n'y as pas touché, le chant se fait plus doux, presque reconnaissant. Récupère 2 PV."
-                          }
-                        ]
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu n'y as pas touché, le chant se fait plus doux, presque reconnaissant. Récupère 2 PV."
+                            }
+                          ],
+                          "sub": []
+                        }
                       ]
                     }
                   }
@@ -3558,77 +3630,86 @@
                     "type": "list",
                     "params": {
                       "items": [
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Charge posée",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm008"
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Charge posée",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm008"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": ", l'arche s'effondre sur lui : coche 5 cases de ses PV (ou 7) avant le premier tour."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": ", l'arche s'effondre sur lui : coche 5 cases de ses PV (ou 7) avant le premier tour."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Ver furieux",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm00c"
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Ver furieux",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm00c"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": ", il commence directement en Rage."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": ", il commence directement en Rage."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu as "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Berceuse",
-                            "ref": {
-                              "kind": "landmark",
-                              "id": "lm00d"
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu as "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Berceuse",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm00d"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": " et "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Lanterne de Joris"
+                            },
+                            {
+                              "type": "text",
+                              "text": ", tu peux, à chaque tour, chanter au lieu d'attaquer : "
+                            },
+                            {
+                              "type": "test",
+                              "stat": "Esprit",
+                              "nd": 9
+                            },
+                            {
+                              "type": "text",
+                              "text": ". Au bout de 3 réussites, il se rendort et le combat s'arrête."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": " et "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Lanterne de Joris"
-                          },
-                          {
-                            "type": "text",
-                            "text": ", tu peux, à chaque tour, chanter au lieu d'attaquer : "
-                          },
-                          {
-                            "type": "test",
-                            "stat": "Esprit",
-                            "nd": 9
-                          },
-                          {
-                            "type": "text",
-                            "text": ". Au bout de 3 réussites, il se rendort et le combat s'arrête."
-                          }
-                        ]
+                          ],
+                          "sub": []
+                        }
                       ]
                     }
                   }
@@ -3825,69 +3906,78 @@
                     "type": "list",
                     "params": {
                       "items": [
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu l'as tué :",
-                            "marks": [
-                              "bold"
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": " la gemme se fend dans un son de cloche. Le chant cesse d'un coup, et avec lui la lueur des veines de cristal. Coche l'étape "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Vaincre la créature",
-                            "ref": {
-                              "kind": "questStep",
-                              "id": "qs00j"
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu l'as tué :",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " la gemme se fend dans un son de cloche. Le chant cesse d'un coup, et avec lui la lueur des veines de cristal. Coche l'étape "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Vaincre la créature",
+                              "ref": {
+                                "kind": "questStep",
+                                "id": "qs00j"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": ". Dans le silence, tu entends des mineurs pleurer. Tu ne sais pas si c'est de joie."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": ". Dans le silence, tu entends des mineurs pleurer. Tu ne sais pas si c'est de joie."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si tu l'as bercé :",
-                            "marks": [
-                              "bold"
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": " le Ver repose sa tête sur le lac et ronronne comme une forge qu'on éteint. Les veines continuent de briller doucement. Coche l'étape "
-                          },
-                          {
-                            "type": "keyword",
-                            "label": "Vaincre la créature",
-                            "ref": {
-                              "kind": "questStep",
-                              "id": "qs00j"
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si tu l'as bercé :",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " le Ver repose sa tête sur le lac et ronronne comme une forge qu'on éteint. Les veines continuent de briller doucement. Coche l'étape "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Vaincre la créature",
+                              "ref": {
+                                "kind": "questStep",
+                                "id": "qs00j"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": " : tu l'as vaincu à ta façon. Note « bercé » pour le bilan."
                             }
-                          },
-                          {
-                            "type": "text",
-                            "text": " : tu l'as vaincu à ta façon. Note « bercé » pour le bilan."
-                          }
-                        ],
-                        [
-                          {
-                            "type": "text",
-                            "text": "Si Joris est vivant,",
-                            "marks": [
-                              "bold"
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": " il t'attend à l'entrée de la caverne. Il n'a rien vu, mais il a tout entendu."
-                          }
-                        ]
+                          ],
+                          "sub": []
+                        },
+                        {
+                          "text": [
+                            {
+                              "type": "text",
+                              "text": "Si Joris est vivant,",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " il t'attend à l'entrée de la caverne. Il n'a rien vu, mais il a tout entendu."
+                            }
+                          ],
+                          "sub": []
+                        }
                       ]
                     }
                   }
@@ -3906,6 +3996,772 @@
         ]
       }
     ],
+    "folder": {
+      "id": "sh05w",
+      "template": "folder",
+      "role": "folder",
+      "days": [],
+      "faces": [
+        {
+          "id": "f05x",
+          "blocks": [
+            {
+              "id": "b061",
+              "type": "faceNote",
+              "params": {
+                "text": "Face 1 · couverture"
+              }
+            },
+            {
+              "id": "b062",
+              "type": "packNumber",
+              "params": {}
+            },
+            {
+              "id": "b063",
+              "type": "pageTitle",
+              "params": {
+                "text": "Le chant sous Creuxval"
+              }
+            },
+            {
+              "id": "b064",
+              "type": "illustration",
+              "params": {
+                "image": "images/couverture.svg",
+                "alt": "Un village de montagne la nuit ; sous la roche, des veines de cristal et un ver géant endormi"
+              }
+            },
+            {
+              "id": "b065",
+              "type": "synopsis",
+              "params": {}
+            },
+            {
+              "id": "b066",
+              "type": "techSheet",
+              "params": {}
+            }
+          ]
+        },
+        {
+          "id": "f05y",
+          "blocks": [
+            {
+              "id": "b067",
+              "type": "faceNote",
+              "params": {
+                "text": "Face 2 · revers de la couverture"
+              }
+            },
+            {
+              "id": "b068",
+              "type": "pageTitle",
+              "params": {
+                "text": "Si tu tombes"
+              }
+            },
+            {
+              "id": "b069",
+              "type": "lede",
+              "params": {
+                "text": [
+                  {
+                    "type": "text",
+                    "text": "À côté du titre de chaque jour, un symbole indique l'encart à lire si tes PV tombent à 0. Ne lis que celui-là."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "b06a",
+              "type": "defeatBox",
+              "params": {
+                "defeat": "df05s"
+              }
+            },
+            {
+              "id": "b06b",
+              "type": "defeatBox",
+              "params": {
+                "defeat": "df05t"
+              }
+            },
+            {
+              "id": "b06c",
+              "type": "defeatBox",
+              "params": {
+                "defeat": "df05u"
+              }
+            },
+            {
+              "id": "b06d",
+              "type": "defeatBox",
+              "params": {
+                "defeat": "df05v"
+              }
+            }
+          ]
+        },
+        {
+          "id": "f05z",
+          "blocks": [
+            {
+              "id": "b06e",
+              "type": "faceNote",
+              "params": {
+                "text": "Face 3 · visible une fois toutes les feuilles jouées"
+              }
+            },
+            {
+              "id": "b06f",
+              "type": "pageTitle",
+              "params": {
+                "text": "Après le chant"
+              }
+            },
+            {
+              "id": "b06h",
+              "type": "step",
+              "params": {
+                "title": "Épilogue"
+              },
+              "children": [
+                {
+                  "id": "b06g",
+                  "type": "list",
+                  "params": {
+                    "items": [
+                      {
+                        "text": [
+                          {
+                            "type": "text",
+                            "text": "Si Joris est vivant, Bertille t'attend au bord du puits. Elle te serre dans ses bras et refuse de te laisser repartir sans un repas chaud."
+                          }
+                        ],
+                        "sub": []
+                      },
+                      {
+                        "text": [
+                          {
+                            "type": "text",
+                            "text": "Si tu as "
+                          },
+                          {
+                            "type": "keyword",
+                            "label": "Pompe réparée",
+                            "ref": {
+                              "kind": "landmark",
+                              "id": "lm006"
+                            }
+                          },
+                          {
+                            "type": "text",
+                            "text": " et que le Ver-Chantre vit encore, Aubin rouvre les galeries hautes dès la semaine suivante. Le village respire."
+                          }
+                        ],
+                        "sub": []
+                      },
+                      {
+                        "text": [
+                          {
+                            "type": "text",
+                            "text": "Si le Ver-Chantre est mort, la mine ne chante plus, mais l'argent semble s'être éteint avec lui. Creuxval devra trouver autre chose."
+                          }
+                        ],
+                        "sub": []
+                      },
+                      {
+                        "text": [
+                          {
+                            "type": "text",
+                            "text": "Si le Ver-Chantre est bercé ou rendormi, les anciens recommencent à chanter chaque soir à l'entrée du puits. Personne ne sait combien de temps ça suffira."
+                          }
+                        ],
+                        "sub": []
+                      }
+                    ]
+                  }
+                }
+              ],
+              "effects": [
+                {
+                  "verb": "requires",
+                  "target": {
+                    "kind": "landmark",
+                    "id": "lm006"
+                  },
+                  "quantity": "",
+                  "certainty": "possible"
+                }
+              ]
+            },
+            {
+              "id": "b06j",
+              "type": "step",
+              "params": {
+                "title": "Récompenses"
+              },
+              "children": [
+                {
+                  "id": "b06i",
+                  "type": "list",
+                  "params": {
+                    "items": [
+                      {
+                        "text": [
+                          {
+                            "type": "text",
+                            "text": "Si tu as tué ou bercé le Ver-Chantre, ajoute 1 point à la caractéristique de ton choix."
+                          }
+                        ],
+                        "sub": []
+                      },
+                      {
+                        "text": [
+                          {
+                            "type": "text",
+                            "text": "Coche tes échos au dos de la chemise, un choix par ligne :"
+                          }
+                        ],
+                        "sub": [
+                          [
+                            {
+                              "type": "text",
+                              "text": "Joris",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " : "
+                            },
+                            {
+                              "type": "text",
+                              "text": "sauvé",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " si tu avais promis et qu'il est vivant, "
+                            },
+                            {
+                              "type": "text",
+                              "text": "perdu",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " si tu avais promis et qu'il est mort, "
+                            },
+                            {
+                              "type": "text",
+                              "text": "abandonné",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " si tu n'avais rien promis."
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "Le Ver-Chantre",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " : "
+                            },
+                            {
+                              "type": "text",
+                              "text": "tué",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": ", "
+                            },
+                            {
+                              "type": "text",
+                              "text": "bercé",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": ", ou "
+                            },
+                            {
+                              "type": "text",
+                              "text": "rendormi",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " si tu es tombé contre lui."
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "Creuxval",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " : "
+                            },
+                            {
+                              "type": "text",
+                              "text": "ami",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " si tu as "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Ami d'Aubin",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm001"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": " ou si tu as rendu 3 plaques, sauf si Joris est perdu : alors "
+                            },
+                            {
+                              "type": "text",
+                              "text": "méfiant",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": ". Sinon, "
+                            },
+                            {
+                              "type": "text",
+                              "text": "indifférent",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": "."
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "La mine",
+                              "marks": [
+                                "bold"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " : "
+                            },
+                            {
+                              "type": "text",
+                              "text": "fermée",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " si tu as tué le Ver-Chantre, car l'argent s'est éteint avec lui. Sinon, "
+                            },
+                            {
+                              "type": "text",
+                              "text": "rouverte",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": " si tu as "
+                            },
+                            {
+                              "type": "keyword",
+                              "label": "Pompe réparée",
+                              "ref": {
+                                "kind": "landmark",
+                                "id": "lm006"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": ", ou "
+                            },
+                            {
+                              "type": "text",
+                              "text": "noyée",
+                              "marks": [
+                                "italic"
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "text": "."
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        "text": [
+                          {
+                            "type": "text",
+                            "text": "Les packs suivants y renverront ainsi : « Si tu as "
+                          },
+                          {
+                            "type": "echoRef",
+                            "subject": "Joris",
+                            "outcome": "sauvé",
+                            "pack": "",
+                            "ref": "ec00t"
+                          },
+                          {
+                            "type": "text",
+                            "text": "… ». Il te suffira de reprendre la chemise de cette aventure."
+                          }
+                        ],
+                        "sub": []
+                      },
+                      {
+                        "text": [
+                          {
+                            "type": "text",
+                            "text": "Remplis le résumé au dos de la chemise, puis range ta feuille de quêtes dans la pochette."
+                          }
+                        ],
+                        "sub": []
+                      }
+                    ]
+                  }
+                }
+              ],
+              "effects": [
+                {
+                  "verb": "requires",
+                  "target": {
+                    "kind": "landmark",
+                    "id": "lm001"
+                  },
+                  "quantity": "",
+                  "certainty": "possible"
+                },
+                {
+                  "verb": "gives",
+                  "target": {
+                    "kind": "echo",
+                    "id": "ec00t"
+                  },
+                  "quantity": "",
+                  "certainty": "possible"
+                },
+                {
+                  "verb": "gives",
+                  "target": {
+                    "kind": "echo",
+                    "id": "ec00u"
+                  },
+                  "quantity": "",
+                  "certainty": "possible"
+                },
+                {
+                  "verb": "gives",
+                  "target": {
+                    "kind": "echo",
+                    "id": "ec00v"
+                  },
+                  "quantity": "",
+                  "certainty": "possible"
+                },
+                {
+                  "verb": "gives",
+                  "target": {
+                    "kind": "echo",
+                    "id": "ec00w"
+                  },
+                  "quantity": "",
+                  "certainty": "possible"
+                }
+              ]
+            },
+            {
+              "id": "b06m",
+              "type": "step",
+              "params": {
+                "title": "Faire son sac"
+              },
+              "children": [
+                {
+                  "id": "b06k",
+                  "type": "paragraph",
+                  "params": {
+                    "text": [
+                      {
+                        "type": "text",
+                        "text": "Ton rabat Personnage te suit tel quel. Pour le reste, voici ce qui part avec toi et ce qui reste ici."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "b06l",
+                  "type": "sortColumns",
+                  "params": {
+                    "columns": [
+                      {
+                        "title": "Tu emportes",
+                        "items": [
+                          [
+                            {
+                              "type": "text",
+                              "text": "Tes notes et tes objets uniques, comme la lanterne de Joris"
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "Cette chemise, avec tes échos au dos : range-la, les aventures suivantes y renverront"
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        "title": "Tu vends tout de suite",
+                        "items": [
+                          [
+                            {
+                              "type": "text",
+                              "text": "Éclats de cristal : 3 or chacun, à la veuve Ferrand"
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "Poudre noire inutilisée : 2 or"
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "Plaques non rendues : Aubin t'en donne 1 or chacune"
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        "title": "Tu laisses à Creuxval",
+                        "items": [
+                          [
+                            {
+                              "type": "text",
+                              "text": "Tous les repères du pack : carte, rumeurs, pompe, nid, rampeur, chemin, charge, point faible, Ver furieux, berceuse, conseil des cristaux"
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "Le compte à rebours et les quêtes du pack, avec la feuille de quêtes, dans la pochette"
+                            }
+                          ],
+                          [
+                            {
+                              "type": "text",
+                              "text": "Ta fatigue : remets-la à 0, et tes PV au maximum, sauf si tu es tombé contre le Ver (encart ■)"
+                            }
+                          ]
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "effects": [
+                {
+                  "verb": "gives",
+                  "target": {
+                    "kind": "resource",
+                    "id": "game:or"
+                  },
+                  "quantity": "",
+                  "certainty": "possible"
+                },
+                {
+                  "verb": "consumes",
+                  "target": {
+                    "kind": "resource",
+                    "id": "rs00o"
+                  },
+                  "quantity": "",
+                  "certainty": "possible"
+                },
+                {
+                  "verb": "consumes",
+                  "target": {
+                    "kind": "resource",
+                    "id": "rs00p"
+                  },
+                  "quantity": "",
+                  "certainty": "possible"
+                },
+                {
+                  "verb": "consumes",
+                  "target": {
+                    "kind": "resource",
+                    "id": "rs00q"
+                  },
+                  "quantity": "",
+                  "certainty": "possible"
+                }
+              ]
+            },
+            {
+              "id": "b06n",
+              "type": "nextPack",
+              "params": {
+                "number": 2,
+                "title": "Les marais de sel",
+                "text": [
+                  {
+                    "type": "text",
+                    "text": "Un colporteur de passage a vu ta lanterne. « Là où je vais, la lumière attire des choses bien pires que des vers. » Il te laisse une carte tachée de sel."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f060",
+          "blocks": [
+            {
+              "id": "b06o",
+              "type": "faceNote",
+              "params": {
+                "text": "Face 4 · dos, visible chemise fermée"
+              }
+            },
+            {
+              "id": "b06p",
+              "type": "pageTitle",
+              "params": {
+                "text": "Le chant sous Creuxval"
+              }
+            },
+            {
+              "id": "b06q",
+              "type": "lede",
+              "params": {
+                "text": [
+                  {
+                    "type": "text",
+                    "text": "Pack 1 · ton archive. Rien n'y est imprimé d'avance : c'est toi qui écris ta fin, et c'est ici que les aventures suivantes viendront la lire."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "b06r",
+              "type": "sectionTitle",
+              "params": {
+                "text": "Échos"
+              }
+            },
+            {
+              "id": "b06s",
+              "type": "faceNote",
+              "params": {
+                "text": "Ce que le monde retient de toi. Les packs suivants y renverront : « Si tu as Joris : sauvé (Le chant sous Creuxval) »."
+              }
+            },
+            {
+              "id": "b06t",
+              "type": "echoLine",
+              "params": {
+                "echo": "ec00t"
+              }
+            },
+            {
+              "id": "b06u",
+              "type": "echoLine",
+              "params": {
+                "echo": "ec00u"
+              }
+            },
+            {
+              "id": "b06v",
+              "type": "echoLine",
+              "params": {
+                "echo": "ec00v"
+              }
+            },
+            {
+              "id": "b06w",
+              "type": "echoLine",
+              "params": {
+                "echo": "ec00w"
+              }
+            },
+            {
+              "id": "b06x",
+              "type": "sectionTitle",
+              "params": {
+                "text": "Journal"
+              }
+            },
+            {
+              "id": "b06y",
+              "type": "freeText",
+              "params": {
+                "placeholder": "Ce qui s'est passé, en quelques lignes…",
+                "lines": 3
+              }
+            },
+            {
+              "id": "b06z",
+              "type": "pocket",
+              "params": {
+                "sheetName": "Feuille de quêtes · Pack 1",
+                "sheetText": "Quêtes, compte à rebours de Joris et repères du pack.",
+                "title": "Pochette",
+                "text": "Pendant la partie, la feuille de quêtes vit dans le rabat droit. Une fois le pack fini, glisse-la ici : tout le pack tient dans la chemise fermée."
+              }
+            }
+          ]
+        }
+      ]
+    },
     "questFlap": {
       "id": "sh05q",
       "template": "questFlap",

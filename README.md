@@ -2,7 +2,7 @@
 
 Éditeur web statique qui met en page les packs du jeu. Voir `CLAUDE.md` et `docs/cahier-des-charges.md` ; le prototype de référence est `docs/prototype/creuxval.html`.
 
-État actuel : **lot 1 · socle**. L'éditeur ouvre et enregistre des packs, les organise en feuilles et en faces, et met en page les composants paramétrés par l'auteur. Il signale en direct les faces qui débordent. L'exemple « jour 1 » de Creuxval s'ouvre au premier lancement.
+État actuel : **lot 3 · chemise et personnage**. L'éditeur ouvre et enregistre des packs complets : chemise, feuilles, rabat quêtes, et le rabat personnage commun à tous les packs. Il met en page les composants paramétrés par l'auteur et signale en direct les faces qui débordent. L'exemple complet « Le chant sous Creuxval » s'ouvre au premier lancement.
 
 ## En local
 
@@ -43,18 +43,23 @@ Un pack est un dossier : `pack.json` (le contenu) et `images/` (les illustration
 - Chrome et Edge : *Ouvrir…* et *Enregistrer* travaillent directement dans le dossier.
 - Tous les navigateurs : *Importer un dossier…* ou *Importer un fichier…*, et *Exporter* télécharge un `pack.json` autonome, images comprises.
 - La copie de travail est sauvegardée automatiquement dans le navigateur.
-- Les fichiers du format 1 (lot 1) s'ouvrent toujours : ils sont convertis au format 2 à l'ouverture.
+- Les fichiers des formats 1 et 2 (lots 1 et 2) s'ouvrent toujours : ils sont convertis au format 3 à l'ouverture, et reçoivent une chemise par défaut.
+
+## Fichier du jeu
+
+Le rabat personnage et la bibliothèque des échos des packs publiés sont communs à tous les packs : ils ne sont pas dans `pack.json`. Le navigateur les garde ; le panneau du rabat personnage les exporte et les importe dans un fichier `jeu.json`.
 
 ## Organisation du code
 
 | Chemin | Rôle |
 | --- | --- |
 | `src/config/formats.ts` | Formats (A4, A5), marges, zone de sécurité, gabarits : seul endroit où sont écrites les dimensions |
-| `src/model/` | Modèle du pack (JSON), catalogue des composants, données du pack, effets, règles de placement, numérotation, historique, format de fichier et migrations |
+| `src/model/` | Modèle du pack (JSON), catalogue des composants, données du pack, effets, règles de placement, numérotation, historique, format de fichier et migrations ; `game.ts` : niveau du jeu (rabat personnage, échos publiés) |
 | `src/render/` | Rendu des faces (Preact), commun à l'aperçu et à l'impression |
 | `src/styles/components.css` | Charte graphique des composants, reprise du prototype, en pt et mm |
 | `src/styles/app.css` | Interface de l'éditeur (écran seulement) |
 | `src/editor/` | Interface : arborescence, palette, panneau de paramètres (onglet Effets), données du pack, texte riche avec autocomplétion « @ » et « / », fichiers, sauvegarde automatique |
 | `src/layout/overflow.ts` | Mesure du débordement des faces |
+| `src/layout/resolution.ts` | Contrôle de résolution des illustrations à leur largeur imprimée |
 | `src/export/pdf.ts` | Interface unique « pack → PDF » (impression navigateur pour l'instant) |
-| `src/samples/creuxval/` | Exemple : Creuxval (feuille de création, jours 1 à 7, rabat quêtes), au format de fichier des packs |
+| `src/samples/creuxval/` | Exemple : Creuxval en entier (chemise, feuille de création, jours 1 à 7, rabat quêtes), au format de fichier des packs |

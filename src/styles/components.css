@@ -19,12 +19,16 @@
  *   Encart de conséquences .consequences · Encart de défaite .defeat-box
  *   Annonce du pack suivant .next-pack · Bandeau de fin .end-banner
  *   Liste de nuit .night-list · Choix en cartes .card-choice
- *   Colonnes de tri .sort-columns · Pochette .pocket
+ *   Colonnes de tri .sort-columns · Pochette .pocket · Ligne d'écho .echo-line
+ *   Chemise .face--folder (faces .face--cover, --defeat, --review, --back)
+ *   Numéro de pack .pack-number · Synopsis .synopsis · Fiche technique .tech-sheet
+ *   Zone de texte libre .free-text · Encart de trait .trait-box · Jauge .gauge
+ *   Encart d'aide .help-box (.help-button)
  *   Rabats .face--flap (titre généré .flap-title) · Titre de rubrique .section-title
  *   Compteur .counter (.counter-value) · Case à cocher .check (.check-box)
  *   Inline: Balise de test .test-tag · Mot-clé .keyword
  *   Badge d'environnement .env-badge · Badge de défaite .defeat-badge
- *   Symbole d'encart .box-symbol · Renvoi d'étape .step-ref
+ *   Symbole d'encart .box-symbol · Renvoi d'étape .step-ref · Renvoi d'écho .echo-ref
  */
 
 .face {
@@ -56,6 +60,8 @@
   min-width: 0;
 }
 .face.face--folder {
+  width: var(--folder-w);
+  height: var(--folder-h);
   background: var(--chem);
 }
 
@@ -69,10 +75,13 @@
 
 .face h1,
 .face h2,
-.face h3,
-.face h4 {
+.face h3 {
   font-family: 'Alegreya SC', Georgia, serif;
   line-height: 1.05;
+  margin: 0;
+}
+/* As in the prototype, h4 keeps the body line height. */
+.face h4 {
   margin: 0;
 }
 
@@ -168,6 +177,9 @@
   font-weight: 700;
   color: var(--ore);
   white-space: nowrap;
+}
+.echo-ref b {
+  font-weight: 700;
 }
 .keyword {
   font-style: italic;
@@ -471,7 +483,7 @@
 .sort-columns li {
   margin: 3pt 0;
 }
-.section-title {
+.face .section-title {
   font-size: 14.25pt;
   margin: 12pt 0 3pt;
   color: var(--acc);
@@ -506,6 +518,80 @@
   border-top: 2.25pt dashed #7d8ea8;
   padding: 15pt 12pt 12pt;
   font-size: 11.25pt;
+}
+
+/* Ligne d'écho (prototype .row with .opts of .ck) */
+.echo-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6pt;
+  padding: 3pt 0;
+  border-bottom: 0.75pt dashed var(--line);
+}
+.echo-outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10.5pt;
+}
+/*
+ * Zone de texte libre (prototype textarea): an empty frame, the example text
+ * greyed. Like the textarea, an inline block on the baseline of its line
+ * (overflow puts its baseline at its bottom edge), hence the space under it.
+ */
+.free-text {
+  display: inline-block;
+  width: 100%;
+  overflow: hidden;
+  vertical-align: baseline;
+  min-height: calc(var(--lines, 3) * 20pt);
+  font-size: 11.25pt;
+  line-height: normal;
+  background: var(--paper);
+  color: var(--mute);
+  border: 0.75pt solid var(--line);
+  border-radius: 3pt;
+  padding: 6pt;
+}
+
+/* ---- Rabat personnage ---- */
+.trait-box {
+  background: var(--paper);
+  border-left: 3pt solid var(--acc);
+  padding: 6pt 7.5pt;
+  border-radius: 3pt;
+}
+.gauge {
+  height: 6pt;
+  border-radius: 3pt;
+  background: var(--line);
+  margin: 3pt 0 6pt;
+  overflow: hidden;
+}
+.gauge > i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+}
+.gauge--ore > i {
+  background: var(--ore);
+}
+.help-box {
+  font-size: 10.5pt;
+  background: var(--paper);
+  padding: 7.5pt 9pt;
+  border-radius: 3pt;
+}
+.help-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 27pt;
+  margin-top: 6pt;
+  padding: 0 10.5pt;
+  border: 0.75pt solid var(--line);
+  border-radius: 6pt;
+  background: var(--paper);
 }
 
 /* ---- Spread (double page shown open), screen only ---- */

@@ -19,10 +19,13 @@ export function Face({ sheet, faceIndex, side }: FaceProps) {
   const classes = ['face'];
   if (side) classes.push(`face--${side}`);
   const template: Template = TEMPLATES[sheet.template];
-  if (template.flap) classes.push('face--flap');
+  if (template.size === 'flap') classes.push('face--flap');
+  if (template.size === 'folder') classes.push('face--folder');
+  const role = template.faceRoles?.[faceIndex];
+  if (role) classes.push(`face--${role}`);
   const footer = folio(sheet, faceIndex);
   return (
-    <article class={classes.join(' ')} data-face-id={face.id}>
+    <article class={classes.join(' ')} data-face-id={face.id} data-size={template.size}>
       <div class="face-content">
         <div class="face-flow">
           {template.title && <h2 class="flap-title">{template.title}</h2>}

@@ -10,6 +10,7 @@ import { h, render } from 'preact';
 import { loadPack, redo, undo } from './editor/actions';
 import { restore, startAutosave } from './editor/autosave';
 import { save } from './editor/fileActions';
+import { loadSavedGame, startGameSave } from './editor/game';
 import { setState } from './editor/store';
 import { App } from './editor/ui/App';
 import { setSuggestProvider } from './editor/suggest';
@@ -40,6 +41,8 @@ document.addEventListener(
 );
 
 async function start(): Promise<void> {
+  // The game first: packs read their character flap from it.
+  loadSavedGame();
   const saved = await restore();
   if (saved) {
     loadPack(saved.pack, saved.assets, saved.folder);
@@ -49,6 +52,7 @@ async function start(): Promise<void> {
     loadPack(pack, assets);
   }
   startAutosave();
+  startGameSave();
   render(h(App, null), document.getElementById('app')!);
 }
 
