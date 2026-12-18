@@ -1,0 +1,192 @@
+/*
+ * Editor UI around the faces (screen only). Not part of the graphic charter:
+ * components.css holds everything printed.
+ */
+:root {
+  --ui-bg: #2a323c;
+  --ui-fg: #f2efe8;
+  --ui-line: #ffffff40;
+  --ui-ok: #8fd19e;
+  --ui-bad: #ff7a5c;
+  --ui-focus: #8fa9ff;
+  --zoom: 0.75;
+}
+body {
+  margin: 0;
+  background: var(--ui-bg);
+  color: var(--ui-fg);
+  font: 1rem/1.5 'Alegreya Sans', system-ui, sans-serif;
+}
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--ui-bg);
+  border-bottom: 1px solid var(--ui-line);
+}
+.toolbar h1 {
+  font: 700 1.6rem/1.05 'Alegreya SC', Georgia, serif;
+  margin: 0 auto 0 0;
+}
+.toolbar h1 small {
+  display: block;
+  font: 0.85rem 'Alegreya Sans', sans-serif;
+  opacity: 0.75;
+}
+.toolbar select,
+.toolbar button {
+  font: inherit;
+  min-height: 2.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--ui-line);
+  background: transparent;
+  color: inherit;
+  padding: 0 0.8rem;
+}
+.toolbar select option {
+  color: #1d1b19;
+}
+.toolbar button {
+  cursor: pointer;
+  background: var(--ui-fg);
+  color: #1d1b19;
+  font-weight: 700;
+}
+.toolbar .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.help {
+  max-width: 70rem;
+  margin: 0.75rem 1rem;
+  font-size: 0.95rem;
+  opacity: 0.8;
+}
+#surfaces {
+  padding: 0 1rem 4rem;
+}
+.surface {
+  margin: 1.5rem 0 2.5rem;
+}
+.surface > h2 {
+  font: 700 1.15rem 'Alegreya SC', Georgia, serif;
+  margin: 0 0 0.5rem;
+}
+.faces {
+  display: flex;
+  align-items: flex-start;
+  width: max-content;
+}
+.faces.spread {
+  gap: 0;
+}
+.face-slot {
+  display: flex;
+  flex-direction: column;
+}
+.indicator {
+  align-self: flex-start;
+  margin: 0 0 0.4rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 1rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  border: 1px solid currentColor;
+  color: var(--ui-ok);
+}
+.indicator.bad {
+  color: #1d1b19;
+  background: var(--ui-bad);
+  border-color: var(--ui-bad);
+}
+/*
+ * On-screen zoom uses a transform, not `zoom`: a transform does not change
+ * the layout, so line breaks (and the overflow measure) stay those of print.
+ */
+.face-frame {
+  width: calc(var(--face-w) * var(--zoom));
+  height: calc(var(--face-h) * var(--zoom));
+}
+.face-frame > .face {
+  transform: scale(var(--zoom));
+  transform-origin: 0 0;
+}
+.face-slot.bad .face {
+  outline: 3px solid var(--ui-bad);
+}
+.face .editable {
+  outline: 1px dashed #2d55c4;
+  outline-offset: 2px;
+  cursor: text;
+}
+.face .editable:focus {
+  outline: 2px solid #2d55c4;
+}
+
+/* Guides: content box (margins) and safety zone, from the configuration. */
+.show-guides .face::before,
+.show-guides .face::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+.show-guides .face::before {
+  inset: var(--face-mt) var(--face-mr) var(--face-mb) var(--face-ml);
+  outline: 1px dashed #2d55c4;
+}
+.show-guides .face::after {
+  inset: var(--face-safety);
+  outline: 1px dashed #c93a25;
+}
+
+@media print {
+  body {
+    background: none;
+  }
+  .toolbar,
+  .help,
+  .surface > h2,
+  .indicator {
+    display: none !important;
+  }
+  #surfaces {
+    padding: 0;
+  }
+  .surface {
+    margin: 0;
+  }
+  .faces {
+    display: block;
+  }
+  .face-frame {
+    width: auto;
+    height: auto;
+  }
+  .face-frame > .face {
+    transform: none;
+  }
+  .face {
+    break-after: page;
+    outline: none !important;
+  }
+  .face .editable {
+    outline: none;
+  }
+}
+@media print {
+  .show-guides .face::before,
+  .show-guides .face::after {
+    display: none;
+  }
+}
