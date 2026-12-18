@@ -30,6 +30,7 @@
  *   Badge d'environnement .env-badge · Badge de défaite .defeat-badge
  *   Symbole d'encart .box-symbol · Renvoi d'étape .step-ref · Renvoi d'écho .echo-ref
  * Generated views: Carte des étapes .step-map (.map-table, .map-mark, .map-chip)
+ * Test mode and web export: ticked boxes [role=checkbox], .counter-play (.play-step), .play-text
  */
 
 .face,
@@ -906,4 +907,70 @@
   font-size: 10.5pt;
   color: var(--mute);
   margin: 9pt 0 0;
+}
+
+/* ---- Test mode and web export: what the player ticks, counts and writes ---- */
+
+[role='checkbox'] {
+  cursor: pointer;
+}
+.check-box[aria-checked='true'],
+.choice-box[aria-checked='true'],
+.night-box[aria-checked='true'],
+.track-box[aria-checked='true'] {
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+}
+.check-box[aria-checked='true']::after,
+.choice-box[aria-checked='true']::after,
+.night-box[aria-checked='true']::after,
+.track-box[aria-checked='true']::after {
+  content: '✓';
+  color: var(--paper);
+  font-weight: 700;
+  font-size: 0.8em;
+  line-height: 1;
+}
+.choice-box[aria-checked='true'] {
+  display: block;
+}
+.choice-box[aria-checked='true']::after {
+  display: block;
+  text-align: center;
+}
+.track--countdown .track-box[aria-checked='true'] {
+  background: var(--acc);
+}
+.counter-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 3pt;
+}
+.play-step {
+  width: 18pt;
+  height: 18pt;
+  padding: 0;
+  border: 0.75pt solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 11.25pt/1 'Alegreya Sans', system-ui, sans-serif;
+  cursor: pointer;
+}
+.play-step:hover {
+  border-color: var(--ink);
+}
+textarea.play-text {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  color: var(--ink);
+}
+textarea.trait-text {
+  min-height: 3em;
+  border: 0;
+  background: transparent;
+  padding: 0;
 }

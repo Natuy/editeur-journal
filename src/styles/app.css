@@ -327,11 +327,6 @@ button.primary {
   padding: 2rem;
   opacity: 0.8;
 }
-.faces {
-  display: flex;
-  align-items: flex-start;
-  width: max-content;
-}
 .face-slot {
   display: flex;
   flex-direction: column;
@@ -350,26 +345,6 @@ button.primary {
   color: var(--ui-ink);
   background: var(--ui-bad);
   border-color: var(--ui-bad);
-}
-/*
- * The zoom uses a transform, not `zoom`: a transform does not change the
- * layout, so line breaks (and the overflow measure) stay those of print.
- */
-.face-frame {
-  width: calc(var(--face-w) * var(--zoom));
-  height: calc(var(--face-h) * var(--zoom));
-  cursor: default;
-}
-.face-frame--flap {
-  width: calc(var(--flap-w) * var(--zoom));
-}
-.face-frame--folder {
-  width: calc(var(--folder-w) * var(--zoom));
-  height: calc(var(--folder-h) * var(--zoom));
-}
-.face-frame > .face {
-  transform: scale(var(--zoom));
-  transform-origin: 0 0;
 }
 .face-slot.bad .face {
   outline: 3px solid var(--ui-bad);

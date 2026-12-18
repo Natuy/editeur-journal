@@ -36,7 +36,7 @@ export interface EditorState {
   /** The pack data panel is shown in place of the parameters. */
   dataPanel: boolean;
   /** Generated page shown in the centre in place of the faces. */
-  page?: 'map' | 'checks';
+  page?: 'map' | 'checks' | 'play';
   zoom: number;
   /** The tree column is folded to a thin strip. */
   treeCollapsed: boolean;

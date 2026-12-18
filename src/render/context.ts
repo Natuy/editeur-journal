@@ -15,6 +15,13 @@ export interface InlineEditing {
   Editor: (props: { block: Block; path: string; rich: boolean }) => ComponentChildren;
 }
 
+/** What the player has ticked, counted or written (test mode and web export). */
+export type PlayValue = boolean | number | string;
+export interface PlayState {
+  get(key: string): PlayValue | undefined;
+  set(key: string, value: PlayValue): void;
+}
+
 /** What the chemise components read from the pack sheet. */
 export interface PackSheet {
   number: number;
@@ -46,6 +53,8 @@ export interface RenderContextValue {
   selectedId?: string;
   /** Editor canvas only: texts can be edited in place. */
   edit?: InlineEditing;
+  /** Test mode and web export: boxes, counters and free texts can be played. */
+  play?: PlayState;
 }
 
 export const RenderContext = createContext<RenderContextValue>({

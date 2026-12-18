@@ -26,6 +26,77 @@ function useBlockAttrs(block: Block) {
   };
 }
 
+/**
+ * A box the player ticks: a plain mark on paper, a checkbox in test mode.
+ * `k` is the key of its state: boxes linked to the same data share it.
+ */
+function Tick({ k, cls }: { k: string; cls: string }) {
+  const { play } = useRender();
+  if (!play) return <i class={cls} />;
+  const on = play.get(k) === true;
+  const toggle = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+    play.set(k, !on);
+  };
+  return (
+    <i
+      class={cls}
+      role="checkbox"
+      aria-checked={on}
+      tabIndex={0}
+      onClick={toggle}
+      onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && toggle(e)}
+    />
+  );
+}
+
+/** A number the player changes with − and + (counters: resources, characteristics). */
+function useCount(k: string, start: number): number {
+  const { play } = useRender();
+  const v = play?.get(k);
+  return typeof v === 'number' ? v : start;
+}
+
+/** Free text the player writes in test mode; the greyed example otherwise. */
+function PlayText({
+  k,
+  cls,
+  placeholder,
+  style,
+  bare,
+  children,
+}: {
+  k: string;
+  cls: string;
+  placeholder: string;
+  style?: Record<string, string>;
+  /** On paper, the children alone (no wrapper). */
+  bare?: boolean;
+  children: ComponentChildren;
+}) {
+  const { play } = useRender();
+  if (!play) {
+    if (bare) return <>{children}</>;
+    return (
+      <span class={cls} style={style}>
+        {children}
+      </span>
+    );
+  }
+  const value = play.get(k);
+  return (
+    <textarea
+      class={`${cls} play-text`}
+      style={style}
+      placeholder={placeholder}
+      value={typeof value === 'string' ? value : ''}
+      onInput={(e) => play.set(k, e.currentTarget.value)}
+      aria-label={placeholder || 'Notes'}
+    />
+  );
+}
+
 function Children({ blocks }: { blocks?: Block[] }) {
   return <>{blocks?.map((b) => <BlockView key={b.id} block={b} />)}</>;
 }
@@ -175,7 +246,7 @@ function Choice({ block }: Props<'choice'>) {
       <ul>
         {options.map((o, i) => (
           <li key={i}>
-            <i class="choice-box" />
+            <Tick k={`choice:${block.id}:${i}`} cls="choice-box" />
             {o.label && (
               <>
                 <b>
@@ -193,7 +264,7 @@ function Choice({ block }: Props<'choice'>) {
         ))}
         {!isEmpty(passOption) && (
           <li>
-            <i class="choice-box" />
+            <Tick k={`choice:${block.id}:pass`} cls="choice-box" />
             <Editable block={block} path="passOption" rich>
               <RichText value={passOption} />
             </Editable>
@@ -279,10 +350,10 @@ function EndBanner({ block }: Props<'endBanner'>) {
   );
 }
 
-function NightRowView({ row }: { row: NightRow }) {
+function NightRowView({ row, k }: { row: NightRow; k: string }) {
   return (
     <div class="night-row">
-      <span class="night-box" />
+      <Tick k={k} cls="night-box" />
       <span>
         {row.action} <small class={`night-status night-status--${row.status}`}>{NIGHT_STATUS_LABELS[row.status]}</small>
       </span>
@@ -292,14 +363,17 @@ function NightRowView({ row }: { row: NightRow }) {
 }
 
 /** Rows in order; consecutive « l'un ou l'autre » rows are grouped. */
-function nightEntries(rows: NightRow[]): ComponentChildren[] {
+function nightEntries(rows: NightRow[], key: string): ComponentChildren[] {
   const out: ComponentChildren[] = [];
   let group: NightRow[] = [];
+  let first = 0;
   const flush = () => {
     if (group.length) {
       out.push(
         <div class="night-pair" key={`g${out.length}`}>
-          {group.map((r, i) => <NightRowView key={i} row={r} />)}
+          {group.map((r, i) => (
+            <NightRowView key={i} row={r} k={`${key}:${first + i}`} />
+          ))}
         </div>,
       );
     }
@@ -307,10 +381,11 @@ function nightEntries(rows: NightRow[]): ComponentChildren[] {
   };
   rows.forEach((row, i) => {
     if (row.status === 'either') {
+      if (!group.length) first = i;
       group.push(row);
     } else {
       flush();
-      out.push(<NightRowView key={`r${i}`} row={row} />);
+      out.push(<NightRowView key={`r${i}`} row={row} k={`${key}:${i}`} />);
     }
   });
   flush();
@@ -325,9 +400,9 @@ function NightList({ block }: Props<'nightList'>) {
   const quest = rows.filter((r) => r.quest);
   return (
     <div class="night-list" {...useBlockAttrs(block)}>
-      {nightEntries(common)}
+      {nightEntries(common, `night:${block.id}`)}
       {quest.length > 0 && <div class="night-quest">Si {questTitle || 'quête'} :</div>}
-      {nightEntries(quest)}
+      {nightEntries(quest, `night:${block.id}:quest`)}
     </div>
   );
 }
@@ -337,7 +412,7 @@ function CardChoice({ block }: Props<'cardChoice'>) {
     <div class="card-choice" {...useBlockAttrs(block)}>
       {block.params.cards.map((c, i) => (
         <div key={i}>
-          <i class="choice-box" />
+          <Tick k={`choice:${block.id}:${i}`} cls="choice-box" />
           <strong>
             <Editable block={block} path={`cards.${i}.title`}>
               {c.title}
@@ -388,13 +463,30 @@ export function trackShape(params: BlockOf<'track'>['params'], data: PackData) {
   };
 }
 
-function Boxes({ count, countdown, inline }: { count: number; countdown?: boolean; inline?: boolean }) {
+/** Boxes of a track or of hit points. In test mode, a click fills the boxes up to it (again: one less). */
+function Boxes({ count, countdown, inline, k }: { count: number; countdown?: boolean; inline?: boolean; k: string }) {
+  const { play } = useRender();
+  const filled = useCount(k, 0);
   const Tag = inline ? 'span' : 'div';
   return (
     <Tag class={countdown ? 'track track--countdown' : 'track'}>
-      {Array.from({ length: Math.max(0, Math.min(count, 60)) }, (_, i) => (
-        <i key={i} class="track-box" />
-      ))}
+      {Array.from({ length: Math.max(0, Math.min(count, 60)) }, (_, i) =>
+        play ? (
+          <i
+            key={i}
+            class="track-box"
+            role="checkbox"
+            aria-checked={i < filled}
+            tabIndex={0}
+            onClick={(e) => {
+              e.stopPropagation();
+              play.set(k, filled === i + 1 ? i : i + 1);
+            }}
+          />
+        ) : (
+          <i key={i} class="track-box" />
+        ),
+      )}
     </Tag>
   );
 }
@@ -405,7 +497,7 @@ function Track({ block }: Props<'track'>) {
   return (
     <div class="track-block" {...useBlockAttrs(block)}>
       {label && <div>{label}</div>}
-      <Boxes count={boxes} countdown={countdown} />
+      <Boxes count={boxes} countdown={countdown} k={`track:${block.params.track || block.id}`} />
     </div>
   );
 }
@@ -416,7 +508,7 @@ function SideTrack({ block }: Props<'track'>) {
   const { label, boxes, countdown } = trackShape(block.params, data);
   return (
     <div {...useBlockAttrs(block)}>
-      {label} : <Boxes count={boxes} countdown={countdown} inline />
+      {label} : <Boxes count={boxes} countdown={countdown} inline k={`track:${block.params.track || block.id}`} />
     </div>
   );
 }
@@ -431,7 +523,7 @@ function Enemy({ block }: Props<'enemy'>) {
         </Editable>
       </h3>
       <div>
-        PV <Boxes count={hp} />
+        PV <Boxes count={hp} k={`hp:${block.id}`} />
       </div>
       {preparation.map((line, i) => (
         <div key={i}>
@@ -483,17 +575,34 @@ function SectionTitle({ block }: Props<'sectionTitle'>) {
 }
 
 function Counter({ block }: Props<'counter'>) {
-  const { data } = useRender();
+  const { data, play } = useRender();
   const { resource, label, start, max } = block.params;
   const linked = resource ? findResource(data, resource) : undefined;
   const value = start ?? linked?.start;
+  const k = `res:${resource || block.id}`;
+  const count = useCount(k, value ?? 0);
+  const step = (d: number) => play?.set(k, Math.max(0, max != null ? Math.min(max, count + d) : count + d));
   return (
     <div class="counter" {...useBlockAttrs(block)}>
       <span>
         {label.trim() || linked?.name || ''}
         {max != null ? ` (sur ${max})` : ''}
       </span>
-      <span class="counter-value">{value ?? ''}</span>
+      {play ? (
+        <span class="counter-play">
+          <button type="button" class="play-step" aria-label="Retirer 1" onClick={() => step(-1)}>
+            −
+          </button>
+          <span class="counter-value" aria-live="polite">
+            {count}
+          </span>
+          <button type="button" class="play-step" aria-label="Ajouter 1" onClick={() => step(1)}>
+            +
+          </button>
+        </span>
+      ) : (
+        <span class="counter-value">{value ?? ''}</span>
+      )}
     </div>
   );
 }
@@ -505,7 +614,7 @@ function Checkbox({ block }: Props<'checkbox'>) {
   const note = reminder.trim() || (ref ? refReminder(data, ref) : '');
   return (
     <div class="check" {...useBlockAttrs(block)}>
-      <i class="check-box" />
+      <Tick k={`check:${ref ? `${ref.kind}:${ref.id}` : block.id}`} cls="check-box" />
       <span>
         {ref && refName(data, ref) ? (
           name
@@ -668,11 +777,11 @@ function FreeText({ block }: Props<'freeText'>) {
   const { placeholder, lines } = block.params;
   return (
     <div class="free-text-line" {...useBlockAttrs(block)}>
-      <span class="free-text" style={{ '--lines': String(Math.max(1, lines)) }}>
+      <PlayText k={`text:${block.id}`} cls="free-text" placeholder={placeholder} style={{ '--lines': String(Math.max(1, lines)) }}>
         <Editable block={block} path="placeholder">
           {placeholder}
         </Editable>
-      </span>
+      </PlayText>
     </div>
   );
 }
@@ -682,9 +791,11 @@ function FreeText({ block }: Props<'freeText'>) {
 function TraitBox({ block }: Props<'traitBox'>) {
   return (
     <div class="trait-box" {...useBlockAttrs(block)}>
-      <Editable block={block} path="placeholder">
-        {block.params.placeholder}
-      </Editable>
+      <PlayText k={`text:${block.id}`} cls="trait-text" bare placeholder={block.params.placeholder}>
+        <Editable block={block} path="placeholder">
+          {block.params.placeholder}
+        </Editable>
+      </PlayText>
     </div>
   );
 }
@@ -692,7 +803,7 @@ function TraitBox({ block }: Props<'traitBox'>) {
 function Gauge({ block }: Props<'gauge'>) {
   const { data } = useRender();
   const { counter, max, color } = block.params;
-  const value = findResource(data, counter)?.start ?? 0;
+  const value = useCount(`res:${counter}`, findResource(data, counter)?.start ?? 0);
   const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   return (
     <div class={`gauge gauge--${color}`} {...useBlockAttrs(block)}>

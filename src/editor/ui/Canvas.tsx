@@ -8,7 +8,7 @@ import { Face } from '../../render/Face';
 import * as actions from '../actions';
 import { useStore } from '../store';
 import { InlineEditor } from './InlineEditor';
-import { ChecksPage, MapPage } from './Pages';
+import { ChecksPage, MapPage, PlayPage } from './Pages';
 import { Palette } from './Palette';
 
 /** Render context of the editor canvas: selection marker and in-place editing. */
@@ -65,6 +65,7 @@ export function Canvas() {
   const page = useStore((s) => s.page);
   if (page === 'map') return <MapPage />;
   if (page === 'checks') return <ChecksPage />;
+  if (page === 'play') return <PlayPage />;
 
   const sheet = view && allSheets(pack).find((s) => s.id === view.sheetId);
   if (!sheet || !view) {

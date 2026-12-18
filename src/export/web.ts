@@ -1,0 +1,62 @@
+/**
+ * The single « pack → web » interface: a standalone, playable HTML file.
+ * The implementation takes the built player (dist/player, see
+ * vite.player.config.ts) and inlines its script, its stylesheet (fonts
+ * included) and the pack with its images into one page.
+ */
+import type { Pack } from '../model/types';
+import { embedJson } from '../player/embed';
+
+export interface WebExporter {
+  readonly label: string;
+  /** `file`: the self-contained pack file (pack.json with images as data URLs). */
+  exportWeb(pack: Pack, file: string): Promise<Blob>;
+}
+
+export class WebExportError extends Error {}
+
+/** `</script` closes the element it is in: written `<\/script`, which JavaScript reads the same. */
+const safeScript = (code: string) => code.replace(/<\/script/gi, '<\\/script');
+
+export class InlinedPlayerExporter implements WebExporter {
+  readonly label = 'Version web jouable (.html)';
+  constructor(private playerUrl = new URL(`${import.meta.env.BASE_URL}player/player.html`, location.href).href) {}
+
+  private async text(url: string): Promise<string> {
+    const response = await fetch(url);
+    if (!response.ok) throw new WebExportError(`HTTP ${response.status}`);
+    return response.text();
+  }
+
+  async exportWeb(pack: Pack, file: string): Promise<Blob> {
+    let html: string;
+    try {
+      html = await this.text(this.playerUrl);
+    } catch {
+      throw new WebExportError(
+        "Le lecteur de l'export web est introuvable. Il fait partie du site construit (npm run build) : l'export web ne marche pas avec le serveur de développement.",
+      );
+    }
+    const resolve = (path: string) => new URL(path, this.playerUrl).href;
+    const scripts = [...html.matchAll(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/g)];
+    const styles = [...html.matchAll(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g)];
+    if (!scripts.length) throw new WebExportError("Le lecteur de l'export web est incomplet (script manquant).");
+    for (const [tag] of scripts) html = html.replace(tag, () => '');
+    for (const [tag, href] of styles) {
+      const css = await this.text(resolve(href));
+      html = html.replace(tag, () => `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`);
+    }
+    const code = (await Promise.all(scripts.map(([, src]) => this.text(resolve(src))))).map(safeScript);
+    const data = embedJson({ file, characterFlap: pack.characterFlap });
+    html = html.replace(/<script type="application\/json" id="pack"><\/script>/, () => `<script type="application/json" id="pack">${data}</script>`);
+    html = html.replace('</body>', () => `${code.map((c) => `<script type="module">${c}</script>`).join('\n')}\n</body>`);
+    html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(`Pack ${pack.number} · ${pack.title}`)}</title>`);
+    return new Blob([html], { type: 'text/html' });
+  }
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+}
+
+export const webExporter: WebExporter = new InlinedPlayerExporter();
