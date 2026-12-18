@@ -22,6 +22,6 @@ describe('formats', () => {
     expect(formatCssVars(FORMATS.A5)['--face-w']).toBe('148mm');
     expect(formatCssVars(FORMATS.A5)['--face-h']).toBe('210mm');
     expect(pageRule(FORMATS.A4)).toContain('@page { size: 210mm 297mm; margin: 0; }');
-    expect(pageRule(FORMATS.A4)).toContain('@page flap { size: 90mm 297mm; margin: 0; }');
+    expect(pageRule(FORMATS.A4)).toContain('@page flap { size: 164mm 297mm; margin: 0; }');
   });
 });

@@ -519,13 +519,34 @@
   }
 }
 
-/* ---- Rabats (prototype .flap: one column, grey card, 15px text) ---- */
+/*
+ * ---- Rabats (prototype .flap: grey card, 15px text) ----
+ * Printed in balanced columns: the flow is as tall as its longest column,
+ * which is what the overflow check compares with the face.
+ */
 .face.face--flap {
   width: var(--flap-w);
   background: var(--card);
   font-size: 11.25pt;
 }
+.face--flap .face-flow {
+  display: block;
+  columns: var(--flap-columns);
+  column-gap: var(--flap-gap);
+  column-fill: balance;
+}
+.face--flap .face-flow > * {
+  break-inside: avoid;
+}
+.face--flap .section-title {
+  break-after: avoid;
+}
+.face--flap .face-flow > :first-child,
+.face--flap .face-flow > .section-title:first-child {
+  margin-top: 0;
+}
 .face--flap .flap-title {
+  column-span: all;
   font-size: 18pt;
   margin-bottom: 7.5pt;
 }

@@ -12,10 +12,10 @@ export interface PageFormat {
   widthMm: number;
   heightMm: number;
   /**
-   * Width of the quest flap (rabat quêtes), same height as a face.
-   * Provisional: it depends on the folder format, an open question.
+   * Quest flap (rabat quêtes): same height as a face, text in two columns.
+   * A column keeps the prototype's width, so lines break as in the prototype.
    */
-  flapWidthMm: number;
+  flap: { columns: number; columnWidthMm: number; gapMm: number };
 }
 
 export interface FaceLayout {
@@ -28,8 +28,8 @@ export interface FaceLayout {
 }
 
 export const FORMATS = {
-  A4: { id: 'A4', label: 'A4 (210 × 297 mm)', widthMm: 210, heightMm: 297, flapWidthMm: 90 },
-  A5: { id: 'A5', label: 'A5 (148 × 210 mm)', widthMm: 148, heightMm: 210, flapWidthMm: 64 },
+  A4: { id: 'A4', label: 'A4 (210 × 297 mm)', widthMm: 210, heightMm: 297, flap: { columns: 2, columnWidthMm: 66, gapMm: 8 } },
+  A5: { id: 'A5', label: 'A5 (148 × 210 mm)', widthMm: 148, heightMm: 210, flap: { columns: 2, columnWidthMm: 56, gapMm: 6 } },
 } as const satisfies Record<string, PageFormat>;
 
 export type FormatId = keyof typeof FORMATS;
@@ -85,6 +85,12 @@ export function mmToPx(mm: number): number {
   return (mm * CSS_PX_PER_INCH) / MM_PER_INCH;
 }
 
+/** Width of the quest flap: its columns, their gaps and the side margins. */
+export function flapWidthMm(format: PageFormat, layout: FaceLayout = FACE_LAYOUT): number {
+  const { columns, columnWidthMm, gapMm } = format.flap;
+  return layout.marginMm.left + columns * columnWidthMm + (columns - 1) * gapMm + layout.marginMm.right;
+}
+
 /** Height (mm) available to the content of a face. */
 export function contentHeightMm(format: PageFormat, layout: FaceLayout = FACE_LAYOUT): number {
   return format.heightMm - layout.marginMm.top - layout.marginMm.bottom;
@@ -95,7 +101,9 @@ export function formatCssVars(format: PageFormat, layout: FaceLayout = FACE_LAYO
   const m = layout.marginMm;
   return {
     '--face-w': `${format.widthMm}mm`,
-    '--flap-w': `${format.flapWidthMm}mm`,
+    '--flap-w': `${flapWidthMm(format, layout)}mm`,
+    '--flap-columns': String(format.flap.columns),
+    '--flap-gap': `${format.flap.gapMm}mm`,
     '--face-h': `${format.heightMm}mm`,
     '--face-mt': `${m.top}mm`,
     '--face-mr': `${m.right}mm`,
@@ -110,7 +118,7 @@ export function formatCssVars(format: PageFormat, layout: FaceLayout = FACE_LAYO
 export function pageRule(format: PageFormat): string {
   return (
     `@page { size: ${format.widthMm}mm ${format.heightMm}mm; margin: 0; }\n` +
-    `@page flap { size: ${format.flapWidthMm}mm ${format.heightMm}mm; margin: 0; }`
+    `@page flap { size: ${flapWidthMm(format)}mm ${format.heightMm}mm; margin: 0; }`
   );
 }
 
