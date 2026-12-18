@@ -1,0 +1,45 @@
+# Éditeur de packs — jeu d'aventure papier journalier
+
+Ce dépôt contient l'éditeur qui permet aux auteurs de créer des **packs** d'un jeu d'aventure papier journalier, sans faire de mise en page. L'auteur saisit l'histoire, les mécaniques et les paramètres des composants ; l'éditeur fait toute la mise en page.
+
+## Sources de vérité
+
+- `docs/cahier-des-charges.md` : catalogue des 41 composants, cahier des charges, décisions, questions ouvertes et lots. **À lire avant toute tâche.** En cas de doute, ce document l'emporte sur ce fichier.
+- `docs/prototype/creuxval.html` : prototype jouable du pack 1, « Le chant sous Creuxval ». C'est la **référence visuelle** : polices, couleurs et styles des composants en sont repris. C'est aussi le **test de réception** : chaque lot se termine quand l'éditeur reproduit une partie plus grande de ce pack à l'identique.
+
+Ne modifie pas ces deux fichiers sauf si la tâche le demande. Si une décision prise pendant une tâche contredit le cahier des charges, signale-le dans la description de la PR.
+
+## Vocabulaire
+
+- **Pack** : une aventure vendue séparément (environ 7 jours). Il contient une chemise, des feuilles et une feuille de quêtes.
+- **Gabarit** : surface où l'on place des composants : feuille simple page (recto, verso), feuille double page (4 faces), chemise (4 faces à rôle fixe), rabat personnage, rabat quêtes.
+- **Face** : une page A4. Tout ce qu'on y place doit tenir dedans : le contenu ne passe jamais d'une face à l'autre.
+- **Composant** : bloc qu'on place avec l'éditeur et dont l'affichage ne varie jamais ; l'auteur ne saisit que ses paramètres. Le catalogue est fixe : l'auteur ne peut pas en créer.
+- **Composant en ligne** : élément placé dans un texte (balise de test, mot-clé de repère, renvoi d'étape…).
+- **Données du pack** : repères, quêtes, pistes, ressources, environnements, encarts de défaite et échos, déclarés une fois. Les composants y renvoient au lieu de répéter des noms en texte libre.
+- **Effets** : pour chaque étape, ce qu'elle donne, consomme ou requiert, saisi à part du texte.
+
+## Décisions techniques
+
+- Application web **statique**, hébergée sur **GitHub Pages**. Aucun serveur, aucun compte : tout s'exécute dans le navigateur.
+- Un seul utilisateur à la fois, interface en français, pas de traduction.
+- Les packs sont des **fichiers JSON** sur la machine de l'auteur, avec leurs images. Ouverture et enregistrement par l'API File System Access (Chrome, Edge) ; import et export de fichiers sur les autres navigateurs.
+- Rendu en **HTML et CSS** : chaque face est un bloc de 210 × 297 mm. Le débordement se détecte en comparant la hauteur du contenu à celle du bloc, en direct pendant la saisie.
+- Le même rendu sert à l'aperçu, au mode test et à l'export web.
+- L'impression est reportée au lot 5. Pour l'instant, le PDF passe par l'impression du navigateur.
+
+## Règles d'architecture (à respecter dès le lot 1)
+
+1. Les **dimensions des gabarits** et la **zone de sécurité** sont des paramètres de configuration, écrits à un seul endroit. Jamais de dimension en dur dans le code ou le CSS des composants.
+2. Le CSS des composants n'utilise que des **unités d'impression** (mm, pt) ou relatives, pas de pixels fixes.
+3. L'export passe par une **interface unique** « pack → PDF », pour pouvoir changer d'implémentation sans toucher au reste.
+4. Le **contenu** (JSON du pack) et la **charte graphique** (feuille de style unique) sont séparés.
+5. Chaque composant déclare ses paramètres, la surface où il est autorisé et les enfants qu'il accepte (voir « Emplacements et imbrication » dans le cahier des charges).
+
+## Façon de travailler
+
+- Une tâche = une branche = une PR. La branche `main` est déployée automatiquement sur GitHub Pages.
+- La description de la PR dit : ce qui a été fait, comment le vérifier sur la version déployée ou en local, ce qui reste ouvert.
+- Code, noms de fichiers et commentaires en anglais ; textes visibles par l'auteur en français.
+- Vérifie ton travail avant de pousser : le site compile, les tests passent, et le rendu des faces comparé au prototype ne présente pas d'écart visible.
+- Ne règle pas seul une **question ouverte** du cahier des charges : propose une option dans la PR.
