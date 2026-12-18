@@ -36,7 +36,7 @@ export interface EditorState {
   /** The pack data panel is shown in place of the parameters. */
   dataPanel: boolean;
   /** Generated page shown in the centre in place of the faces. */
-  page?: 'map' | 'checks' | 'play';
+  page?: 'map' | 'checks' | 'play' | 'landmarks';
   zoom: number;
   /** The tree column is folded to a thin strip. */
   treeCollapsed: boolean;
@@ -44,6 +44,8 @@ export interface EditorState {
   panelWidth: number;
   /** Overflow of every face of the pack, by face id. */
   overflow: ReadonlyMap<string, OverflowResult>;
+  /** Height taken by every block, margins included, mm, by block id (writing aid). */
+  blockSizes: ReadonlyMap<string, number>;
   /** Folder the pack was opened from or saved to (File System Access API). */
   folder?: FileSystemDirectoryHandle;
   /**
@@ -52,6 +54,8 @@ export interface EditorState {
    * their own edits, whose echo can arrive late while typing.
    */
   externalRevision: number;
+  /** Increased when the game file changes (library, published echoes): its views reload. */
+  gameRevision: number;
   /** Pack changed since the last save to a file. */
   dirty: boolean;
   notice?: Notice;
@@ -88,7 +92,9 @@ let state: EditorState = {
   zoom: 0.75,
   ...readLayout(),
   overflow: new Map(),
+  blockSizes: new Map(),
   externalRevision: 0,
+  gameRevision: 0,
   dirty: false,
   dataPanel: false,
 };

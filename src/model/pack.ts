@@ -7,6 +7,7 @@ import { CATALOG } from './catalog';
 import { emptyData } from './data';
 import { characterFlapCopy } from './game';
 import { newId } from './ids';
+import { showRefs } from './richtext';
 import type { Block, BlockParams, BlockType, Face, NightRow, Pack, PackData, Sheet, SheetRole, TemplateId } from './types';
 
 export { newId };
@@ -246,6 +247,14 @@ export function updateParams(pack: Pack, id: string, patch: Record<string, unkno
   });
 }
 
+/** Puts a new version of a block (same id) in its place. */
+export function replaceBlock(pack: Pack, block: Block): Pack {
+  return produce(pack, (draft) => {
+    const loc = findBlock(draft, block.id);
+    if (loc) loc.list[loc.index] = clone(block);
+  });
+}
+
 // ---- Sheet and pack operations ----
 
 export function updatePack(pack: Pack, patch: Partial<Omit<Pack, 'sheets' | 'id' | 'folder' | 'questFlap' | 'characterFlap'>>): Pack {
@@ -321,6 +330,17 @@ export function formatDays(days: number[]): string {
 // ---- Generated: step numbers, folios, technical sheet ----
 
 /** Step numbers, continuous over the pack in reading order. */
+/** Every day header of the pack, by id: its day number. */
+export function dayNumbers(pack: Pack): Map<string, number> {
+  const out = new Map<string, number>();
+  const visit = (b: Block) => {
+    if (b.type === 'dayHeader') out.set(b.id, b.params.day);
+    b.children?.forEach(visit);
+  };
+  for (const sheet of allSheets(pack)) for (const face of sheet.faces) face.blocks.forEach(visit);
+  return out;
+}
+
 export function stepNumbers(pack: Pack): Map<string, number> {
   const numbers = new Map<string, number>();
   let n = pack.firstStepNumber;
@@ -371,6 +391,6 @@ export function technicalSheet(pack: Pack): { days: number; sheets: number } {
 export function technicalSheetText(pack: Pack): string {
   const { days, sheets } = technicalSheet(pack);
   const parts = [`${days} jour${days > 1 ? 's' : ''}`, `${sheets} feuille${sheets > 1 ? 's' : ''}`];
-  if (pack.newRule.trim()) parts.push(`nouvelle règle : ${pack.newRule.trim()}`);
+  if (pack.newRule.trim()) parts.push(`nouvelle règle : ${showRefs(pack.newRule.trim(), new Map([...stepNumbers(pack), ...dayNumbers(pack)]))}`);
   return parts.join(' · ');
 }

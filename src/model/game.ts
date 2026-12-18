@@ -9,6 +9,7 @@
  */
 import { createBlock, createSheet } from './pack';
 import { rich } from './richtext';
+import type { LibraryItem } from './library';
 import type { Block, Sheet } from './types';
 
 /** Echo of a published pack, as the following packs refer to it. */
@@ -23,6 +24,8 @@ export interface PublishedEcho {
 export interface Game {
   characterFlap: Sheet;
   echoes: PublishedEcho[];
+  /** Bibliothèque de modèles: enemies and encarts reused between packs. */
+  library: LibraryItem[];
 }
 
 export const GAME_FILE_KIND = 'editeur-journal/game';
@@ -80,7 +83,7 @@ export function defaultCharacterFlap(): Sheet {
 }
 
 export function defaultGame(): Game {
-  return { characterFlap: defaultCharacterFlap(), echoes: [] };
+  return { characterFlap: defaultCharacterFlap(), echoes: [], library: [] };
 }
 
 let current: Game | undefined;
@@ -119,7 +122,11 @@ export function parseGame(json: string): Game {
   if (!flap || flap.template !== 'characterFlap' || !Array.isArray(flap.faces) || flap.faces.length !== 1) {
     throw new GameFileError('Rabat personnage absent ou invalide.');
   }
-  return { characterFlap: flap, echoes: Array.isArray(data.game.echoes) ? data.game.echoes : [] };
+  return {
+    characterFlap: flap,
+    echoes: Array.isArray(data.game.echoes) ? data.game.echoes : [],
+    library: Array.isArray(data.game.library) ? data.game.library : [],
+  };
 }
 
 /** Adds or replaces the echoes of a pack in the library (matched by pack title). */

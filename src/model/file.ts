@@ -5,6 +5,7 @@
  * The self-contained variant (export on browsers without folder access)
  * embeds the images in pack.json as data URLs under `assets`.
  */
+import { linkPack } from './refs';
 import { DEFAULT_FORMAT, FORMATS } from '../config/formats';
 import { CATALOG } from './catalog';
 import { emptyData } from './data';
@@ -83,7 +84,8 @@ export function parse(json: string): PackFile {
     sheet.faces.forEach((face, f) => face.blocks.forEach((b, i) => checkBlock(b, `feuille ${s + 1}, face ${f + 1}, bloc ${i + 1}`)));
   });
   data.version = FILE_VERSION;
-  return data;
+  // Renvois written as text (« §12 », « jour 3 ») become real renvois.
+  return { ...data, pack: linkPack(pack) };
 }
 
 /**

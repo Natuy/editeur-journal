@@ -1,17 +1,19 @@
 /** Parameter panel: the selected component, or the sheet, or the pack. */
 import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS } from '../../model/catalog';
 import { DATA_SECTIONS, refName } from '../../model/data';
-import { allSheets, findBlock, packFormat, formatDays, parseDays, stepNumbers, technicalSheetText } from '../../model/pack';
+import { allSheets, faceName, findBlock, packFormat, formatDays, parseDays, stepNumbers, technicalSheetText } from '../../model/pack';
 import { toPlain } from '../../model/richtext';
 import type { Block, Pack, PackData, Sheet } from '../../model/types';
 import { FORMATS, TEMPLATES, type FormatId } from '../../config/formats';
 import * as actions from '../actions';
-import { exportGame, importGame, publishPackEchoes, resetCharacterFlap } from '../game';
+import { addDefeatFromLibrary, exportGame, importGame, library, publishPackEchoes, removeFromLibrary, resetCharacterFlap, saveBlockToLibrary, saveDefeatToLibrary } from '../game';
+import { LIBRARY_TYPES } from '../../model/library';
 import { getGame } from '../../model/game';
 import { useStore } from '../store';
 import { EffectsEditor } from './Effects';
-import { FieldEditor, ListField, NumberField, TextField, visibleFields } from './Fields';
+import { FieldEditor, ListField, NumberField, RefTextField, TextField, visibleFields } from './Fields';
 import { useRef, useState } from 'preact/hooks';
+import { describe } from '../../layout/overflow';
 
 /** Short description of a block, for lists and the tree. */
 export function blockSummary(block: Block, numbers: Map<string, number>, data?: PackData): string {
@@ -54,6 +56,28 @@ export function blockSummary(block: Block, numbers: Map<string, number>, data?: 
   }
 }
 
+const mm = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+
+function ChildSize({ id }: { id: string }) {
+  const size = useStore((s) => s.blockSizes.get(id));
+  return size === undefined ? null : <small class="muted"> · {mm.format(size)} mm</small>;
+}
+
+/** Writing aid: height the block takes on its face, and what is left. */
+function BlockSize({ block, faceId }: { block: Block; faceId: string }) {
+  const size = useStore((s) => s.blockSizes.get(block.id));
+  const face = useStore((s) => s.overflow.get(faceId));
+  if (size === undefined || !face) return null;
+  const share = Math.round((size / face.availableMm) * 100);
+  const left = face.availableMm - face.usedMm;
+  return (
+    <p class="block-size muted small" title="Hauteur occupée sur la face, marges comprises">
+      Occupe {mm.format(size)} mm ({share} % de la face) ·{' '}
+      {left >= 0 ? `reste ${mm.format(left)} mm sur la face` : `la face dépasse de ${mm.format(-left)} mm`}
+    </p>
+  );
+}
+
 function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
   const def = CATALOG[block.type];
   const loc = findBlock(pack, block.id)!;
@@ -79,7 +103,21 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
           <button type="button" class="small danger" onClick={actions.removeSelected}>
             Supprimer
           </button>
+          {LIBRARY_TYPES.includes(block.type) && (
+            <button
+              type="button"
+              class="small"
+              title="Garder ce composant comme modèle, disponible dans la palette de tous les packs"
+              onClick={() => {
+                const name = prompt('Nom du modèle dans la bibliothèque :', blockSummary(block, numbers, pack.data) || def.label);
+                if (name) saveBlockToLibrary(block.id, name);
+              }}
+            >
+              Mettre en bibliothèque
+            </button>
+          )}
         </div>
+        <BlockSize block={block} faceId={loc.face.id} />
         {loc.parent && (
           <button type="button" class="link" title={DESCRIPTIONS[loc.parent.type]} onClick={() => actions.selectBlock(loc.parent!.id)}>
             ← Dans : {CATALOG[loc.parent.type].label} {blockSummary(loc.parent, numbers, pack.data)}
@@ -122,6 +160,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
                   <button type="button" class="link" title={DESCRIPTIONS[c.type]} onClick={() => actions.selectBlock(c.id)}>
                     {CATALOG[c.type].label}
                     {blockSummary(c, numbers, pack.data) && <small> · {blockSummary(c, numbers, pack.data)}</small>}
+                    <ChildSize id={c.id} />
                   </button>
                 </li>
               ))}
@@ -270,7 +309,47 @@ function SheetPanel({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
         }}
       />
       <p class="muted">Sélectionne un composant sur la face pour le paramétrer, ou ajoute-en un avec la palette.</p>
+      <FaceSpace sheet={sheet} pack={pack} />
     </section>
+  );
+}
+
+/** Writing aid: what takes room on each face of the sheet, largest first. */
+function FaceSpace({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
+  const sizes = useStore((s) => s.blockSizes);
+  const overflow = useStore((s) => s.overflow);
+  const numbers = stepNumbers(pack);
+  return (
+    <div class="face-space">
+      <h3>Place occupée</h3>
+      {sheet.faces.map((face, i) => {
+        const result = overflow.get(face.id);
+        if (!result) return null;
+        const rows = face.blocks
+          .map((b) => ({ block: b, size: sizes.get(b.id) ?? 0 }))
+          .filter((r) => r.size > 0)
+          .sort((a, b) => b.size - a.size);
+        return (
+          <details key={face.id} open={!result.fits}>
+            <summary>
+              {faceName(sheet, i)} · {describe(result)}
+            </summary>
+            <ol>
+              {rows.map(({ block, size }) => (
+                <li key={block.id}>
+                  <button type="button" class="link" onClick={() => actions.selectBlock(block.id)}>
+                    <span class="face-space-bar" style={{ width: `${Math.min(100, (size / result.availableMm) * 100)}%` }} />
+                    {CATALOG[block.type].label}
+                    {blockSummary(block, numbers, pack.data) && <small> · {blockSummary(block, numbers, pack.data).slice(0, 30)}</small>}
+                    <small class="muted"> · {mm.format(size)} mm</small>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </details>
+        );
+      })}
+    </div>
   );
 }
 
@@ -294,7 +373,7 @@ function PackPanel({ pack }: { pack: Pack }) {
       <NumberField label="Numéro" value={pack.number} min={1} onChange={(v) => actions.updatePack({ number: v }, 'number')} />
       <TextField label="Titre" value={pack.title} onChange={(v) => actions.updatePack({ title: v }, 'title')} />
       <TextField label="Synopsis" multiline value={pack.synopsis} onChange={(v) => actions.updatePack({ synopsis: v }, 'synopsis')} />
-      <TextField label="Règle nouvelle" value={pack.newRule} onChange={(v) => actions.updatePack({ newRule: v }, 'newRule')} />
+      <RefTextField field={{ label: 'Règle nouvelle' }} value={pack.newRule} onChange={(v) => actions.updatePack({ newRule: v }, 'newRule')} />
       <NumberField
         label="Numéro de la première étape"
         value={pack.firstStepNumber}
@@ -316,7 +395,76 @@ function PackPanel({ pack }: { pack: Pack }) {
       <p class="muted small">Elles ouvrent chaque liste de nuit qui le demande (case « lignes communes »).</p>
       <p class="tech">Fiche technique : {technicalSheetText(pack)}</p>
       <p class="muted small">Calculée : jours et feuilles de jours (la feuille de création n'est pas comptée).</p>
+      <LibraryPanel />
     </section>
+  );
+}
+
+/** Encarts de défaite: keep one in the game library, or take one from it. */
+function DefeatLibrary({ pack }: { pack: Pack }) {
+  useStore((s) => s.gameRevision);
+  const models = library().filter((x) => x.kind === 'defeat');
+  return (
+    <div class="library-box">
+      <h4>Bibliothèque du jeu</h4>
+      <div class="panel-actions">
+        {pack.data.defeats.map((d) => (
+          <button type="button" class="small" key={d.id} title="Garder cet encart pour les autres packs" onClick={() => saveDefeatToLibrary(d.id)}>
+            Garder {d.symbol} {d.title}
+          </button>
+        ))}
+      </div>
+      {models.length ? (
+        <ul>
+          {models.map((m) => (
+            <li key={m.id}>
+              {m.name}{' '}
+              <button type="button" class="link" onClick={() => addDefeatFromLibrary(m.id)}>
+                Ajouter à ce pack
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="muted small">Aucun encart gardé pour l'instant.</p>
+      )}
+    </div>
+  );
+}
+
+/** The game library: models kept for every pack. */
+function LibraryPanel() {
+  useStore((s) => s.gameRevision);
+  const items = library();
+  return (
+    <div class="library-box">
+      <h3>Bibliothèque du jeu</h3>
+      <p class="muted small">
+        Ennemis et encarts gardés comme modèles, disponibles dans tous les packs : les composants dans la palette, les encarts de défaite
+        dans les données du pack. Elle est gardée par le navigateur avec le fichier du jeu (Exporter le fichier du jeu, dans le rabat
+        personnage, pour la transporter).
+      </p>
+      {items.length ? (
+        <ul>
+          {items.map((m) => (
+            <li key={m.id}>
+              {m.kind === 'block' ? CATALOG[m.block.type].label : 'Encart de défaite'} · {m.name}{' '}
+              <button
+                type="button"
+                class="link danger"
+                onClick={() => {
+                  if (confirm(`Retirer « ${m.name} » de la bibliothèque ?`)) removeFromLibrary(m.id);
+                }}
+              >
+                Retirer
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="muted small">Vide : sélectionne un Bloc ennemi ou un encart et clique « Mettre en bibliothèque ».</p>
+      )}
+    </div>
   );
 }
 
@@ -343,6 +491,7 @@ function DataPanel({ pack }: { pack: Pack }) {
               value={items}
               onChange={(v, key) => actions.updateData(section.kind, v as unknown as PackData[typeof section.kind], key)}
             />
+            {section.kind === 'defeats' && <DefeatLibrary pack={pack} />}
           </details>
         );
       })}

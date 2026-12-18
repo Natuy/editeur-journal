@@ -8,12 +8,17 @@ import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import { NIGHT_STATUS_LABELS } from '../model/catalog';
 import { findResource, refName, refReminder } from '../model/data';
-import { isEmpty, resolveInline } from '../model/richtext';
+import { isEmpty, resolveInline, showRefs } from '../model/richtext';
 import type { Block, BlockOf, NightRow, PackData } from '../model/types';
 import { useRender } from './context';
 import { Editable } from './Editable';
 import { RichText } from './RichText';
 import { sanitizeSvg } from './svg';
+
+/** Plain text with its renvois (« {§:id} », « {jour:id} ») shown as numbers. */
+function useRefs(value: string): string {
+  return showRefs(value, useRender().numbers);
+}
 
 type Props<T extends Block['type']> = { block: BlockOf<T> };
 
@@ -226,7 +231,7 @@ function FaceNote({ block }: Props<'faceNote'>) {
   return (
     <p class="face-note" {...useBlockAttrs(block)}>
       <Editable block={block} path="text">
-        {block.params.text}
+        {useRefs(block.params.text)}
       </Editable>
     </p>
   );
@@ -338,12 +343,12 @@ function EndBanner({ block }: Props<'endBanner'>) {
       <strong>
         ☾{' '}
         <Editable block={block} path="title">
-          {block.params.title}
+          {useRefs(block.params.title)}
         </Editable>
       </strong>
       <span>
         <Editable block={block} path="instruction">
-          {block.params.instruction}
+          {useRefs(block.params.instruction)}
         </Editable>
       </span>
     </div>
@@ -355,9 +360,9 @@ function NightRowView({ row, k }: { row: NightRow; k: string }) {
     <div class="night-row">
       <Tick k={k} cls="night-box" />
       <span>
-        {row.action} <small class={`night-status night-status--${row.status}`}>{NIGHT_STATUS_LABELS[row.status]}</small>
+        {useRefs(row.action)} <small class={`night-status night-status--${row.status}`}>{NIGHT_STATUS_LABELS[row.status]}</small>
       </span>
-      <em>{row.effect}</em>
+      <em>{useRefs(row.effect)}</em>
     </div>
   );
 }
@@ -620,10 +625,10 @@ function Counter({ block }: Props<'counter'>) {
 }
 
 function Checkbox({ block }: Props<'checkbox'>) {
-  const { data } = useRender();
+  const { data, numbers } = useRender();
   const { ref, label, reminder } = block.params;
   const name = (ref && refName(data, ref)) || label;
-  const note = reminder.trim() || (ref ? refReminder(data, ref) : '');
+  const note = showRefs(reminder.trim() || (ref ? refReminder(data, ref) : ''), numbers);
   return (
     <div class="check" {...useBlockAttrs(block)}>
       <Tick k={`check:${ref ? `${ref.kind}:${ref.id}` : block.id}`} cls="check-box" />
@@ -763,7 +768,7 @@ function Pocket({ block }: Props<'pocket'>) {
           </Editable>
         </b>
         <Editable block={block} path="sheetText">
-          {sheetText}
+          {useRefs(sheetText)}
         </Editable>
       </div>
       <div class="pocket-front">

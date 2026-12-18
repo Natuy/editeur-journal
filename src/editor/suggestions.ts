@@ -1,11 +1,13 @@
 /** Items of the « @ » and « / » menus, read from the current pack. */
 import { refTargets } from '../model/data';
 import { listSteps } from '../model/pack';
-import { DEFEAT_SYMBOLS, type Inline } from '../model/types';
-import { createLandmark } from './actions';
+import { refIndex } from '../model/refs';
+import { DEFEAT_SYMBOLS, type BlockType, type Inline } from '../model/types';
+import { CATALOG, FAMILIES } from '../model/catalog';
+import { canInsert, createLandmark, endInlineEdit, insert } from './actions';
 import { publishedEchoes } from './game';
 import { inlineToNode } from './richtext-editor';
-import { pack } from './store';
+import { getState, pack } from './store';
 import { filterRank, type SuggestItem } from './suggest';
 
 export const STATS = ['Force', 'Agilité', 'Esprit'];
@@ -23,6 +25,7 @@ function dataItems(withKind: boolean): SuggestItem[] {
       insert: node({ type: 'env', ref: e.id }),
     })),
     ...listSteps(p).map((s) => ({ label: `§${s.number} ${s.title}`, detail: "Renvoi d'étape", insert: node({ type: 'stepRef', ref: s.id }) })),
+    ...[...refIndex(p).days].sort((a, b) => a[0] - b[0]).map(([day, id]) => ({ label: `Jour ${day}`, detail: 'Renvoi de jour (le numéro)', insert: node({ type: 'dayRef', ref: id }) })),
     ...p.data.echoes.flatMap((e) =>
       e.outcomes.map((o) => ({
         label: `${e.subject} : ${o}`,
@@ -37,6 +40,29 @@ function dataItems(withKind: boolean): SuggestItem[] {
         insert: node({ type: 'echoRef', subject: e.subject, outcome: o, pack: e.pack }),
       })),
     ),
+  ];
+}
+
+/**
+ * Block components that can be placed from the text being edited: inside
+ * the edited block if it is a container, then after it. Choosing one ends
+ * the edit and selects the new block.
+ */
+function blockItems(): SuggestItem[] {
+  const id = getState().selectedBlockId;
+  if (!id) return [];
+  const types = FAMILIES.flatMap((f) => (Object.keys(CATALOG) as BlockType[]).filter((t) => CATALOG[t].family === f));
+  const place = (t: BlockType, into: boolean): SuggestItem => ({
+    label: CATALOG[t].label,
+    detail: into ? 'Composant · dans ce bloc' : 'Composant · après ce bloc',
+    action: () => {
+      endInlineEdit();
+      insert(t, into);
+    },
+  });
+  return [
+    ...types.filter((t) => canInsert(t, true)).map((t) => place(t, true)),
+    ...types.filter((t) => canInsert(t, false)).map((t) => place(t, false)),
   ];
 }
 
@@ -63,7 +89,9 @@ export function suggestItems(char: '@' | '/', query: string): SuggestItem[] {
     STATS.map((stat) => ({ label: `Test ${stat} ND ${nd}`, detail: 'Balise de test', insert: node({ type: 'test', stat, nd }) })),
     words,
   );
+  // Components before the data: with a short query the list is cut at 30.
   const others = filterRank([
+    ...blockItems(),
     ...dataItems(true),
     ...DEFEAT_SYMBOLS.map((symbol) => ({ label: `0 PV : encart ${symbol}`, detail: 'Badge de défaite', insert: node({ type: 'defeat', symbol }) })),
     ...DEFEAT_SYMBOLS.map((symbol) => ({ label: symbol, detail: "Symbole d'encart", insert: node({ type: 'symbol', symbol }) })),

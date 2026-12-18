@@ -4,7 +4,8 @@
  *         environnements, étapes du pack, échos of this pack and of published
  *         packs) and creates a repère on the fly;
  *   « / » proposes the inline components by type (Balise de test, badges,
- *         symboles, renvois d'étape).
+ *         symboles, renvois d'étape) and the block components that can go
+ *         after the edited block (or inside it, for a container).
  * The items come from a provider set by the UI (it reads the store); the
  * menu is plain DOM, positioned under the caret.
  */
@@ -17,7 +18,9 @@ export interface SuggestItem {
   /** Grey detail on the right: kind of element. */
   detail: string;
   /** Node(s) to insert; a function runs when chosen (e.g. creates a repère first). */
-  insert: JSONContent | (() => JSONContent | undefined);
+  insert?: JSONContent | (() => JSONContent | undefined);
+  /** Instead of inserting: removes the typed « /… » then runs this (places a block component). */
+  action?: () => void;
 }
 
 export type SuggestProvider = (char: '@' | '/', query: string) => SuggestItem[];
@@ -137,6 +140,11 @@ function suggestion(editor: Editor, char: '@' | '/') {
     allowedPrefixes: [' ', '(', '\u00a0'],
     items: ({ query }) => provider(char, query).slice(0, 30),
     command: ({ editor: ed, range, props }: { editor: Editor; range: Range; props: SuggestItem }) => {
+      if (props.action) {
+        ed.chain().deleteRange(range).run();
+        props.action();
+        return;
+      }
       const content = typeof props.insert === 'function' ? props.insert() : props.insert;
       if (content) ed.chain().focus().insertContentAt(range, content).run();
     },

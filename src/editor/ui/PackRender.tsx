@@ -20,6 +20,25 @@ function sameResults(a: ReadonlyMap<string, OverflowResult>, b: ReadonlyMap<stri
   return true;
 }
 
+function sameSizes(a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [k, v] of a) if (Math.abs((b.get(k) ?? -1) - v) > 0.05) return false;
+  return true;
+}
+
+/** Height of each block of a face, margins included, mm. */
+function measureBlocks(face: HTMLElement, availableMm: number, into: Map<string, number>): void {
+  const box = face.querySelector<HTMLElement>('.face-content');
+  const boxPx = box?.getBoundingClientRect().height ?? 0;
+  if (!boxPx) return;
+  const mmPerPx = availableMm / boxPx;
+  face.querySelectorAll<HTMLElement>('[data-block-id]').forEach((el) => {
+    const style = getComputedStyle(el);
+    const px = el.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
+    into.set(el.dataset.blockId!, px * mmPerPx);
+  });
+}
+
 export function PackRender() {
   const pack = useStore((s) => s.history.present);
   const format = useStore((s) => packFormat(s.history.present));
@@ -33,8 +52,14 @@ export function PackRender() {
       cancelAnimationFrame(frame.current);
       frame.current = requestAnimationFrame(() => {
         const results = new Map<string, OverflowResult>();
-        el.querySelectorAll<HTMLElement>('.face').forEach((face) => results.set(face.dataset.faceId!, measureFace(face, format)));
+        const sizes = new Map<string, number>();
+        el.querySelectorAll<HTMLElement>('.face').forEach((face) => {
+          const result = measureFace(face, format);
+          results.set(face.dataset.faceId!, result);
+          measureBlocks(face, result.availableMm, sizes);
+        });
         if (!sameResults(results, getState().overflow)) setState({ overflow: results });
+        if (!sameSizes(sizes, getState().blockSizes)) setState({ blockSizes: sizes });
       });
     };
     measure();

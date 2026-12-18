@@ -129,7 +129,10 @@ describe('each check', () => {
     day1.faces.forEach((f) => (f.blocks = f.blocks.filter((b) => b.type !== 'endBanner')));
     pack.sheets[2].faces[1].blocks = pack.sheets[2].faces[1].blocks.filter((b) => b.type !== 'dayHeader');
     // Without its header, the banner of day 3 reads as day 2's: day 3 has none.
+    // The renvois to day 3 (§2, banner « Fin du jour 3 ») point nowhere.
     expect(messages(pack)).toEqual([
+      "error Jour 1 · Face 2 · §2 : Un renvoi de jour vise un en-tête de jour supprimé.",
+      "error Jours 2–4 · Face 2 : Un renvoi de jour vise un en-tête de jour supprimé.",
       "error Jour 1 · Face 1 : Le jour 1 n'a pas de bandeau de fin.",
       "error Jours 2–4 · Face 1 : Le jour 3 n'a pas d'en-tête de jour.",
       "error Jours 2–4 · Face 1 : Le jour 3 n'a pas de bandeau de fin.",

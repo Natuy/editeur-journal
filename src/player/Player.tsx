@@ -5,7 +5,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { faceSizeMm, TEMPLATES, type Template } from '../config/formats';
-import { packFormat, stepNumbers } from '../model/pack';
+import { packFormat } from '../model/pack';
+import { refNumbers } from '../model/refs';
 import type { Pack, Sheet } from '../model/types';
 import { packSheetOf, RenderContext, type PlayState, type PlayValue, type RenderContextValue, type ResolvedAsset } from '../render/context';
 import { Face } from '../render/Face';
@@ -159,7 +160,7 @@ export function Player({ pack, resolveAsset, onClose }: { pack: Pack; resolveAss
   const [index, setIndex] = useState(() => Math.min(1, views.length - 1));
   const view = views[Math.min(index, views.length - 1)];
   const format = packFormat(pack);
-  const numbers = useMemo(() => stepNumbers(pack), [pack]);
+  const numbers = useMemo(() => refNumbers(pack), [pack]);
   const sheetInfo = useMemo(() => packSheetOf(pack), [pack]);
   const ctx = useMemo<RenderContextValue>(
     () => ({ numbers, data: pack.data, nightRows: pack.nightRows, pack: sheetInfo, resolveAsset, play }),

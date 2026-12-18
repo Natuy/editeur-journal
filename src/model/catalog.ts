@@ -20,7 +20,8 @@ interface FieldBase {
 
 export type Field = FieldBase &
   (
-    | { kind: 'text'; multiline?: boolean; placeholder?: string }
+    /** `refs`: « §N » and « jour N » written in it become renvois (see refs.ts). */
+    | { kind: 'text'; multiline?: boolean; placeholder?: string; refs?: boolean }
     | { kind: 'richtext'; placeholder?: string }
     | { kind: 'number'; min?: number; max?: number }
     /** Number that may be left empty (null). */
@@ -55,9 +56,9 @@ const NIGHT_STATUS_OPTIONS = [
 ];
 
 export const NIGHT_ROW_FIELDS: Field[] = [
-  { kind: 'text', key: 'action', label: 'Action' },
+  { kind: 'text', key: 'action', label: 'Action', refs: true },
   { kind: 'select', key: 'status', label: 'Statut', options: NIGHT_STATUS_OPTIONS },
-  { kind: 'text', key: 'effect', label: 'Effet' },
+  { kind: 'text', key: 'effect', label: 'Effet', refs: true },
   { kind: 'boolean', key: 'quest', label: 'Ligne de la quête liée' },
 ];
 
@@ -148,7 +149,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     type: 'faceNote',
     label: 'Mention de face',
     family: 'Titres et texte',
-    fields: [{ kind: 'text', key: 'text', label: 'Texte' }],
+    fields: [{ kind: 'text', key: 'text', label: 'Texte', refs: true }],
     defaults: () => ({ text: 'Mention de face' }),
   },
   choice: {
@@ -241,8 +242,8 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     label: 'Bandeau de fin',
     family: 'Fin de journée',
     fields: [
-      { kind: 'text', key: 'title', label: 'Titre (après ☾)' },
-      { kind: 'text', key: 'instruction', label: 'Consigne' },
+      { kind: 'text', key: 'title', label: 'Titre (après ☾)', refs: true },
+      { kind: 'text', key: 'instruction', label: 'Consigne', refs: true },
     ],
     defaults: () => ({ title: 'Fin du jour 1', instruction: 'Coche ce que tu fais cette nuit' }),
   },
@@ -391,7 +392,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     fields: [
       { kind: 'data', key: 'ref', label: 'Repère, quête ou étape de quête', source: 'checkTarget', none: 'Aucun (case libre)' },
       { kind: 'text', key: 'label', label: 'Libellé', when: (v) => !v.ref },
-      { kind: 'text', key: 'reminder', label: "Rappel d'effet (vide : rappel du repère)" },
+      { kind: 'text', key: 'reminder', label: "Rappel d'effet (vide : rappel du repère)", refs: true },
     ],
     defaults: () => ({ ref: null, label: 'Case', reminder: '' }),
   },
@@ -479,7 +480,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     family: 'Chemise',
     fields: [
       { kind: 'text', key: 'sheetName', label: 'Nom de la feuille rangée' },
-      { kind: 'text', key: 'sheetText', label: 'Texte de la feuille rangée' },
+      { kind: 'text', key: 'sheetText', label: 'Texte de la feuille rangée', refs: true },
       { kind: 'text', key: 'title', label: 'Titre sur la poche' },
       { kind: 'text', key: 'text', label: 'Texte sur la poche', multiline: true },
     ],

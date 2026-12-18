@@ -5,18 +5,30 @@
  */
 import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
-import { effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
+import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
+import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
 import { richTexts } from './effects';
 import { allSheets, faceName, formatDays, stepNumbers } from './pack';
-import type { Block, Effect, Pack, Sheet } from './types';
+import type { Block, Effect, Inline, Pack, RichText, Sheet } from './types';
+
+/** Rich texts inside a data item. */
+function allRich(value: unknown, out: RichText[] = []): RichText[] {
+  if (Array.isArray(value)) {
+    if (value.length && value.every((v) => v && typeof v === 'object' && typeof (v as Inline).type === 'string')) out.push(value as RichText);
+    else value.forEach((v) => allRich(v, out));
+  } else if (value && typeof value === 'object') Object.values(value).forEach((v) => allRich(v, out));
+  return out;
+}
 
 export type IssueLevel = 'error' | 'warning';
 
 export interface Issue {
   level: IssueLevel;
   message: string;
-  /** Where: « Jour 1 · Face 4 · §5 ». */
+  /** Where: « Jour 1 · Face 4 · §5 », or « Données du pack · Repères ». */
   where: string;
+  /** In the pack data or the pack sheet rather than on a face: the list opens the data panel. */
+  data?: boolean;
   sheetId: string;
   faceIndex: number;
   blockId?: string;
@@ -115,6 +127,30 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
         err(`Un effet vise l'issue « ${effect.target.outcome} », qui n'existe plus.`);
     }
   }
+
+  // ---- Un renvoi (§ ou jour) pointe dans le vide ----
+  // Written ones are linked when typed or opened (refs.ts): what is left
+  // as text has no target.
+  const refIdx = refIndex(pack);
+  const refNums = refNumbers(pack);
+  for (const { sheet, faceIndex, top, block } of places) {
+    const texts = allStrings(block.params);
+    for (const rt of richTexts({ ...block, children: undefined } as Block))
+      for (const item of rt) if (item.type === 'dayRef' && !refNums.has(item.ref)) add('error', 'Un renvoi de jour vise un en-tête de jour supprimé.', sheet, faceIndex, top, block);
+    for (const message of new Set(texts.flatMap((t) => brokenRefs(t, refIdx, refNums)))) add('error', message, sheet, faceIndex, top, block);
+  }
+  const dataIssue = (message: string, where: string) =>
+    issues.push({ level: 'error', message, where, data: true, sheetId: pack.sheets[0]?.id ?? '', faceIndex: 0 });
+  for (const section of DATA_SECTIONS) {
+    for (const item of pack.data[section.kind] as unknown as Record<string, unknown>[]) {
+      const name = String(item.name ?? item.title ?? item.subject ?? '');
+      const found = new Set(allStrings(item).flatMap((t) => brokenRefs(t, refIdx, refNums)));
+      for (const rt of allRich(item)) for (const i of rt) if ((i.type === 'stepRef' || i.type === 'dayRef') && !refNums.has(i.ref)) found.add('Un renvoi vise un élément supprimé.');
+      for (const message of found) dataIssue(message, `Données du pack · ${section.itemLabel} « ${name} »`);
+    }
+  }
+  for (const row of pack.nightRows) for (const message of new Set(allStrings(row).flatMap((t) => brokenRefs(t, refIdx, refNums)))) dataIssue(message, 'Fiche du pack · lignes de nuit communes');
+  for (const message of brokenRefs(pack.newRule, refIdx, refNums)) dataIssue(message, 'Fiche du pack · règle nouvelle');
 
   // ---- Un jour n'a pas d'en-tête ou pas de bandeau de fin ----
   const days = new Map<number, { header: boolean; banner: boolean; sheet: Sheet; faceIndex: number }>();

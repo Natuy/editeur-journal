@@ -2,7 +2,8 @@
 import { useMemo } from 'preact/hooks';
 import { TEMPLATES, type Template } from '../../config/formats';
 import { describe } from '../../layout/overflow';
-import { allSheets, faceName, stepNumbers } from '../../model/pack';
+import { allSheets, faceName } from '../../model/pack';
+import { refNumbers } from '../../model/refs';
 import { packSheetOf, RenderContext, type RenderContextValue } from '../../render/context';
 import { Face } from '../../render/Face';
 import * as actions from '../actions';
@@ -10,6 +11,9 @@ import { useStore } from '../store';
 import { InlineEditor } from './InlineEditor';
 import { ChecksPage, MapPage, PlayPage } from './Pages';
 import { Palette } from './Palette';
+import { LandmarkPage } from './LandmarkGraph';
+import { draggedLibraryModel, draggedType, endDrag } from './drag';
+import { placeFromLibrary } from '../game';
 
 /** Render context of the editor canvas: selection marker and in-place editing. */
 function useCanvasContext(selectedId?: string): RenderContextValue {
@@ -24,7 +28,7 @@ function useCanvasContext(selectedId?: string): RenderContextValue {
 export function useRenderContext(selectedId?: string): RenderContextValue {
   const pack = useStore((s) => s.history.present);
   const assets = useStore((s) => s.assets);
-  const numbers = useMemo(() => stepNumbers(pack), [pack]);
+  const numbers = useMemo(() => refNumbers(pack), [pack]);
   const sheet = useMemo(() => packSheetOf(pack), [pack]);
   return useMemo(
     () => ({ numbers, data: pack.data, nightRows: pack.nightRows, pack: sheet, resolveAsset: (p: string) => assets.get(p), selectedId }),
@@ -54,6 +58,61 @@ function nearest(texts: HTMLElement[], x: number, y: number): HTMLElement | null
   return found;
 }
 
+// ---- Drop from the palette ----
+
+let marked: HTMLElement | undefined;
+
+/** Draws the drop indicator on an element (block or face); none clears it. */
+function mark(el?: HTMLElement, where?: string): void {
+  if (marked && marked !== el) delete marked.dataset.drop;
+  marked = el;
+  if (el && where) el.dataset.drop = where;
+}
+
+/** Where the dragged component would land, from the pointer position. */
+function dropAt(e: DragEvent, faceId: string): actions.DropTarget | undefined {
+  const type = draggedType(e);
+  if (!type) return undefined;
+  const chain: { id: string; after: boolean }[] = [];
+  for (let el = (e.target as HTMLElement).closest<HTMLElement>('[data-block-id]'); el; el = el.parentElement?.closest<HTMLElement>('[data-block-id]') ?? null) {
+    const r = el.getBoundingClientRect();
+    chain.push({ id: el.dataset.blockId!, after: e.clientY > r.top + r.height / 2 });
+  }
+  return actions.dropTarget(type, faceId, chain);
+}
+
+function onDragOver(e: DragEvent, faceId: string): void {
+  if (!draggedType(e)) return;
+  const target = dropAt(e, faceId);
+  const frame = e.currentTarget as HTMLElement;
+  if (!target) {
+    mark();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+    return;
+  }
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  const el = target.blockId ? frame.querySelector<HTMLElement>(`[data-block-id="${target.blockId}"]`) : frame.querySelector<HTMLElement>('.face');
+  mark(el ?? undefined, target.blockId ? target.where : 'into');
+}
+
+function onDrop(e: DragEvent, faceId: string): void {
+  const type = draggedType(e);
+  const target = dropAt(e, faceId);
+  const model = draggedLibraryModel();
+  mark();
+  endDrag();
+  if (!type || !target) return;
+  e.preventDefault();
+  if (model) placeFromLibrary(model, target.at);
+  else actions.insertAt(type, target.at);
+}
+
+function onDragLeave(e: DragEvent): void {
+  const frame = e.currentTarget as HTMLElement;
+  if (!frame.contains(e.relatedTarget as Node | null)) mark();
+}
+
 export function Canvas() {
   const pack = useStore((s) => s.history.present);
   const view = useStore((s) => s.view);
@@ -64,6 +123,7 @@ export function Canvas() {
   const ctx = useCanvasContext(selectedId);
   const page = useStore((s) => s.page);
   if (page === 'map') return <MapPage />;
+  if (page === 'landmarks') return <LandmarkPage />;
   if (page === 'checks') return <ChecksPage />;
   if (page === 'play') return <PlayPage />;
 
@@ -118,7 +178,11 @@ export function Canvas() {
                   {faceName(sheet, faceIndex)}
                   {result ? ` · ${describe(result)}` : ''}
                 </output>
-                <div class={`face-frame${frameSize ? ` face-frame--${frameSize}` : ''}`} onClick={(e) => onClick(e as unknown as MouseEvent, face.id)}>
+                <div class={`face-frame${frameSize ? ` face-frame--${frameSize}` : ''}`} onClick={(e) => onClick(e as unknown as MouseEvent, face.id)}
+                  onDragOver={(e) => onDragOver(e as unknown as DragEvent, face.id)}
+                  onDragLeave={(e) => onDragLeave(e as unknown as DragEvent)}
+                  onDrop={(e) => onDrop(e as unknown as DragEvent, face.id)}
+                >
                   <Face sheet={sheet} faceIndex={faceIndex} side={spread ? (i === 0 ? 'left' : 'right') : undefined} />
                 </div>
               </div>

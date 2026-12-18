@@ -65,6 +65,7 @@ const NODES = [
   inlineNode('defeatBadge', { symbol: '●' }, (a) => ({ type: 'defeat', symbol: a.symbol as DefeatSymbol })),
   inlineNode('boxSymbol', { symbol: '●' }, (a) => ({ type: 'symbol', symbol: a.symbol as DefeatSymbol })),
   inlineNode('stepRef', { ref: '' }, (a) => ({ type: 'stepRef', ref: String(a.ref) })),
+  inlineNode('dayRef', { ref: '' }, (a) => ({ type: 'dayRef', ref: String(a.ref) })),
   inlineNode('echoRef', { subject: '', outcome: '', pack: '', ref: null }, (a) => echoOf(a)),
 ];
 
@@ -83,6 +84,8 @@ export function inlineToNode(item: Exclude<Inline, { type: 'text' }>): JSONConte
       return { type: 'boxSymbol', attrs: { symbol: item.symbol } };
     case 'stepRef':
       return { type: 'stepRef', attrs: { ref: item.ref } };
+    case 'dayRef':
+      return { type: 'dayRef', attrs: { ref: item.ref } };
     case 'echoRef':
       return { type: 'echoRef', attrs: { subject: item.subject, outcome: item.outcome, pack: item.pack, ref: item.ref ?? null } };
   }
@@ -134,6 +137,9 @@ export function fromDoc(doc: JSONContent): RichText {
         break;
       case 'stepRef':
         out.push({ type: 'stepRef', ref: String(a.ref ?? '') });
+        break;
+      case 'dayRef':
+        out.push({ type: 'dayRef', ref: String(a.ref ?? '') });
         break;
       case 'echoRef': {
         // Keep the current subject of an echo of this pack as its fallback.
