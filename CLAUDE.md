@@ -17,7 +17,7 @@ Ne modifie pas ces deux fichiers sauf si la tâche le demande. Si une décision 
 - **Composant** : bloc qu'on place avec l'éditeur et dont l'affichage ne varie jamais ; l'auteur ne saisit que ses paramètres. Le catalogue est fixe : l'auteur ne peut pas en créer.
 - **Composant en ligne** : élément placé dans un texte (balise de test, mot-clé de repère, renvoi d'étape…).
 - **Données du pack** : repères, quêtes, pistes, ressources, environnements, encarts de défaite et échos, déclarés une fois. Les composants y renvoient au lieu de répéter des noms en texte libre.
-- **Effets** : pour chaque étape, ce qu'elle donne, consomme ou requiert, saisi à part du texte.
+- **Effets** : pour chaque étape, ce qu'elle donne, consomme ou requiert, saisi à part du texte, avec une condition facultative (réussite ou échec d'un test, victoire ou défaite d'un combat). Le combat d'un Bloc ennemi se déclare aussi comme effet.
 
 ## Décisions techniques
 
