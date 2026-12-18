@@ -25,16 +25,16 @@ export function esc(text: string): Html {
 // ---- Inline components ----
 
 /** Balise de test: « Test Force ND 8 ». */
-export const testTag = (stat: string, nd: number): Html => `<span class="t">Test ${esc(stat)} ND ${nd}</span>`;
+export const testTag = (stat: string, nd: number): Html => `<span class="test-tag">Test ${esc(stat)} ND ${nd}</span>`;
 
 /** Mot-clé: a marker, quest or quest step. */
-export const keyword = (name: string): Html => `<span class="k">${esc(name)}</span>`;
+export const keyword = (name: string): Html => `<span class="keyword">${esc(name)}</span>`;
 
 /** Badge d'environnement: « ◐ Obscur ». */
-export const envBadge = (icon: string, name: string): Html => `<span class="dark">${esc(icon)} ${esc(name)}</span>`;
+export const envBadge = (icon: string, name: string): Html => `<span class="env-badge">${esc(icon)} ${esc(name)}</span>`;
 
 /** Badge de défaite: « 0 PV : encart ■ ». */
-export const defeatBadge = (symbol: string): Html => `<span class="dz">0 PV : encart ${esc(symbol)}</span>`;
+export const defeatBadge = (symbol: string): Html => `<span class="defeat-badge">0 PV : encart ${esc(symbol)}</span>`;
 
 // ---- Titles and text ----
 
@@ -47,7 +47,7 @@ export interface DayHeaderParams {
 /** En-tête de jour. */
 export function dayHeader({ day, environment, defeatSymbol }: DayHeaderParams): Html {
   const env = environment ? ` · ${envBadge(environment.icon, environment.name)}` : '';
-  return `<p class="day">Jour ${day}${env} ${defeatBadge(defeatSymbol)}</p>`;
+  return `<p class="day-header">Jour ${day}${env} ${defeatBadge(defeatSymbol)}</p>`;
 }
 
 /** Titre de page. */
@@ -65,14 +65,14 @@ export const list = (items: Html[]): Html => `<ul>${items.map((i) => `<li>${i}</
 
 /** Illustration. */
 export const illustration = (src: string, alt: string): Html =>
-  `<img class="ill" src="${esc(src)}" alt="${esc(alt)}">`;
+  `<img class="illustration" src="${esc(src)}" alt="${esc(alt)}">`;
 
 /** Consigne de tourne. */
-export const turnHint = (text: Html): Html => `<p class="hint">${text}</p>`;
+export const turnHint = (text: Html): Html => `<p class="turn-hint">${text}</p>`;
 
 /** Étape: numbered badge and title, then child components. */
 export function step(number: number, title: string, children: Html[]): Html {
-  return `<div class="p"><b class="n">${number}</b><h3>${esc(title)}</h3>\n${children.join('\n')}</div>`;
+  return `<div class="step"><b class="step-number">${number}</b><h3 class="step-title">${esc(title)}</h3>\n${children.join('\n')}</div>`;
 }
 
 // ---- Game blocks ----
@@ -98,14 +98,14 @@ export interface ResultRow {
 
 /** Table de résultats: lines starting with a bold die range. */
 export function resultTable(rows: ResultRow[]): Html {
-  return `<ul class="rt">${rows.map((r) => `<li><b>${esc(r.range)} :</b> ${r.text}</li>`).join('')}</ul>`;
+  return `<ul class="result-table">${rows.map((r) => `<li><b>${esc(r.range)} :</b> ${r.text}</li>`).join('')}</ul>`;
 }
 
 /** Piste de cases. */
 export function track(boxes: number, opts: { countdown?: boolean; inline?: boolean } = {}): Html {
   const tag = opts.inline ? 'span' : 'div';
-  const cls = opts.countdown ? 'hp cd' : 'hp';
-  return `<${tag} class="${cls}">${'<i></i>'.repeat(boxes)}</${tag}>`;
+  const cls = opts.countdown ? 'track track--countdown' : 'track';
+  return `<${tag} class="${cls}">${'<i class="track-box"></i>'.repeat(boxes)}</${tag}>`;
 }
 
 // ---- Combat ----
