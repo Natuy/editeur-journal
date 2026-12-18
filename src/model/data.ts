@@ -57,10 +57,11 @@ export const DATA_SECTIONS: DataSection[] = [
     itemLabel: 'Piste',
     fields: [
       { kind: 'text', key: 'name', label: 'Nom' },
-      { kind: 'number', key: 'boxes', label: 'Nombre de cases', min: 1, max: 40 },
+      { kind: 'boolean', key: 'perDay', label: 'Une case par jour du pack, numérotée' },
+      { kind: 'number', key: 'boxes', label: 'Nombre de cases', min: 1, max: 40, when: (v) => !v.perDay },
       { kind: 'boolean', key: 'countdown', label: 'Compte à rebours' },
     ],
-    newItem: () => ({ id: newId(), name: 'Nouvelle piste', boxes: 5, countdown: false }),
+    newItem: () => ({ id: newId(), name: 'Nouvelle piste', boxes: 5, countdown: false, perDay: false }),
   },
   {
     kind: 'resources',

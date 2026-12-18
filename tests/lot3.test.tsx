@@ -61,21 +61,21 @@ describe('chemise', () => {
     expect(text).toContain('Test Agilité ND 8');
   });
 
-  it('renders the review face: steps §18–19, nested list, echo reference, next pack', () => {
+  it('renders the review face: « Faire son sac » §19 and the next pack', () => {
     const html = render(pack.folder, 2);
     const text = plain(html);
-    expect(text).toContain('18Épilogue');
-    expect(text).toContain('19Récompenses');
+    expect(text).toMatch(/19Faire son sac.*Tu emportes.*Pack 2 · Les marais de sel/s);
+    expect(html).toContain('class="sort-columns"');
+    expect(text).not.toContain('Épilogue');
+  });
+
+  it('closes day 7 with the epilogue §17 and the rewards §18, before the end banner', () => {
+    const html = render(pack.sheets[5], 1);
+    const text = plain(html);
+    expect(text).toMatch(/17Épilogue.*18Récompenses.*Fin du pack/s);
     expect(text).not.toContain('Faire son sac');
     expect(html).toMatch(/<li><span>Coche tes échos au dos de la chemise, un choix par ligne :<\/span><ul><li>/);
     expect(html).toContain('<span class="echo-ref"><b>Joris : sauvé</b> (Le chant sous Creuxval)</span>');
-    expect(text).toContain('Pack 2 · Les marais de sel');
-  });
-
-  it('has « Faire son sac » and its sort columns on the verso of day 7, before the end banner', () => {
-    const html = render(pack.sheets[5], 1);
-    expect(plain(html)).toMatch(/17Faire son sac.*Tu emportes.*Fin du pack/s);
-    expect(html).toContain('class="sort-columns"');
   });
 
   it('renders the back: echo lines, journal and pocket', () => {
@@ -127,16 +127,16 @@ describe('rabat personnage', () => {
     }
   });
 
-  it('follows the prototype', () => {
+  it('follows the prototype, as printed: no gauge, no screen message, no button', () => {
     const html = render(pack.characterFlap, 0);
     const text = plain(html);
     expect(html).toContain('<h2 class="flap-title">Personnage</h2>');
-    expect(text).toContain('Aucun trait choisi : commence par la feuille de création.');
+    expect(text).toContain('Trait choisi sur la feuille de création :');
     expect(text).toContain('Fatigue (sur 10)0');
     expect(text).toContain('Charges de la torche3');
-    expect(html).toMatch(/class="gauge gauge--accent"[^>]*><i style="width:100%;"/);
-    expect(html).toMatch(/class="gauge gauge--ore"[^>]*><i style="width:0%;"/);
-    expect(text).toContain('Ouvrir la page de défaite');
+    expect(html).not.toContain('class="gauge');
+    expect(html).not.toContain('help-button');
+    expect(text).not.toContain('Aucun trait choisi');
     expect(checkFace(pack.characterFlap.faces[0], 'characterFlap')).toEqual([]);
   });
 

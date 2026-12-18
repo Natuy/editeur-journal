@@ -28,7 +28,11 @@ export interface Game {
 export const GAME_FILE_KIND = 'editeur-journal/game';
 export const GAME_FILE_VERSION = 1;
 
-/** Character flap of the prototype (#flapL). */
+/**
+ * Character flap of the prototype (#flapL), as printed: what only makes
+ * sense on a screen (bars that fill, « aucun trait choisi », buttons that
+ * open a page) is left out.
+ */
 export function defaultCharacterFlap(): Sheet {
   const sheet = createSheet('characterFlap', 'characterFlap');
   const counter = (resource: string, max: number | null = null) => createBlock('counter', { resource, label: '', start: null, max });
@@ -38,11 +42,9 @@ export function defaultCharacterFlap(): Sheet {
     createBlock('traitBox', {}),
     title('Points de vie'),
     counter('game:pv'),
-    createBlock('gauge', { counter: 'game:pv', max: 10, color: 'accent' }),
     counter('game:pvmax'),
     title('Fatigue'),
     counter('game:fatigue', 10),
-    createBlock('gauge', { counter: 'game:fatigue', max: 10, color: 'ore' }),
     createBlock('faceNote', { text: 'Au-delà de 10, chaque point en trop fait perdre 1 PV.' }),
     title('Caractéristiques'),
     counter('game:force'),
@@ -68,7 +70,7 @@ export function defaultCharacterFlap(): Sheet {
     title('À 0 PV'),
     createBlock('helpBox', {
       text: [rich("Lis l'encart indiqué à côté du titre du jour, sur la page de défaite (face 2 de la chemise).")],
-      button: 'Ouvrir la page de défaite',
+      button: '',
     }),
     title('Notes et objets uniques'),
     createBlock('freeText', { placeholder: 'Objets uniques et leurs effets, souvenirs utiles…', lines: 3 }),

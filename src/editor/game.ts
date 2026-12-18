@@ -3,7 +3,7 @@
  * whenever the character flap held by the current pack changes (edit, undo,
  * redo), exported and imported as its own file.
  */
-import { getGame, parseGame, publishEchoes, serializeGame, setGame, type Game } from '../model/game';
+import { defaultCharacterFlap, getGame, parseGame, publishEchoes, serializeGame, setGame, type Game } from '../model/game';
 import { apply, notify } from './actions';
 import { download } from './files';
 import { getState, pack, subscribe } from './store';
@@ -73,4 +73,15 @@ export function publishPackEchoes(): void {
 export function publishedEchoes(): Game['echoes'] {
   const title = pack().title;
   return getGame().echoes.filter((e) => e.pack !== title);
+}
+
+/** Puts back the default character flap (undoable; saved in the game like any edit). */
+export function resetCharacterFlap(): void {
+  const old = pack().characterFlap;
+  const flap = defaultCharacterFlap();
+  // Same sheet and face ids: the view and the overflow measure stay on it.
+  flap.id = old.id;
+  flap.faces[0].id = old.faces[0].id;
+  apply({ ...pack(), characterFlap: flap }, 'game:reset');
+  notify('Rabat personnage rétabli (version imprimée par défaut).');
 }

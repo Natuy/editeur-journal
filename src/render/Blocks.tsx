@@ -456,7 +456,7 @@ function RulesBox({ block }: Props<'rulesBox'>) {
 /** Boxes and style of a Piste de cases: its own, or those of the declared track. */
 export function trackShape(params: BlockOf<'track'>['params'], data: PackData, days = 0) {
   const linked = params.track ? data.tracks.find((t) => t.id === params.track) : undefined;
-  const perDay = !linked && params.perDay === true;
+  const perDay = linked?.perDay === true;
   return {
     label: params.label.trim() || linked?.name || '',
     boxes: linked ? linked.boxes : perDay ? days : params.boxes,
@@ -569,6 +569,11 @@ function Enemy({ block }: Props<'enemy'>) {
       </table>
     </div>
   );
+}
+
+/** Saut de colonne: nothing printed; the next block starts a column. */
+function ColumnBreak({ block }: Props<'columnBreak'>) {
+  return <div class="column-break" {...useBlockAttrs(block)} />;
 }
 
 function SectionTitle({ block }: Props<'sectionTitle'>) {
@@ -866,6 +871,7 @@ const VIEWS: { [T in Block['type']]: (props: Props<T>) => ComponentChildren } = 
   track: Track,
   enemy: Enemy,
   sectionTitle: SectionTitle,
+  columnBreak: ColumnBreak,
   counter: Counter,
   checkbox: Checkbox,
   packNumber: PackNumber,

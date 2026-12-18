@@ -881,3 +881,21 @@ button.primary {
   border-color: #f0b44c !important;
   color: #f0b44c !important;
 }
+
+/* Saut de colonne: shown on the canvas only, without taking any room. */
+.canvas .column-break {
+  position: relative;
+}
+.canvas .column-break::before {
+  content: '↱ colonne suivante';
+  position: absolute;
+  top: 0;
+  right: 0;
+  font: 600 0.7rem 'Alegreya Sans', sans-serif;
+  color: var(--ui-accent);
+  border: 1px dashed var(--ui-accent);
+  border-radius: 4px;
+  padding: 0 0.3rem;
+  background: #fffc;
+  cursor: pointer;
+}
