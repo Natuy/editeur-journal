@@ -10,7 +10,7 @@ import { allowedTypes, checkFace, surfaceOf } from '../model/placement';
 import { newId } from '../model/ids';
 import type { Block, BlockType, DataRef, Effect, Pack, PackData, TemplateId } from '../model/types';
 import { revokeAll, type AssetMap } from './assets';
-import { getState, pack, setState, type ViewRef } from './store';
+import { getState, pack, PANEL_WIDTH, saveLayout, setState, type ViewRef } from './store';
 
 let noticeId = 0;
 export function notify(text: string, kind: 'info' | 'error' = 'info'): void {
@@ -128,12 +128,35 @@ export function selectBlock(id: string | undefined): void {
   });
 }
 
+/** Starts editing a text on the face, at the point double-clicked. */
+export function startInlineEdit(blockId: string, path: string, x: number, y: number): void {
+  if (getState().selectedBlockId !== blockId) selectBlock(blockId);
+  setState({ inlineEdit: { blockId, path, x, y } });
+}
+
+/** Ends the in-place edit; the panel's fields reload what was typed. */
+export function endInlineEdit(): void {
+  if (!getState().inlineEdit) return;
+  setState((s) => ({ inlineEdit: undefined, externalRevision: s.externalRevision + 1 }));
+}
+
 export function setActiveFace(faceId: string): void {
   setState({ activeFaceId: faceId, selectedBlockId: undefined });
 }
 
+/** Page format of the pack (saved with it, can be undone). */
 export function setFormat(formatId: FormatId): void {
-  setState({ formatId });
+  apply(ops.updatePack(pack(), { format: formatId }), 'pack:format');
+}
+
+export function toggleTree(): void {
+  setState((s) => ({ treeCollapsed: !s.treeCollapsed }));
+  saveLayout();
+}
+
+export function setPanelWidth(width: number, save = false): void {
+  setState({ panelWidth: Math.round(Math.min(PANEL_WIDTH.max, Math.max(PANEL_WIDTH.min, width))) });
+  if (save) saveLayout();
 }
 
 export function setZoom(zoom: number): void {

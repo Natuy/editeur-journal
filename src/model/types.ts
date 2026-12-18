@@ -292,6 +292,8 @@ export interface Sheet {
 
 export interface Pack {
   id: string;
+  /** Page format of the pack (id of a format in config/formats.ts). */
+  format: string;
   number: number;
   title: string;
   synopsis: string;

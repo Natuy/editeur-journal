@@ -14,7 +14,7 @@ import Document from '@tiptap/extension-document';
 import Italic from '@tiptap/extension-italic';
 import Paragraph from '@tiptap/extension-paragraph';
 import Text from '@tiptap/extension-text';
-import { normalize, resolveInline, type InlineContext } from '../model/richtext';
+import { normalize, resolveInline, toPlain, type InlineContext } from '../model/richtext';
 import type { DataRefKind, DefeatSymbol, Inline, Mark, RichText } from '../model/types';
 import { SuggestExtension } from './suggest';
 
@@ -162,6 +162,35 @@ export function createRichTextEditor(
     content: toDoc(value),
     editorProps: { attributes: { class: 'rt-input', 'data-placeholder': placeholder, spellcheck: 'true', lang: 'fr' } },
     onUpdate: ({ editor }) => onChange(fromDoc(editor.getJSON())),
+  });
+}
+
+/** Paragraph shown as an inline span: the editor sits inside a text of the face. */
+const InlineParagraph = Paragraph.extend({
+  renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes), 0],
+});
+
+/**
+ * Editor mounted in a text of the face (in-place editing). `rich`: bold,
+ * italic and inline components, with « @ » and « / »; otherwise plain text.
+ */
+export function createInlineEditor(
+  element: HTMLElement,
+  value: RichText | string,
+  rich: boolean,
+  onChange: (value: RichText | string) => void,
+): Editor {
+  const extensions = rich ? [SingleParagraph, InlineParagraph, Text, Bold, Italic, ...NODES, SuggestExtension] : [SingleParagraph, InlineParagraph, Text];
+  const doc = typeof value === 'string' ? toDoc(value ? [{ type: 'text', text: value }] : []) : toDoc(value);
+  return new Editor({
+    element,
+    extensions,
+    content: doc,
+    editorProps: { attributes: { class: 'inline-edit-input', spellcheck: 'true', lang: 'fr' } },
+    onUpdate: ({ editor }) => {
+      const rt = fromDoc(editor.getJSON());
+      onChange(rich ? rt : toPlain(rt));
+    },
   });
 }
 

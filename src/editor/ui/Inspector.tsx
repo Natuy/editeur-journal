@@ -1,10 +1,10 @@
 /** Parameter panel: the selected component, or the sheet, or the pack. */
-import { CATALOG, EFFECT_TYPES, NIGHT_ROW_FIELDS } from '../../model/catalog';
+import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS } from '../../model/catalog';
 import { DATA_SECTIONS, refName } from '../../model/data';
-import { allSheets, findBlock, formatDays, parseDays, stepNumbers, technicalSheetText } from '../../model/pack';
+import { allSheets, findBlock, packFormat, formatDays, parseDays, stepNumbers, technicalSheetText } from '../../model/pack';
 import { toPlain } from '../../model/richtext';
 import type { Block, Pack, PackData, Sheet } from '../../model/types';
-import { TEMPLATES } from '../../config/formats';
+import { FORMATS, TEMPLATES, type FormatId } from '../../config/formats';
 import * as actions from '../actions';
 import { exportGame, importGame, publishPackEchoes } from '../game';
 import { getGame } from '../../model/game';
@@ -65,7 +65,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
   return (
     <section class="panel" aria-label={`Paramètres : ${def.label}`}>
       <header class="panel-head">
-        <h2>{def.label}</h2>
+        <h2 title={DESCRIPTIONS[block.type]}>{def.label}</h2>
         <div class="panel-actions">
           <button type="button" class="icon" title="Monter" disabled={loc.index === 0} onClick={() => actions.moveSelected(-1)}>
             ↑
@@ -81,7 +81,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
           </button>
         </div>
         {loc.parent && (
-          <button type="button" class="link" onClick={() => actions.selectBlock(loc.parent!.id)}>
+          <button type="button" class="link" title={DESCRIPTIONS[loc.parent.type]} onClick={() => actions.selectBlock(loc.parent!.id)}>
             ← Dans : {CATALOG[loc.parent.type].label} {blockSummary(loc.parent, numbers, pack.data)}
           </button>
         )}
@@ -101,6 +101,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
       ) : (
         <div key={block.id}>
           {def.note && <p class="muted small">{def.note}</p>}
+          <p class="muted small">Astuce : double-clique sur un texte de la face pour l'écrire directement dans la page.</p>
           {visibleFields(def.fields, params).map((field) => (
             <FieldEditor
               key={field.key}
@@ -118,7 +119,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
             <ol>
               {block.children.map((c) => (
                 <li key={c.id}>
-                  <button type="button" class="link" onClick={() => actions.selectBlock(c.id)}>
+                  <button type="button" class="link" title={DESCRIPTIONS[c.type]} onClick={() => actions.selectBlock(c.id)}>
                     {CATALOG[c.type].label}
                     {blockSummary(c, numbers, pack.data) && <small> · {blockSummary(c, numbers, pack.data)}</small>}
                   </button>
@@ -269,6 +270,17 @@ function PackPanel({ pack }: { pack: Pack }) {
       <header class="panel-head">
         <h2>Fiche du pack</h2>
       </header>
+      <div class="field">
+        <label for="pack-format">Format des pages</label>
+        <select id="pack-format" value={packFormat(pack).id} onChange={(e) => actions.setFormat(e.currentTarget.value as FormatId)}>
+          {Object.values(FORMATS).map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.label}
+            </option>
+          ))}
+        </select>
+        <p class="muted small">Toutes les faces du pack, l'aperçu, le contrôle de débordement et l'impression suivent ce format.</p>
+      </div>
       <NumberField label="Numéro" value={pack.number} min={1} onChange={(v) => actions.updatePack({ number: v }, 'number')} />
       <TextField label="Titre" value={pack.title} onChange={(v) => actions.updatePack({ title: v }, 'title')} />
       <TextField label="Synopsis" multiline value={pack.synopsis} onChange={(v) => actions.updatePack({ synopsis: v }, 'synopsis')} />

@@ -1,8 +1,19 @@
-import { createContext } from 'preact';
+import { createContext, type ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
 import { emptyData } from '../model/data';
 import { technicalSheetText } from '../model/pack';
-import type { NightRow, Pack, PackData } from '../model/types';
+import type { Block, NightRow, Pack, PackData } from '../model/types';
+
+/**
+ * Editing a text in place (editor canvas only). The editor itself lives in
+ * the editor layer: rendering does not depend on the text editor.
+ */
+export interface InlineEditing {
+  /** The text being edited, if any. */
+  active?: { blockId: string; path: string };
+  /** Shown in place of the text being edited. */
+  Editor: (props: { block: Block; path: string; rich: boolean }) => ComponentChildren;
+}
 
 /** What the chemise components read from the pack sheet. */
 export interface PackSheet {
@@ -33,6 +44,8 @@ export interface RenderContextValue {
   resolveAsset: (path: string) => ResolvedAsset | undefined;
   /** Editor only: the selected block gets a marker attribute (no effect on layout). */
   selectedId?: string;
+  /** Editor canvas only: texts can be edited in place. */
+  edit?: InlineEditing;
 }
 
 export const RenderContext = createContext<RenderContextValue>({

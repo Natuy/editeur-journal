@@ -40,7 +40,7 @@ textarea {
 /* ---- Layout ---- */
 .app {
   display: grid;
-  grid-template: 'top top top' auto 'left center right' 1fr / 230px minmax(0, 1fr) 360px;
+  grid-template: 'top top top' auto 'left center right' 1fr / 230px minmax(0, 1fr) var(--panel-w, 360px);
   height: 100vh;
 }
 .toolbar {
@@ -55,9 +55,37 @@ textarea {
   grid-area: center;
   overflow: auto;
 }
-.right {
-  grid-area: right;
+.app--tree-collapsed {
+  grid-template-columns: 2.4rem minmax(0, 1fr) var(--panel-w, 360px);
+}
+.left {
+  position: relative;
+}
+.tree-toggle {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 2;
+  min-height: 1.7rem !important;
+  min-width: 1.7rem;
+  padding: 0 !important;
+  border: 1px solid var(--ui-line-dark);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-fg);
+  font-weight: 700;
+}
+.app--tree-collapsed .tree-toggle {
+  right: 0.35rem;
+}
+.right-scroll {
+  height: 100%;
   overflow: auto;
+}
+.right {
+  position: relative;
+  grid-area: right;
+  overflow: hidden;
   background: var(--ui-panel);
   color: var(--ui-ink);
 }
@@ -147,10 +175,44 @@ button.primary {
 .toolbar .primary {
   color: var(--ui-ink);
 }
+.menu {
+  position: relative;
+}
+.menu-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 15rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.3rem;
+  background: var(--ui-panel);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #0006;
+}
+.toolbar .menu-list button {
+  border: 0;
+  text-align: start;
+  color: var(--ui-ink);
+  background: transparent;
+  border-radius: 5px;
+}
+.toolbar .menu-list button:hover,
+.toolbar .menu-list button:focus-visible {
+  background: #fff;
+}
+.menu-list hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--ui-line);
+  margin: 0.25rem 0;
+}
 
 /* ---- Tree ---- */
 .tree {
   padding: 0.75rem;
+  padding-top: 2.4rem;
 }
 .tree button {
   display: block;
@@ -166,6 +228,21 @@ button.primary {
 .tree button.current {
   background: var(--ui-fg);
   color: var(--ui-ink);
+}
+.resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 5;
+}
+.resizer:hover,
+.resizer:focus-visible {
+  background: var(--ui-accent);
+  opacity: 0.5;
 }
 .tree-pack {
   font: 700 1.05rem 'Alegreya SC', Georgia, serif;
@@ -314,7 +391,18 @@ button.primary {
 }
 
 /* ---- Palette ---- */
+/*
+ * Fixed height: the palette changes with the selection, the faces below it
+ * must not move (a double-click would land elsewhere). Groups sit side by
+ * side; a long list scrolls inside.
+ */
 .palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr));
+  align-items: start;
+  gap: 0 1.2rem;
+  height: 11.5rem;
+  overflow: auto;
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--ui-line-dark);
@@ -347,6 +435,9 @@ button.primary {
 }
 .panel-head {
   margin-bottom: 0.6rem;
+}
+.panel h2[title] {
+  cursor: help;
 }
 .panel h2 {
   font: 700 1.25rem/1.1 'Alegreya SC', Georgia, serif;
@@ -717,4 +808,18 @@ button.primary {
 }
 .tree-folder .tree-sheet-head {
   cursor: default;
+}
+
+/* ---- Editing a text in place, on the face ---- */
+.face [data-edit] {
+  cursor: text;
+}
+.inline-edit-input {
+  display: inline;
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+.inline-edit-input:focus-visible {
+  outline: 2px solid var(--ui-accent);
 }

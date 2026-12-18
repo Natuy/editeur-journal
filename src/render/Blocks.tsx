@@ -11,6 +11,7 @@ import { findResource, refName, refReminder } from '../model/data';
 import { isEmpty, resolveInline } from '../model/richtext';
 import type { Block, BlockOf, NightRow, PackData } from '../model/types';
 import { useRender } from './context';
+import { Editable } from './Editable';
 import { RichText } from './RichText';
 import { sanitizeSvg } from './svg';
 
@@ -36,7 +37,12 @@ function DayHeader({ block }: Props<'dayHeader'>) {
   return (
     <p class="day-header" {...useBlockAttrs(block)}>
       Jour {day}
-      {subtitle ? ` · ${subtitle}` : ''}
+      {subtitle ? ' · ' : ''}
+      {subtitle && (
+        <Editable block={block} path="subtitle">
+          {subtitle}
+        </Editable>
+      )}
       {env ? (subtitle ? ' ' : ' · ') : ''}
       {env && <span class="env-badge">{resolveInline({ type: 'env', ref: env }, { data, numbers: new Map() }).text}</span>}{' '}
       <span class="defeat-badge">0 PV : encart {defeatSymbol}</span>
@@ -45,13 +51,21 @@ function DayHeader({ block }: Props<'dayHeader'>) {
 }
 
 function PageTitle({ block }: Props<'pageTitle'>) {
-  return <h2 {...useBlockAttrs(block)}>{block.params.text}</h2>;
+  return (
+    <h2 {...useBlockAttrs(block)}>
+      <Editable block={block} path="text">
+        {block.params.text}
+      </Editable>
+    </h2>
+  );
 }
 
 function Lede({ block }: Props<'lede'>) {
   return (
     <p class="lede" {...useBlockAttrs(block)}>
-      <RichText value={block.params.text} />
+      <Editable block={block} path="text" rich>
+        <RichText value={block.params.text} />
+      </Editable>
     </p>
   );
 }
@@ -61,7 +75,11 @@ function Step({ block }: Props<'step'>) {
   return (
     <div class="step" {...useBlockAttrs(block)}>
       <b class="step-number">{numbers.get(block.id) ?? '?'}</b>
-      <h3 class="step-title">{block.params.title}</h3>
+      <h3 class="step-title">
+        <Editable block={block} path="title">
+          {block.params.title}
+        </Editable>
+      </h3>
       <Children blocks={block.children} />
     </div>
   );
@@ -70,7 +88,9 @@ function Step({ block }: Props<'step'>) {
 function Paragraph({ block }: Props<'paragraph'>) {
   return (
     <p {...useBlockAttrs(block)}>
-      <RichText value={block.params.text} />
+      <Editable block={block} path="text" rich>
+        <RichText value={block.params.text} />
+      </Editable>
     </p>
   );
 }
@@ -80,12 +100,16 @@ function List({ block }: Props<'list'>) {
     <ul {...useBlockAttrs(block)}>
       {block.params.items.map((item, i) => (
         <li key={i}>
-          <RichText value={item.text} />
+          <Editable block={block} path={`items.${i}.text`} rich>
+            <RichText value={item.text} />
+          </Editable>
           {item.sub.length > 0 && (
             <ul>
               {item.sub.map((sub, j) => (
                 <li key={j}>
-                  <RichText value={sub} />
+                  <Editable block={block} path={`items.${i}.sub.${j}`} rich>
+                    <RichText value={sub} />
+                  </Editable>
                 </li>
               ))}
             </ul>
@@ -120,7 +144,9 @@ function Illustration({ block }: Props<'illustration'>) {
 function TurnHint({ block }: Props<'turnHint'>) {
   return (
     <p class="turn-hint" {...useBlockAttrs(block)}>
-      <RichText value={block.params.text} />
+      <Editable block={block} path="text" rich>
+        <RichText value={block.params.text} />
+      </Editable>
     </p>
   );
 }
@@ -128,7 +154,9 @@ function TurnHint({ block }: Props<'turnHint'>) {
 function FaceNote({ block }: Props<'faceNote'>) {
   return (
     <p class="face-note" {...useBlockAttrs(block)}>
-      {block.params.text}
+      <Editable block={block} path="text">
+        {block.params.text}
+      </Editable>
     </p>
   );
 }
@@ -139,23 +167,36 @@ function Choice({ block }: Props<'choice'>) {
     <div class="choice" {...useBlockAttrs(block)}>
       {!isEmpty(prompt) && (
         <p>
-          <RichText value={prompt} />
+          <Editable block={block} path="prompt" rich>
+            <RichText value={prompt} />
+          </Editable>
         </p>
       )}
       <ul>
         {options.map((o, i) => (
           <li key={i}>
+            <i class="choice-box" />
             {o.label && (
               <>
-                <b>{o.label}</b> :{' '}
+                <b>
+                  <Editable block={block} path={`options.${i}.label`}>
+                    {o.label}
+                  </Editable>
+                </b>{' '}
+                :{' '}
               </>
             )}
-            <RichText value={o.text} />
+            <Editable block={block} path={`options.${i}.text`} rich>
+              <RichText value={o.text} />
+            </Editable>
           </li>
         ))}
         {!isEmpty(passOption) && (
           <li>
-            <RichText value={passOption} />
+            <i class="choice-box" />
+            <Editable block={block} path="passOption" rich>
+              <RichText value={passOption} />
+            </Editable>
           </li>
         )}
       </ul>
@@ -170,13 +211,18 @@ function ResultTable({ block }: Props<'resultTable'>) {
       <ul>
         {rows.map((r, i) => (
           <li key={i}>
-            <b>{r.range} :</b> <RichText value={r.text} />
+            <b>{r.range} :</b>{' '}
+            <Editable block={block} path={`rows.${i}.text`} rich>
+              <RichText value={r.text} />
+            </Editable>
           </li>
         ))}
       </ul>
       {!isEmpty(reroll) && (
         <p>
-          <RichText value={reroll} />
+          <Editable block={block} path="reroll" rich>
+            <RichText value={reroll} />
+          </Editable>
         </p>
       )}
     </div>
@@ -204,7 +250,12 @@ function Shop({ block }: Props<'shop'>) {
 function Consequences({ block }: Props<'consequences'>) {
   return (
     <div class="consequences" {...useBlockAttrs(block)}>
-      <h3>↻ {block.params.title}</h3>
+      <h3>
+        ↻{' '}
+        <Editable block={block} path="title">
+          {block.params.title}
+        </Editable>
+      </h3>
       <Children blocks={block.children} />
     </div>
   );
@@ -213,8 +264,17 @@ function Consequences({ block }: Props<'consequences'>) {
 function EndBanner({ block }: Props<'endBanner'>) {
   return (
     <div class="end-banner" {...useBlockAttrs(block)}>
-      <strong>☾ {block.params.title}</strong>
-      <span>{block.params.instruction}</span>
+      <strong>
+        ☾{' '}
+        <Editable block={block} path="title">
+          {block.params.title}
+        </Editable>
+      </strong>
+      <span>
+        <Editable block={block} path="instruction">
+          {block.params.instruction}
+        </Editable>
+      </span>
     </div>
   );
 }
@@ -277,9 +337,16 @@ function CardChoice({ block }: Props<'cardChoice'>) {
     <div class="card-choice" {...useBlockAttrs(block)}>
       {block.params.cards.map((c, i) => (
         <div key={i}>
-          <strong>{c.title}</strong>
+          <i class="choice-box" />
+          <strong>
+            <Editable block={block} path={`cards.${i}.title`}>
+              {c.title}
+            </Editable>
+          </strong>
           <span>
-            <RichText value={c.text} />
+            <Editable block={block} path={`cards.${i}.text`} rich>
+              <RichText value={c.text} />
+            </Editable>
           </span>
         </div>
       ))}
@@ -295,12 +362,16 @@ function RulesBox({ block }: Props<'rulesBox'>) {
           {!isEmpty(r.term) && (
             <>
               <b>
-                <RichText value={r.term} />
+                <Editable block={block} path={`rules.${i}.term`} rich>
+                  <RichText value={r.term} />
+                </Editable>
               </b>
               {' : '}
             </>
           )}
-          <RichText value={r.text} />
+          <Editable block={block} path={`rules.${i}.text`} rich>
+            <RichText value={r.text} />
+          </Editable>
         </p>
       ))}
     </div>
@@ -354,17 +425,26 @@ function Enemy({ block }: Props<'enemy'>) {
   const { name, hp, preparation, attack, intentDie, intentNote, intents } = block.params;
   return (
     <div class="enemy" {...useBlockAttrs(block)}>
-      <h3>{name}</h3>
+      <h3>
+        <Editable block={block} path="name">
+          {name}
+        </Editable>
+      </h3>
       <div>
         PV <Boxes count={hp} />
       </div>
       {preparation.map((line, i) => (
         <div key={i}>
-          <RichText value={line} />
+          <Editable block={block} path={`preparation.${i}`} rich>
+            <RichText value={line} />
+          </Editable>
         </div>
       ))}
       <div>
-        <b>Ton attaque :</b> <RichText value={attack} />
+        <b>Ton attaque :</b>{' '}
+        <Editable block={block} path="attack" rich>
+          <RichText value={attack} />
+        </Editable>
       </div>
       {block.children?.map((c) => (c.type === 'track' ? <SideTrack key={c.id} block={c} /> : <BlockView key={c.id} block={c} />))}
       <table>
@@ -380,7 +460,9 @@ function Enemy({ block }: Props<'enemy'>) {
             <tr key={i}>
               <td>{r.range}</td>
               <td>
-                <RichText value={r.text} />
+                <Editable block={block} path={`intents.${i}.text`} rich>
+                  <RichText value={r.text} />
+                </Editable>
               </td>
             </tr>
           ))}
@@ -393,7 +475,9 @@ function Enemy({ block }: Props<'enemy'>) {
 function SectionTitle({ block }: Props<'sectionTitle'>) {
   return (
     <h3 class="section-title" {...useBlockAttrs(block)}>
-      {block.params.text}
+      <Editable block={block} path="text">
+        {block.params.text}
+      </Editable>
     </h3>
   );
 }
@@ -423,7 +507,13 @@ function Checkbox({ block }: Props<'checkbox'>) {
     <div class="check" {...useBlockAttrs(block)}>
       <i class="check-box" />
       <span>
-        {name}
+        {ref && refName(data, ref) ? (
+          name
+        ) : (
+          <Editable block={block} path="label">
+            {name}
+          </Editable>
+        )}
         {note && <small>{note}</small>}
       </span>
     </div>
@@ -482,11 +572,16 @@ function NextPack({ block }: Props<'nextPack'>) {
   return (
     <div class="next-pack" {...useBlockAttrs(block)}>
       <h3>
-        Pack {number} · {title}
+        Pack {number} ·{' '}
+        <Editable block={block} path="title">
+          {title}
+        </Editable>
       </h3>
       {!isEmpty(text) && (
         <p>
-          <RichText value={text} />
+          <Editable block={block} path="text" rich>
+            <RichText value={text} />
+          </Editable>
         </p>
       )}
     </div>
@@ -516,11 +611,17 @@ function SortColumns({ block }: Props<'sortColumns'>) {
     <div class="sort-columns" {...useBlockAttrs(block)}>
       {block.params.columns.map((c, i) => (
         <div key={i}>
-          <h4>{c.title}</h4>
+          <h4>
+            <Editable block={block} path={`columns.${i}.title`}>
+              {c.title}
+            </Editable>
+          </h4>
           <ul>
             {c.items.map((item, j) => (
               <li key={j}>
-                <RichText value={item} />
+                <Editable block={block} path={`columns.${i}.items.${j}`} rich>
+                  <RichText value={item} />
+                </Editable>
               </li>
             ))}
           </ul>
@@ -535,17 +636,29 @@ function Pocket({ block }: Props<'pocket'>) {
   return (
     <div class="pocket" {...useBlockAttrs(block)}>
       <div class="pocket-sheet">
-        <b>{sheetName}</b>
-        {sheetText}
+        <b>
+          <Editable block={block} path="sheetName">
+            {sheetName}
+          </Editable>
+        </b>
+        <Editable block={block} path="sheetText">
+          {sheetText}
+        </Editable>
       </div>
       <div class="pocket-front">
         {title && (
           <>
-            <b>{title}</b>
+            <b>
+              <Editable block={block} path="title">
+                {title}
+              </Editable>
+            </b>
             <br />
           </>
         )}
-        {text}
+        <Editable block={block} path="text">
+          {text}
+        </Editable>
       </div>
     </div>
   );
@@ -556,7 +669,9 @@ function FreeText({ block }: Props<'freeText'>) {
   return (
     <div class="free-text-line" {...useBlockAttrs(block)}>
       <span class="free-text" style={{ '--lines': String(Math.max(1, lines)) }}>
-        {placeholder}
+        <Editable block={block} path="placeholder">
+          {placeholder}
+        </Editable>
       </span>
     </div>
   );
@@ -567,7 +682,9 @@ function FreeText({ block }: Props<'freeText'>) {
 function TraitBox({ block }: Props<'traitBox'>) {
   return (
     <div class="trait-box" {...useBlockAttrs(block)}>
-      {block.params.placeholder}
+      <Editable block={block} path="placeholder">
+        {block.params.placeholder}
+      </Editable>
     </div>
   );
 }
@@ -591,13 +708,19 @@ function HelpBox({ block }: Props<'helpBox'>) {
       {text.map((line, i) => (
         <span key={i}>
           {i > 0 && <br />}
-          <RichText value={line} />
+          <Editable block={block} path={`text.${i}`} rich>
+            <RichText value={line} />
+          </Editable>
         </span>
       ))}
       {button && (
         <>
           <br />
-          <span class="help-button">{button}</span>
+          <span class="help-button">
+            <Editable block={block} path="button">
+              {button}
+            </Editable>
+          </span>
         </>
       )}
     </div>

@@ -53,9 +53,15 @@ describe('components', () => {
     expect(html(step, new Map([[step.id, 5]]))).toBe('<div class="step"><b class="step-number">5</b><h3 class="step-title">Le seuil</h3></div>');
   });
 
-  it('puts a bold label before choice options', () => {
-    const c = createBlock('choice', { prompt: [], passOption: [], options: [{ label: 'Le wagonnet', text: rich('texte') }] });
-    expect(html(c)).toContain('<li><b>Le wagonnet</b> : <span>texte</span></li>');
+  it('puts a box and a bold label before choice options', () => {
+    const c = createBlock('choice', { prompt: [], passOption: rich('Rien.'), options: [{ label: 'Le wagonnet', text: rich('texte') }] });
+    expect(html(c)).toContain('<li><i class="choice-box"></i><b>Le wagonnet</b> : <span>texte</span></li>');
+    expect(html(c)).toContain('<li><i class="choice-box"></i><span>Rien.</span></li>');
+  });
+
+  it('gives every card of a card choice a box', () => {
+    const c = createBlock('cardChoice');
+    expect(html(c).match(/class="choice-box"/g)).toHaveLength(2);
   });
 
   it('groups « l’un ou l’autre » night rows and lists quest rows last', () => {

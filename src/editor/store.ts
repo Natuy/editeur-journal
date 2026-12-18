@@ -3,7 +3,6 @@
  * history; everything else (selection, format, measures) is view state.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { DEFAULT_FORMAT, type FormatId } from '../config/formats';
 import { initHistory, type History } from '../model/history';
 import { createPack } from '../model/pack';
 import type { Pack } from '../model/types';
@@ -30,12 +29,17 @@ export interface EditorState {
   /** Face receiving insertions when nothing is selected (one of the view). */
   activeFaceId?: string;
   selectedBlockId?: string;
+  /** Text edited in place on the face: block, path of the parameter, and where it was double-clicked. */
+  inlineEdit?: { blockId: string; path: string; x: number; y: number };
   /** Sheet whose settings are shown when no block is selected. */
   inspectSheetId?: string;
   /** The pack data panel is shown in place of the parameters. */
   dataPanel: boolean;
-  formatId: FormatId;
   zoom: number;
+  /** The tree column is folded to a thin strip. */
+  treeCollapsed: boolean;
+  /** Width of the parameter column, px (screen layout). */
+  panelWidth: number;
   /** Overflow of every face of the pack, by face id. */
   overflow: ReadonlyMap<string, OverflowResult>;
   /** Folder the pack was opened from or saved to (File System Access API). */
@@ -51,11 +55,36 @@ export interface EditorState {
   notice?: Notice;
 }
 
+/** Screen layout kept by the browser between sessions. */
+const LAYOUT_KEY = 'editeur-journal/layout';
+export const PANEL_WIDTH = { min: 300, max: 900, default: 360 };
+
+function readLayout(): { treeCollapsed: boolean; panelWidth: number } {
+  try {
+    const saved = JSON.parse(globalThis.localStorage?.getItem(LAYOUT_KEY) ?? '{}');
+    const width = Number(saved.panelWidth);
+    return {
+      treeCollapsed: saved.treeCollapsed === true,
+      panelWidth: Number.isFinite(width) ? Math.min(PANEL_WIDTH.max, Math.max(PANEL_WIDTH.min, width)) : PANEL_WIDTH.default,
+    };
+  } catch {
+    return { treeCollapsed: false, panelWidth: PANEL_WIDTH.default };
+  }
+}
+
+export function saveLayout(): void {
+  try {
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify({ treeCollapsed: state.treeCollapsed, panelWidth: state.panelWidth }));
+  } catch {
+    // Layout is a comfort: nothing to report.
+  }
+}
+
 let state: EditorState = {
   history: initHistory(createPack()),
   assets: new Map(),
-  formatId: DEFAULT_FORMAT,
   zoom: 0.75,
+  ...readLayout(),
   overflow: new Map(),
   externalRevision: 0,
   dirty: false,

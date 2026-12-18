@@ -178,3 +178,16 @@ describe('illustration resolution', () => {
     expect(columnWidthMm(FORMATS.A4, 'flap')).toBe(66);
   });
 });
+
+describe('paths in parameters', async () => {
+  const { getPath, patchAt } = await import('../src/model/paths');
+  it('reads and patches nested values without touching the original', () => {
+    const params = { items: [{ text: 'a', sub: ['x', 'y'] }, { text: 'b', sub: [] }] };
+    expect(getPath(params, 'items.0.sub.1')).toBe('y');
+    const patch = patchAt(params, 'items.0.sub.1', 'z');
+    expect(patch).toEqual({ items: [{ text: 'a', sub: ['x', 'z'] }, { text: 'b', sub: [] }] });
+    expect(Array.isArray((patch.items as unknown[])[0] && (patch.items as { sub: unknown }[])[0].sub)).toBe(true);
+    expect(params.items[0].sub[1]).toBe('y');
+    expect(patchAt({ title: 'T' }, 'title', 'U')).toEqual({ title: 'U' });
+  });
+});

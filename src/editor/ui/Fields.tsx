@@ -5,10 +5,10 @@
 import type { Editor } from '@tiptap/core';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DataSource, Field } from '../../model/catalog';
-import { columnWidthMm, FORMATS, PRINT, TEMPLATES, type Template } from '../../config/formats';
+import { columnWidthMm, PRINT, TEMPLATES, type Template } from '../../config/formats';
 import { checkResolution, type ResolutionCheck } from '../../layout/resolution';
 import { GAME_RESOURCES, refTargets } from '../../model/data';
-import { findBlock, stepNumbers } from '../../model/pack';
+import { findBlock, packFormat, stepNumbers } from '../../model/pack';
 import type { DataRef, Pack, RichText } from '../../model/types';
 import { ACCEPTED_IMAGES, assetPath, makeAsset } from '../assets';
 import { createRichTextEditor, insertKeyword, insertTest, setEditorContext, startSuggestion, syncEditor } from '../richtext-editor';
@@ -194,12 +194,12 @@ export function RichTextField(props: { label?: string; value: RichText; onChange
 function useResolution(path: string): { check: ResolutionCheck; widthMm: number; pixels: { width: number; height: number } } | undefined {
   const asset = useStore((s) => (path ? s.assets.get(path) : undefined));
   const selected = useStore((s) => s.selectedBlockId);
-  const formatId = useStore((s) => s.formatId);
+  const format = useStore((s) => packFormat(s.history.present));
   const p = useStore((s) => s.history.present);
   if (!asset?.pixels) return undefined;
   const loc = selected ? findBlock(p, selected) : undefined;
   const size = loc ? (TEMPLATES[loc.sheet.template] as Template).size : undefined;
-  const widthMm = columnWidthMm(FORMATS[formatId], size);
+  const widthMm = columnWidthMm(format, size);
   return { check: checkResolution(asset.pixels.width, widthMm), widthMm, pixels: asset.pixels };
 }
 
@@ -217,7 +217,7 @@ function ImageField(props: { label: string; value: string; onChange: (v: string)
     setState({ assets: new Map(current).set(path, asset) });
     props.onChange(path);
     const loc = getState().selectedBlockId ? findBlock(getState().history.present, getState().selectedBlockId!) : undefined;
-    const widthMm = columnWidthMm(FORMATS[getState().formatId], loc && (TEMPLATES[loc.sheet.template] as Template).size);
+    const widthMm = columnWidthMm(packFormat(getState().history.present), loc && (TEMPLATES[loc.sheet.template] as Template).size);
     const check = asset.pixels && checkResolution(asset.pixels.width, widthMm);
     if (check && !check.ok) notify(`Image importée, mais trop petite pour l’impression : ${Math.round(check.dpi)} ppp (${PRINT.minDpi} au moins).`, 'error');
     else notify(`Image importée : ${path}`);
