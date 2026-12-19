@@ -1,5 +1,5 @@
 /**
- * Example campaign (lots 6 and 7): « Le chant sous Creuxval », then the hub of
+ * Example campaign (lots 6 to 8): « Le chant sous Creuxval », then the hub of
  * Salicorne, whose arrival points to Creuxval's echoes. Loaded on demand.
  */
 import { makeAsset } from '../../editor/assets';

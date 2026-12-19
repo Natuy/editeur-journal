@@ -75,6 +75,21 @@ export interface ShopItem {
   name: string;
   detail: string;
   price: string;
+  /** Colonne « Effet » (shown when an item has one) or effect of a service. */
+  effect?: string;
+  /** Resource of the pack data the item gives: the shop generates that effect. */
+  resource?: string;
+  /** Services: how often it can be bought. */
+  limit?: ServiceLimit;
+}
+
+export const SERVICE_LIMITS = ['', 'visit', 'day', 'stay'] as const;
+export type ServiceLimit = (typeof SERVICE_LIMITS)[number];
+
+/** Item of a Liste numérotée (and step of a Choix d'expédition): optional bold start, then the text. */
+export interface NumberedItem {
+  lead: string;
+  text: RichText;
 }
 
 export interface ResultRow {
@@ -146,6 +161,8 @@ export interface NightRow {
   effect: string;
   /** Row of the linked quest, shown under « Si quête de … : ». */
   quest: boolean;
+  /** Row of the titled group, shown under the list's free subtitle (« Où dors-tu ? »). */
+  group?: boolean;
 }
 
 /** Parameters of each block type. */
@@ -167,11 +184,15 @@ export interface BlockParams {
   faceNote: { text: string };
   choice: { prompt: RichText; options: ChoiceOption[]; passOption: RichText };
   resultTable: { die: string; rows: ResultRow[]; reroll: RichText };
-  shop: { items: ShopItem[] };
+  /**
+   * Boutique: articles, or services (price, effect, limit of use). `priceNote`:
+   * variable price, printed under the table (« +1 or si…, −1 or le jour de la foire »).
+   */
+  shop: { items: ShopItem[]; variant?: 'items' | 'services'; priceNote?: string };
   consequences: { title: string };
   endBanner: { title: string; instruction: string };
   /** `common`: starts with the pack's common night rows. */
-  nightList: { common: boolean; questTitle: string; rows: NightRow[] };
+  nightList: { common: boolean; questTitle: string; rows: NightRow[]; groupTitle?: string };
   cardChoice: { cards: CardItem[] };
   rulesBox: { rules: RuleLine[] };
   /** Piste de cases. Linked to a track of the pack data, or free (label, boxes, style). */
@@ -226,6 +247,27 @@ export interface BlockParams {
   pocket: { sheetName: string; sheetText: string; title: string; text: string };
   /** Zone de texte libre: empty frame; the example text is shown greyed. */
   freeText: { placeholder: string; lines: number };
+
+  // ---- Hub (lot 8) ----
+  /** En-tête de lieu: « Lieu N · première visite » on the recto, « visites courantes » on the verso. '' : the location of the sheet. */
+  locationHeader: { location: string };
+  /** Index des lieux: one row per location (all when the list is empty). */
+  locationIndex: { locations: string[] };
+  /** Créneaux du jour: title, named boxes, reset instruction. */
+  daySlots: { title: string; slots: string[]; instruction: string };
+  /** Calendrier: rows generated from the events; `freeDay` is the effect of a day without event. */
+  calendar: { freeDay: string };
+  /** Choix d'expédition: numbered steps, the first offers the expeditions (all when the list is empty). */
+  expeditionChoice: { expeditions: string[]; steps: NumberedItem[]; fallback: RichText };
+  /** Liste numérotée. */
+  numberedList: { items: NumberedItem[] };
+  /**
+   * Renvoi vers une face. `target`: « face:<sheet id>:<face index> » or
+   * « pack:<pack id> ». A button on screen, « → Feuille 7, recto » in print.
+   */
+  faceLink: { target: string; label: string };
+  /** Mention de verrou: '' takes the access condition of the sheet's location. */
+  lockNotice: { text: string };
 
   // ---- Rabat personnage ----
   /** Encart de trait: filled by the player's choice; `placeholder` until then. */
@@ -361,6 +403,8 @@ export interface Location {
   lockDay: number;
   /** Id of an event of the pack data. */
   lockEvent: string;
+  /** Name in the Index des lieux, if shorter (« Les Vasières »). */
+  shortName?: string;
 }
 
 /** Dated event of a hub: its sheet is read that day before the first visit, its verso the next morning. */

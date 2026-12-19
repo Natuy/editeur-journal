@@ -11,6 +11,7 @@ import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName 
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
 import { richTexts } from './effects';
 import { allSheets, faceName, sheetLabel, stepNumbers } from './pack';
+import { faceDirectory, lockNoticeText, ownEffects, parseTarget } from './hub';
 import type { Block, Effect, Inline, Pack, RichText, Sheet } from './types';
 
 /** Rich texts inside a data item. */
@@ -161,24 +162,27 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   // as text has no target.
   const refIdx = refIndex(pack);
   const refNums = refNumbers(pack);
+  // A hub's calendar runs from day 1 to its last event: its free days have no header.
+  const lastEvent = pack.type === 'hub' ? Math.max(0, ...data.events.map((e) => e.day)) : 0;
+  const calendarDays = new Set(Array.from({ length: lastEvent }, (_, i) => i + 1));
   for (const { sheet, faceIndex, top, block } of places) {
     const texts = allStrings(block.params);
     for (const rt of richTexts({ ...block, children: undefined } as Block))
       for (const item of rt) if (item.type === 'dayRef' && !refNums.has(item.ref)) add('error', 'Un renvoi de jour vise un en-tête de jour supprimé.', sheet, faceIndex, top, block);
-    for (const message of new Set(texts.flatMap((t) => brokenRefs(t, refIdx, refNums)))) add('error', message, sheet, faceIndex, top, block);
+    for (const message of new Set(texts.flatMap((t) => brokenRefs(t, refIdx, refNums, calendarDays)))) add('error', message, sheet, faceIndex, top, block);
   }
   const dataIssue = (message: string, where: string) =>
     issues.push({ level: 'error', message, where, data: true, sheetId: pack.sheets[0]?.id ?? '', faceIndex: 0 });
   for (const section of DATA_SECTIONS) {
     for (const item of pack.data[section.kind] as unknown as Record<string, unknown>[]) {
       const name = String(item.name ?? item.title ?? item.subject ?? '');
-      const found = new Set(allStrings(item).flatMap((t) => brokenRefs(t, refIdx, refNums)));
+      const found = new Set(allStrings(item).flatMap((t) => brokenRefs(t, refIdx, refNums, calendarDays)));
       for (const rt of allRich(item)) for (const i of rt) if ((i.type === 'stepRef' || i.type === 'dayRef') && !refNums.has(i.ref)) found.add('Un renvoi vise un élément supprimé.');
       for (const message of found) dataIssue(message, `Données du pack · ${section.itemLabel} « ${name} »`);
     }
   }
-  for (const row of pack.nightRows) for (const message of new Set(allStrings(row).flatMap((t) => brokenRefs(t, refIdx, refNums)))) dataIssue(message, 'Fiche du pack · lignes de nuit communes');
-  for (const message of brokenRefs(pack.newRule, refIdx, refNums)) dataIssue(message, 'Fiche du pack · règle nouvelle');
+  for (const row of pack.nightRows) for (const message of new Set(allStrings(row).flatMap((t) => brokenRefs(t, refIdx, refNums, calendarDays)))) dataIssue(message, 'Fiche du pack · lignes de nuit communes');
+  for (const message of brokenRefs(pack.newRule, refIdx, refNums, calendarDays)) dataIssue(message, 'Fiche du pack · règle nouvelle');
 
   // ---- Une feuille de lieu ou d'événement vise un lieu ou un événement déclaré ----
   for (const sheet of pack.sheets) {
@@ -186,6 +190,33 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       add('error', "La feuille de lieu ne vise aucun lieu des données du pack : choisis-le dans les paramètres de la feuille.", sheet, 0);
     if (sheet.role === 'event' && !data.events.some((e) => e.id === sheet.item))
       add('error', "La feuille d'événement ne vise aucun événement des données du pack : choisis-le dans les paramètres de la feuille.", sheet, 0);
+  }
+
+  // ---- Composants du hub : renvoi vers une face supprimée, lieu introuvable ----
+  // A renvoi to another pack follows the rule of the references between packs.
+  const directory = faceDirectory(pack, campaign);
+  const sheetLocationOf = (sheet: Sheet) => (sheet.role === 'location' ? data.locations.find((l) => l.id === sheet.item) : undefined);
+  for (const { sheet, faceIndex, top, block } of places) {
+    if (block.type === 'faceLink') {
+      const target = parseTarget(block.params.target);
+      if (!target) add('error', 'Le renvoi vers une face ne vise aucune face : choisis sa cible.', sheet, faceIndex, top, block);
+      else if (target.kind === 'face' && !directory.names.has(block.params.target)) add('error', 'Un renvoi vers une face vise une face supprimée.', sheet, faceIndex, top, block);
+      else if (target.kind === 'pack' && target.pack !== pack.id && !otherPack(campaign, target.pack))
+        add('warning', `Un renvoi vers une face vise un pack absent${campaign ? ' de la campagne' : ' : ouvre la campagne pour le vérifier'}.`, sheet, faceIndex, top, block);
+    }
+    if (block.type === 'locationHeader') {
+      const id = block.params.location || sheetLocationOf(sheet)?.id;
+      if (!data.locations.some((l) => l.id === id)) add('error', "L'en-tête de lieu ne vise aucun lieu des données du pack.", sheet, faceIndex, top, block);
+    }
+    if (block.type === 'lockNotice' && !block.params.text.trim() && !lockNoticeText(data, sheetLocationOf(sheet)))
+      add('warning', "La mention de verrou n'a pas de condition : le lieu de la feuille est ouvert dès le début.", sheet, faceIndex, top, block);
+    if (block.type === 'locationIndex' || block.type === 'calendar') {
+      const missing =
+        block.type === 'locationIndex'
+          ? data.locations.filter((l) => !directory.locationSheets.has(l.id) && (!block.params.locations.length || block.params.locations.includes(l.id))).map((l) => `Lieu ${l.number} · ${l.name}`)
+          : data.events.filter((e) => !directory.eventSheets.has(e.id)).map((e) => `${e.code.trim() ? `${e.code.trim()} · ` : ''}${e.name}`);
+      for (const name of missing) add('warning', `« ${name} » n'a pas de feuille : ses renvois ne mènent nulle part.`, sheet, faceIndex, top, block);
+    }
   }
 
   // ---- Un jour n'a pas d'en-tête ou pas de bandeau de fin ----
@@ -232,7 +263,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   // the echoes, may also close the last day (author's decision): any step counts.
   const attributed = new Set<string>();
   for (const { block } of places)
-    (block.effects ?? []).forEach((e) => e.target.kind === 'echo' && e.verb !== 'requires' && e.verb !== 'consumes' && attributed.add(e.target.id));
+    ownEffects(block).forEach((e) => e.target.kind === 'echo' && e.verb !== 'requires' && e.verb !== 'consumes' && attributed.add(e.target.id));
   for (const { sheet, faceIndex, top, block } of places) {
     if (block.type !== 'echoLine' || block.params.state || !echoIds.has(block.params.echo) || attributed.has(block.params.echo)) continue;
     const echo = data.echoes.find((e) => e.id === block.params.echo)!;

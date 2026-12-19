@@ -4,6 +4,7 @@
  * to each step that asks for it. Read from the declared effects, counted
  * with their step as on the Carte des étapes.
  */
+import { ownEffects } from './hub';
 import { stepUnits, type MapColumn } from './stepmap';
 import type { Block, Effect, Pack } from './types';
 
@@ -45,7 +46,7 @@ export interface LandmarkGraph {
 function effectsOf(blocks: Block[]): Effect[] {
   const out: Effect[] = [];
   const visit = (b: Block) => {
-    out.push(...(b.effects ?? []));
+    out.push(...ownEffects(b));
     b.children?.forEach(visit);
   };
   blocks.forEach(visit);

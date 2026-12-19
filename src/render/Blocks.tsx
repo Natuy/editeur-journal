@@ -10,8 +10,9 @@ import { findCrossResource } from '../model/campaign';
 import { NIGHT_STATUS_LABELS } from '../model/catalog';
 import { findResource, refName, refReminder } from '../model/data';
 import { isEmpty, resolveInline, showRefs } from '../model/richtext';
-import type { Block, BlockOf, NightRow, PackData } from '../model/types';
-import { useRender } from './context';
+import { faceTarget, lockDayLabel, lockNoticeText, packTarget, parseTarget } from '../model/hub';
+import type { Block, BlockOf, NightRow, NumberedItem, PackData } from '../model/types';
+import { useFace, useRender } from './context';
 import { Editable } from './Editable';
 import { RichText } from './RichText';
 import { sanitizeSvg } from './svg';
@@ -306,21 +307,56 @@ function ResultTable({ block }: Props<'resultTable'>) {
   );
 }
 
+const SERVICE_LIMIT_LABELS: Record<string, string> = { visit: 'par visite', day: 'par jour', stay: 'par séjour' };
+
+/**
+ * Boutique. Without effect, the two columns of Creuxval; with an « Effet »
+ * column, or as services, a header row as in the market of Salicorne.
+ */
 function Shop({ block }: Props<'shop'>) {
-  return (
-    <table class="shop" {...useBlockAttrs(block)}>
+  const { items, variant, priceNote } = block.params;
+  const services = variant === 'services';
+  const withEffect = services || items.some((item) => item.effect?.trim());
+  const withLimit = services && items.some((item) => item.limit);
+  const note = useRefs(priceNote ?? '');
+  const table = (attrs: Record<string, unknown>) => (
+    <table class={`shop${withEffect ? ' shop--effects' : ''}`} {...attrs}>
+      {withEffect && (
+        <thead>
+          <tr>
+            <th>{services ? 'Service' : 'Article'}</th>
+            <th>Prix</th>
+            <th>Effet</th>
+            {withLimit && <th>Limite</th>}
+          </tr>
+        </thead>
+      )}
       <tbody>
-        {block.params.items.map((item, i) => (
+        {items.map((item, i) => (
           <tr key={i}>
             <td>
               {item.name}
               {item.detail ? ` (${item.detail})` : ''}
             </td>
             <td>{item.price}</td>
+            {withEffect && <td>{item.effect ?? ''}</td>}
+            {withLimit && <td>{SERVICE_LIMIT_LABELS[item.limit ?? ''] ?? ''}</td>}
           </tr>
         ))}
       </tbody>
     </table>
+  );
+  const attrs = useBlockAttrs(block);
+  if (!note.trim()) return table(attrs);
+  return (
+    <div class="shop-block" {...attrs}>
+      {table({})}
+      <p class="face-note shop-note">
+        <Editable block={block} path="priceNote">
+          {note}
+        </Editable>
+      </p>
+    </div>
   );
 }
 
@@ -400,13 +436,16 @@ function nightEntries(rows: NightRow[], key: string): ComponentChildren[] {
 
 function NightList({ block }: Props<'nightList'>) {
   const { nightRows } = useRender();
-  const { rows: own, questTitle, common: withCommon } = block.params;
+  const { rows: own, questTitle, common: withCommon, groupTitle } = block.params;
   const rows = withCommon ? [...nightRows, ...own] : own;
-  const common = rows.filter((r) => !r.quest);
+  const common = rows.filter((r) => !r.quest && !r.group);
+  const group = rows.filter((r) => r.group && !r.quest);
   const quest = rows.filter((r) => r.quest);
   return (
     <div class="night-list" {...useBlockAttrs(block)}>
       {nightEntries(common, `night:${block.id}`)}
+      {group.length > 0 && groupTitle?.trim() && <div class="night-quest">{groupTitle.trim()}</div>}
+      {nightEntries(group, `night:${block.id}:group`)}
       {quest.length > 0 && <div class="night-quest">Si {questTitle || 'quête'} :</div>}
       {nightEntries(quest, `night:${block.id}:quest`)}
     </div>
@@ -866,6 +905,235 @@ function HelpBox({ block }: Props<'helpBox'>) {
   );
 }
 
+// ---- Hub ----
+
+/**
+ * Button of a renvoi: opens its face in test mode and in the web export.
+ * `print`: in print, the button gives way to « → Feuille 7, recto ».
+ */
+function LinkButton({ target, label, cls = 'mini-button', print }: { target: string; label: ComponentChildren; cls?: string; print?: boolean }) {
+  const { faces, goto } = useRender();
+  const parsed = parseTarget(target);
+  const printed = print ? faces?.names.get(target) : undefined;
+  const open =
+    goto && parsed?.kind === 'face'
+      ? (e: Event) => {
+          e.preventDefault();
+          e.stopPropagation();
+          goto(parsed.sheet, parsed.face);
+        }
+      : undefined;
+  return (
+    <span class={printed ? 'link link--print' : 'link'}>
+      {open ? (
+        <button type="button" class={cls} onClick={open}>
+          {label}
+        </button>
+      ) : (
+        <span class={cls}>{label}</span>
+      )}
+      {printed && <span class="link-print">→ {printed}</span>}
+    </span>
+  );
+}
+
+function LocationHeader({ block }: Props<'locationHeader'>) {
+  const { data } = useRender();
+  const { sheet, faceIndex } = useFace();
+  const id = block.params.location || (sheet?.role === 'location' ? sheet.item : '') || '';
+  const location = data.locations.find((l) => l.id === id);
+  const recto = faceIndex === 0;
+  return (
+    <p class="day-header location-header" {...useBlockAttrs(block)}>
+      Lieu {location?.number ?? '?'} · {recto ? 'première visite' : 'visites courantes'}
+      {recto && location && (
+        <>
+          {' '}
+          <span class="defeat-badge">0 PV : encart {location.defeatSymbol}</span>
+        </>
+      )}
+    </p>
+  );
+}
+
+function LocationIndex({ block }: Props<'locationIndex'>) {
+  const { data, faces } = useRender();
+  const chosen = block.params.locations;
+  const locations = (chosen.length ? data.locations.filter((l) => chosen.includes(l.id)) : data.locations).slice().sort((a, b) => a.number - b.number);
+  // The symbol is shown where it differs from the usual one (the first encart).
+  const usual = data.defeats[0]?.symbol;
+  return (
+    <div class="location-index" {...useBlockAttrs(block)}>
+      {locations.map((l) => {
+        const sheet = faces?.locationSheets.get(l.id);
+        const condition = lockDayLabel(data, l);
+        return (
+          <div class="location-row" key={l.id}>
+            <span class="check">
+              <Tick k={`visited:${l.id}`} cls="check-box" />
+              <span>
+                {l.number} · {l.shortName?.trim() || l.name}
+                {l.defeatSymbol !== usual ? ` ${l.defeatSymbol}` : ''}
+                {condition ? ` (${condition})` : ''}
+              </span>
+            </span>
+            <span class="location-links">
+              <LinkButton target={sheet ? faceTarget(sheet, 0) : ''} label="Recto" />
+              <LinkButton target={sheet ? faceTarget(sheet, 1) : ''} label="Verso" />
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function DaySlots({ block }: Props<'daySlots'>) {
+  const { title, slots, instruction } = block.params;
+  return (
+    <div class="day-slots" {...useBlockAttrs(block)}>
+      {title && (
+        <h3 class="section-title">
+          <Editable block={block} path="title">
+            {title}
+          </Editable>
+        </h3>
+      )}
+      {slots.map((slot, i) => (
+        <span class="check" key={i}>
+          <Tick k={`slot:${block.id}:${i}`} cls="check-box" />
+          {slot}
+        </span>
+      ))}
+      {instruction && (
+        <p class="face-note">
+          <Editable block={block} path="instruction">
+            {instruction}
+          </Editable>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Calendar({ block }: Props<'calendar'>) {
+  const { data, faces } = useRender();
+  const last = Math.max(0, ...data.events.map((e) => e.day));
+  const days = Array.from({ length: last }, (_, i) => i + 1);
+  return (
+    <table class="shop shop--effects calendar" {...useBlockAttrs(block)}>
+      <thead>
+        <tr>
+          <th>Jour</th>
+          <th>À lire avant la première visite</th>
+          <th>Effet</th>
+        </tr>
+      </thead>
+      <tbody>
+        {days.map((day) => {
+          const events = data.events.filter((e) => e.day === day);
+          return (
+            <tr key={day}>
+              <td>{day}</td>
+              <td>
+                {events.length
+                  ? events.map((e) => {
+                      const sheet = faces?.eventSheets.get(e.id);
+                      return <LinkButton key={e.id} target={sheet ? faceTarget(sheet, 0) : ''} label={`${e.code.trim() ? `${e.code.trim()} · ` : ''}${e.name}`} />;
+                    })
+                  : '—'}
+              </td>
+              <td>{events.length ? events.map((e) => e.summary).join(' ; ') : block.params.freeDay}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function NumberedItems({ block, items, path, first }: { block: Block; items: NumberedItem[]; path: string; first?: ComponentChildren }) {
+  return (
+    <ol class="numbered-list">
+      {items.map((item, i) => (
+        <li key={i}>
+          {item.lead && (
+            <>
+              <b>
+                <Editable block={block} path={`${path}.${i}.lead`}>
+                  {item.lead}
+                </Editable>
+              </b>{' '}
+            </>
+          )}
+          <Editable block={block} path={`${path}.${i}.text`} rich>
+            <RichText value={item.text} />
+          </Editable>
+          {i === 0 && first}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function NumberedList({ block }: Props<'numberedList'>) {
+  return (
+    <div class="numbered" {...useBlockAttrs(block)}>
+      <NumberedItems block={block} items={block.params.items} path="items" />
+    </div>
+  );
+}
+
+function ExpeditionChoice({ block }: Props<'expeditionChoice'>) {
+  const { data } = useRender();
+  const { expeditions: chosen, steps, fallback } = block.params;
+  const offered = data.expeditions
+    .map((e, i) => ({ e, rank: i + 1 }))
+    .filter(({ e }) => !chosen.length || chosen.includes(e.id));
+  const buttons = (
+    <span class="expedition-links">
+      {offered.map(({ e, rank }) => (
+        <LinkButton key={e.id} target={e.pack ? packTarget(e.pack) : ''} label={`${e.title || 'Expédition'} · Expédition ${rank}`} />
+      ))}
+    </span>
+  );
+  return (
+    <div class="expedition-choice" {...useBlockAttrs(block)}>
+      <NumberedItems block={block} items={steps} path="steps" first={buttons} />
+      {!isEmpty(fallback) && (
+        <p class="face-note">
+          <Editable block={block} path="fallback" rich>
+            <RichText value={fallback} />
+          </Editable>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function FaceLink({ block }: Props<'faceLink'>) {
+  const { faces } = useRender();
+  const { target, label } = block.params;
+  const text = label.trim() || faces?.names.get(target) || 'Renvoi';
+  return (
+    <p class="face-link" {...useBlockAttrs(block)}>
+      <LinkButton target={target} label={text} print />
+    </p>
+  );
+}
+
+function LockNotice({ block }: Props<'lockNotice'>) {
+  const { data } = useRender();
+  const { sheet } = useFace();
+  const location = sheet?.role === 'location' ? data.locations.find((l) => l.id === sheet.item) : undefined;
+  const text = block.params.text.trim() || lockNoticeText(data, location) || 'Verrouillée.';
+  return (
+    <p class="lock-notice" {...useBlockAttrs(block)}>
+      {text}
+    </p>
+  );
+}
+
 const VIEWS: { [T in Block['type']]: (props: Props<T>) => ComponentChildren } = {
   dayHeader: DayHeader,
   pageTitle: PageTitle,
@@ -902,6 +1170,14 @@ const VIEWS: { [T in Block['type']]: (props: Props<T>) => ComponentChildren } = 
   traitBox: TraitBox,
   gauge: Gauge,
   helpBox: HelpBox,
+  locationHeader: LocationHeader,
+  locationIndex: LocationIndex,
+  daySlots: DaySlots,
+  calendar: Calendar,
+  expeditionChoice: ExpeditionChoice,
+  numberedList: NumberedList,
+  faceLink: FaceLink,
+  lockNotice: LockNotice,
 };
 
 export function BlockView({ block }: { block: Block }) {

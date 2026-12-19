@@ -1601,3 +1601,10 @@ button.primary {
 .tree-campaign-add option {
   color: #1d1d1b;
 }
+
+.check-field {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.8rem;
+}

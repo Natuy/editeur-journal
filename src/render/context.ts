@@ -1,9 +1,10 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { CampaignIndex } from '../model/campaign';
+import type { FaceDirectory } from '../model/hub';
 import { emptyData } from '../model/data';
 import { technicalSheet, technicalSheetText } from '../model/pack';
-import type { Block, NightRow, Pack, PackData } from '../model/types';
+import type { Block, NightRow, Pack, PackData, Sheet } from '../model/types';
 
 /**
  * Editing a text in place (editor canvas only). The editor itself lives in
@@ -66,7 +67,15 @@ export interface RenderContextValue {
   edit?: InlineEditing;
   /** Test mode and web export: boxes, counters and free texts can be played. */
   play?: PlayState;
+  /** The pack's sheets as the hub components name them (Renvoi vers une face, Index des lieux, Calendrier). */
+  faces?: FaceDirectory;
+  /** Test mode and web export: a Renvoi vers une face opens its face. */
+  goto?: (sheetId: string, faceIndex: number) => void;
 }
+
+/** The face being drawn: the En-tête de lieu and the Mention de verrou read its sheet and side. */
+export const FaceContext = createContext<{ sheet?: Sheet; faceIndex: number }>({ faceIndex: 0 });
+export const useFace = () => useContext(FaceContext);
 
 export const RenderContext = createContext<RenderContextValue>({
   numbers: new Map(),

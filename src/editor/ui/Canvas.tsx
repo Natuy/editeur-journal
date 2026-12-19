@@ -1,4 +1,5 @@
 /** The faces of the current view, scaled to the zoom, with their overflow indicator. */
+import { faceDirectory } from '../../model/hub';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { faceSizeMm, TEMPLATES, type Template } from '../../config/formats';
 import { packFormat } from '../../model/pack';
@@ -35,6 +36,7 @@ export function useRenderContext(selectedId?: string): RenderContextValue {
   const numbers = useMemo(() => refNumbers(pack), [pack]);
   const campaign = useStore((s) => campaignIndexOf(s));
   const sheet = useMemo(() => packSheetOf(pack, campaign), [pack, campaign]);
+  const faces = useMemo(() => faceDirectory(pack, campaign), [pack, campaign]);
   return useMemo(
     () => ({
       numbers,
@@ -45,8 +47,9 @@ export function useRenderContext(selectedId?: string): RenderContextValue {
       selectedId,
       campaign,
       markRefs: true,
+      faces,
     }),
-    [numbers, pack.data, pack.nightRows, sheet, assets, selectedId, campaign],
+    [numbers, pack.data, pack.nightRows, sheet, assets, selectedId, campaign, faces],
   );
 }
 

@@ -9,7 +9,20 @@ import { DEFEAT_SYMBOLS, type BlockParams, type BlockType } from './types';
 import { text } from './richtext';
 
 /** Pack data a field can point to. `checkTarget`: landmark, quest or quest step (a DataRef). */
-export type DataSource = 'environments' | 'tracks' | 'resources' | 'checkTarget' | 'defeats' | 'echoes' | 'events' | 'hubStates' | 'packs';
+export type DataSource =
+  | 'environments'
+  | 'tracks'
+  | 'resources'
+  | 'checkTarget'
+  | 'defeats'
+  | 'echoes'
+  | 'events'
+  | 'hubStates'
+  | 'packs'
+  | 'locations'
+  | 'expeditions'
+  /** A face of the pack (« face:<sheet>:<index> ») or another pack of the campaign (« pack:<id> »). */
+  | 'faces';
 
 interface FieldBase {
   key: string;
@@ -31,12 +44,14 @@ export type Field = FieldBase &
     | { kind: 'boolean' }
     | { kind: 'image' }
     | { kind: 'data'; source: DataSource; none: string }
+    /** Several elements of the pack data, ticked; none ticked means all (`all` says so). */
+    | { kind: 'datalist'; source: DataSource; all: string }
     | { kind: 'richlist'; itemLabel: string }
     | { kind: 'textlist'; itemLabel: string }
     | { kind: 'list'; itemLabel: string; fields: Field[]; newItem: () => object }
   );
 
-export type Family = 'Titres et texte' | 'Blocs de jeu' | 'Encarts' | 'Combat' | 'Fin de journée' | 'Chemise' | 'Rabats';
+export type Family = 'Titres et texte' | 'Blocs de jeu' | 'Encarts' | 'Combat' | 'Fin de journée' | 'Hub' | 'Chemise' | 'Rabats';
 
 export interface ComponentDef<T extends BlockType = BlockType> {
   type: T;
@@ -61,6 +76,7 @@ export const NIGHT_ROW_FIELDS: Field[] = [
   { kind: 'select', key: 'status', label: 'Statut', options: NIGHT_STATUS_OPTIONS },
   { kind: 'text', key: 'effect', label: 'Effet', refs: true },
   { kind: 'boolean', key: 'quest', label: 'Ligne de la quête liée' },
+  { kind: 'boolean', key: 'group', label: 'Ligne du groupe titré (sous-titre libre)' },
 ];
 
 const defs: { [T in BlockType]: ComponentDef<T> } = {
@@ -96,7 +112,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     family: 'Titres et texte',
     fields: [{ kind: 'text', key: 'title', label: 'Titre' }],
     defaults: () => ({ title: 'Nouvelle étape' }),
-    accepts: ['paragraph', 'list', 'choice', 'cardChoice', 'resultTable', 'shop', 'track', 'enemy', 'sortColumns'],
+    accepts: ['paragraph', 'list', 'choice', 'cardChoice', 'resultTable', 'shop', 'track', 'enemy', 'sortColumns', 'numberedList', 'faceLink'],
   },
   paragraph: {
     type: 'paragraph',
@@ -211,6 +227,15 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     family: 'Blocs de jeu',
     fields: [
       {
+        kind: 'select',
+        key: 'variant',
+        label: 'Variante',
+        options: [
+          { value: 'items', label: 'Articles' },
+          { value: 'services', label: 'Services (prix, effet, limite)' },
+        ],
+      },
+      {
         kind: 'list',
         key: 'items',
         label: 'Articles',
@@ -219,11 +244,25 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
           { kind: 'text', key: 'name', label: 'Nom' },
           { kind: 'text', key: 'detail', label: 'Précision (facultative)' },
           { kind: 'text', key: 'price', label: 'Prix', placeholder: '2 or' },
+          { kind: 'text', key: 'effect', label: 'Effet (facultatif : ajoute la colonne)', refs: true },
+          { kind: 'data', key: 'resource', label: 'Ressource obtenue (génère son effet)', source: 'resources', none: 'Aucune' },
+          {
+            kind: 'select',
+            key: 'limit',
+            label: "Limite d'usage (services)",
+            options: [
+              { value: '', label: 'Aucune' },
+              { value: 'visit', label: 'Par visite' },
+              { value: 'day', label: 'Par jour' },
+              { value: 'stay', label: 'Par séjour' },
+            ],
+          },
         ],
-        newItem: () => ({ name: 'Article', detail: '', price: '1 or' }),
+        newItem: () => ({ name: 'Article', detail: '', price: '1 or', effect: '', resource: '', limit: '' }),
       },
+      { kind: 'text', key: 'priceNote', label: 'Note de prix variable (facultative)', placeholder: 'Prix de base : +1 or si…', refs: true },
     ],
-    defaults: () => ({ items: [{ name: 'Article', detail: '', price: '1 or' }] }),
+    defaults: () => ({ items: [{ name: 'Article', detail: '', price: '1 or' }], variant: 'items', priceNote: '' }),
   },
   consequences: {
     type: 'consequences',
@@ -250,6 +289,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     fields: [
       { kind: 'boolean', key: 'common', label: 'Commencer par les lignes communes du pack' },
       { kind: 'text', key: 'questTitle', label: 'Quête liée (facultative)', placeholder: 'quête de Joris' },
+      { kind: 'text', key: 'groupTitle', label: 'Sous-titre du groupe (facultatif)', placeholder: 'Où dors-tu ?' },
       {
         kind: 'list',
         key: 'rows',
@@ -259,7 +299,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
         newItem: () => ({ action: 'Action', status: 'optional', effect: '', quest: false }),
       },
     ],
-    defaults: () => ({ common: true, questTitle: '', rows: [] }),
+    defaults: () => ({ common: true, questTitle: '', rows: [], groupTitle: '' }),
   },
   cardChoice: {
     type: 'cardChoice',
@@ -499,6 +539,107 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     defaults: () => ({ placeholder: '', lines: 3 }),
   },
 
+  // ---- Hub ----
+  locationHeader: {
+    type: 'locationHeader',
+    note: 'Recto : « Lieu N · première visite » et l’encart de défaite du lieu ; verso : « visites courantes ».',
+    label: 'En-tête de lieu',
+    family: 'Hub',
+    fields: [{ kind: 'data', key: 'location', label: 'Lieu', source: 'locations', none: 'Le lieu de la feuille' }],
+    defaults: () => ({ location: '' }),
+  },
+  locationIndex: {
+    type: 'locationIndex',
+    note: 'Numéro, nom, condition d’accès et renvois Recto et Verso viennent des lieux déclarés.',
+    label: 'Index des lieux',
+    family: 'Hub',
+    fields: [{ kind: 'datalist', key: 'locations', label: 'Lieux listés', source: 'locations', all: 'Aucun coché : tous les lieux' }],
+    defaults: () => ({ locations: [] }),
+  },
+  daySlots: {
+    type: 'daySlots',
+    label: 'Créneaux du jour',
+    family: 'Hub',
+    fields: [
+      { kind: 'text', key: 'title', label: 'Titre' },
+      { kind: 'textlist', key: 'slots', label: 'Créneaux', itemLabel: 'Créneau' },
+      { kind: 'text', key: 'instruction', label: 'Consigne de remise à zéro' },
+    ],
+    defaults: () => ({ title: 'Visites du jour', slots: ['Matin', 'Après-midi'], instruction: 'Décoche les deux à chaque nouveau jour.' }),
+  },
+  calendar: {
+    type: 'calendar',
+    note: 'Une ligne par jour, générée depuis les événements déclarés ; la feuille est un renvoi.',
+    label: 'Calendrier',
+    family: 'Hub',
+    fields: [{ kind: 'text', key: 'freeDay', label: 'Effet d’un jour sans événement' }],
+    defaults: () => ({ freeDay: 'Journée libre' }),
+  },
+  expeditionChoice: {
+    type: 'expeditionChoice',
+    note: 'La première étape propose les expéditions liées, en renvois vers leur pack.',
+    label: "Choix d'expédition",
+    family: 'Hub',
+    fields: [
+      { kind: 'datalist', key: 'expeditions', label: 'Expéditions proposées', source: 'expeditions', all: 'Aucune cochée : toutes les expéditions liées' },
+      {
+        kind: 'list',
+        key: 'steps',
+        label: 'Étapes',
+        itemLabel: 'Étape',
+        fields: [
+          { kind: 'text', key: 'lead', label: 'Début en gras' },
+          { kind: 'richtext', key: 'text', label: 'Suite' },
+        ],
+        newItem: () => ({ lead: '', text: text('') }),
+      },
+      { kind: 'richtext', key: 'fallback', label: 'Repli si aucun pack' },
+    ],
+    defaults: () => ({
+      expeditions: [],
+      steps: [{ lead: 'Choisis ton expédition', text: text('parmi celles que tu as débloquées :') }],
+      fallback: text("Si aucune expédition n'est débloquée, lis le verso de la dernière feuille d'événement."),
+    }),
+  },
+  numberedList: {
+    type: 'numberedList',
+    label: 'Liste numérotée',
+    family: 'Titres et texte',
+    fields: [
+      {
+        kind: 'list',
+        key: 'items',
+        label: 'Éléments',
+        itemLabel: 'Élément',
+        fields: [
+          { kind: 'text', key: 'lead', label: 'Début en gras (facultatif)' },
+          { kind: 'richtext', key: 'text', label: 'Texte' },
+        ],
+        newItem: () => ({ lead: '', text: text('Élément.') }),
+      },
+    ],
+    defaults: () => ({ items: [{ lead: '', text: text('Élément.') }] }),
+  },
+  faceLink: {
+    type: 'faceLink',
+    note: 'Bouton dans la version web ; « → Feuille 7, recto » à l’impression.',
+    label: 'Renvoi vers une face',
+    family: 'Hub',
+    fields: [
+      { kind: 'data', key: 'target', label: 'Cible', source: 'faces', none: 'Choisir une face ou un pack' },
+      { kind: 'text', key: 'label', label: 'Libellé du bouton (facultatif)', placeholder: 'Retour à la carte' },
+    ],
+    defaults: () => ({ target: '', label: '' }),
+  },
+  lockNotice: {
+    type: 'lockNotice',
+    note: 'Vide : la condition d’accès du lieu de la feuille.',
+    label: 'Mention de verrou',
+    family: 'Hub',
+    fields: [{ kind: 'text', key: 'text', label: 'Condition (facultative)', placeholder: "Verrouillée tant que la feuille E2 n'est pas lue." }],
+    defaults: () => ({ text: '' }),
+  },
+
   // ---- Rabat personnage ----
   traitBox: {
     type: 'traitBox',
@@ -555,7 +696,7 @@ export const DESCRIPTIONS: Record<BlockType, string> = {
   faceNote: 'Petite mention grisée, par exemple « Face 1 · couverture » ou le rappel sous le titre d’un rabat.',
   choice: 'Liste d’options dont le joueur choisit une seule, chacune avec une case à cocher. Libellé en gras facultatif.',
   resultTable: 'Table de résultats d’un dé : une plage par ligne, et une règle de relance facultative.',
-  shop: 'Tableau d’articles et de prix.',
+  shop: 'Tableau d’articles et de prix, avec une colonne « Effet » facultative et une note de prix variable ; ou de services avec leur limite d’usage.',
   consequences: 'Encadré en pointillé « ↻ … » : ce que le verso révèle. Contient des paragraphes et des listes.',
   endBanner: 'Bandeau de fin de journée entre deux filets : « ☾ Fin du jour » et une consigne.',
   nightList: 'Actions de la nuit à cocher, avec leur statut et leur effet. Suit toujours un bandeau de fin.',
@@ -579,9 +720,17 @@ export const DESCRIPTIONS: Record<BlockType, string> = {
   traitBox: 'Encart du trait choisi par le joueur : fond clair, filet vertical couleur accent.',
   gauge: 'Barre horizontale remplie selon une ressource, rapportée à un maximum.',
   helpBox: 'Court rappel sur fond clair, avec un bouton de renvoi facultatif.',
+  locationHeader: 'Ligne couleur accent : « Lieu N · première visite » ou « visites courantes », et le badge de défaite.',
+  locationIndex: 'Une ligne par lieu : case « visité », numéro et nom, condition d’accès, renvois Recto et Verso.',
+  daySlots: 'Titre, cases nommées (Matin, Après-midi) et consigne de remise à zéro.',
+  calendar: 'Tableau Jour · À lire avant la première visite · Effet, généré depuis les événements.',
+  expeditionChoice: 'Liste numérotée d’étapes ; la première propose les expéditions ; consigne de repli.',
+  numberedList: 'Liste 1, 2, 3 ; le début de chaque élément peut être en gras.',
+  faceLink: 'Bouton vers une face ou un pack ; « → Feuille 7, recto » à l’impression.',
+  lockNotice: 'Bandeau grisé encadré en tête de face : la condition d’accès du lieu.',
 };
 
-export const FAMILIES: Family[] = ['Titres et texte', 'Blocs de jeu', 'Encarts', 'Combat', 'Fin de journée', 'Chemise', 'Rabats'];
+export const FAMILIES: Family[] = ['Titres et texte', 'Blocs de jeu', 'Encarts', 'Combat', 'Fin de journée', 'Hub', 'Chemise', 'Rabats'];
 
 export function componentDef<T extends BlockType>(type: T): ComponentDef<T> {
   return CATALOG[type];

@@ -59,7 +59,7 @@ describe('Salicorne', () => {
 
   it('reproduces the tree of the prototype', () => {
     expect(hubGroups(salicorne).map((g) => [g.label, g.sheets.map((s) => sheetLabel(salicorne, s))])).toEqual([
-      ['Référence', ['La carte']],
+      ['Référence', ['La carte', 'Les nuits']],
       [
         'Lieux',
         [

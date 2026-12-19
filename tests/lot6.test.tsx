@@ -31,6 +31,9 @@ function campaign() {
   return { creuxval, salicorne, index: campaignIndex('La route du sel', [creuxval, salicorne]) };
 }
 
+/** The arrival of Salicorne: the sheet of the event of day 1. */
+const arrivalOf = (p: Pack) => p.sheets.find((s) => s.role === 'event' && s.item === 'sa-ea')!;
+
 const echoOf = (p: Pack, outcome: string) => {
   let found: Extract<Inline, { type: 'echoRef' }> | undefined;
   JSON.stringify(p.sheets, (_, v) => {
@@ -93,7 +96,7 @@ describe('references between packs', () => {
       text: 'Creuxval : méfiant (Le chant sous Creuxval)',
       strong: 'Creuxval : méfiant'.length,
     });
-    const html = render(salicorne, salicorne.sheets[1], 0, index, true);
+    const html = render(salicorne, arrivalOf(salicorne), 0, index, true);
     expect(html).toContain('<b>Creuxval : méfiant</b> (Le chant sous Creuxval)');
     expect(html).not.toContain('data-missing');
     const issues = runChecks(salicorne, new Map(), index);
@@ -107,11 +110,11 @@ describe('references between packs', () => {
 
   it('marks the references as « pack absent » when the hub is opened alone, without blocking', () => {
     const { salicorne } = campaign();
-    const html = render(salicorne, salicorne.sheets[1], 0, undefined, true);
+    const html = render(salicorne, arrivalOf(salicorne), 0, undefined, true);
     // Same printed text, kept in the reference; marked for the editor only.
     expect(plain(html)).toContain('Creuxval : méfiant (Le chant sous Creuxval)');
     expect(html).toContain('data-missing="pack"');
-    expect(render(salicorne, salicorne.sheets[1], 0)).not.toContain('data-missing');
+    expect(render(salicorne, arrivalOf(salicorne), 0)).not.toContain('data-missing');
     const issues = runChecks(salicorne);
     expect(issues.filter((i) => i.level === 'error')).toEqual([]);
     expect(issues.map((i) => i.message)).toContain("Le renvoi d'écho « Creuxval : méfiant » renvoie à un pack absent : ouvre la campagne pour le vérifier.");
@@ -134,11 +137,11 @@ describe('references between packs', () => {
     creuxval.title = 'Le chant de Creuxval';
     creuxval.data.echoes.find((e) => e.id === CREUXVAL.village)!.subject = 'Le village';
     const index = campaignIndex('c', [creuxval, salicorne]);
-    expect(plain(render(salicorne, salicorne.sheets[1], 0, index))).toContain('Le village : méfiant (Le chant de Creuxval)');
+    expect(plain(render(salicorne, arrivalOf(salicorne), 0, index))).toContain('Le village : méfiant (Le chant de Creuxval)');
     const refreshed = refreshCrossRefs(salicorne, index);
     expect(echoOf(refreshed, 'méfiant')).toMatchObject({ subject: 'Le village', pack: 'Le chant de Creuxval' });
     // Opened alone afterwards, the hub shows the new names.
-    expect(plain(render(refreshed, refreshed.sheets[1], 0))).toContain('Le village : méfiant (Le chant de Creuxval)');
+    expect(plain(render(refreshed, arrivalOf(refreshed), 0))).toContain('Le village : méfiant (Le chant de Creuxval)');
     expect(refreshCrossRefs(refreshed, index)).toBe(refreshed);
   });
 

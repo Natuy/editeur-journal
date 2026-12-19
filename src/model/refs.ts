@@ -175,12 +175,16 @@ export function linkPack(pack: Pack): Pack {
   };
 }
 
-/** Renvois of a text that point nowhere: written ones with no such step or day, and tokens whose target is gone. */
-export function brokenRefs(value: string, index: RefIndex, numbers: Map<string, number>): string[] {
+/**
+ * Renvois of a text that point nowhere: written ones with no such step or
+ * day, and tokens whose target is gone. `calendarDays`: days that exist
+ * without a day header (a hub's days without event, « Au réveil du jour 3 »).
+ */
+export function brokenRefs(value: string, index: RefIndex, numbers: Map<string, number>, calendarDays: ReadonlySet<number> = new Set()): string[] {
   const out: string[] = [];
   for (const m of value.matchAll(WRITTEN_STEP)) if (!index.steps.has(Number(m[1]))) out.push(`« §${m[1]} » ne renvoie à aucune étape du pack.`);
   for (const m of value.matchAll(WRITTEN_DAYS))
-    for (const n of m[2].match(/\d+/g) ?? []) if (!index.days.has(Number(n))) out.push(`« jour ${n} » ne renvoie à aucun jour du pack (pas d'en-tête de jour ${n}).`);
+    for (const n of m[2].match(/\d+/g) ?? []) if (!index.days.has(Number(n)) && !calendarDays.has(Number(n))) out.push(`« jour ${n} » ne renvoie à aucun jour du pack (pas d'en-tête de jour ${n}).`);
   for (const ref of tokenRefs(value))
     if (!numbers.has(ref.id)) out.push(ref.kind === 'step' ? "Un renvoi d'étape vise une étape supprimée." : "Un renvoi de jour vise un en-tête de jour supprimé.");
   return out;
