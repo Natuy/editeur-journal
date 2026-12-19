@@ -175,6 +175,21 @@ export async function exportCampaign(): Promise<void> {
   }
 }
 
+/** Version web jouable de la campagne: every pack in one standalone HTML file, a tab per pack. */
+export async function exportCampaignWeb(): Promise<void> {
+  const campaign = getState().campaign;
+  if (!campaign) return;
+  try {
+    const packs = campaignToSave();
+    const texts = await Promise.all(packs.map(async (p) => (await files.exportSelfContained(p.pack, p.assets)).text()));
+    const blob = await webExporter.exportCampaignWeb(campaign.title, texts, pack().characterFlap);
+    files.download(blob, `${files.campaignExportName(campaign.title).replace(/\.json$/, '')}.html`);
+    notify(`Campagne exportée en version web : ${packs.length} packs dans un seul fichier .html, jouable hors ligne.`);
+  } catch (e) {
+    report(e);
+  }
+}
+
 /** Version web jouable: one standalone HTML file. */
 export async function exportWeb(): Promise<void> {
   try {

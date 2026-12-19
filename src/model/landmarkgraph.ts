@@ -2,10 +2,16 @@
  * Graphe des repères: for each repère, the steps where it is obtained and
  * where it is required (or consumed), with an arrow from the obtaining step
  * to each step that asks for it. Read from the declared effects, counted
- * with their step as on the Carte des étapes.
+ * with their step as on the Carte des étapes (a hub: by face).
+ *
+ * The campaign mode puts the packs one after the other (hub, then its
+ * expeditions) and keeps the repères used in more than one pack: a repère
+ * obtained in the hub and required in an expedition draws an arrow
+ * between the two packs.
  */
+import { shortTitleOf } from './campaign';
 import { ownEffects } from './hub';
-import { stepUnits, type MapColumn } from './stepmap';
+import { mapUnits, type MapColumn } from './stepmap';
 import type { Block, Effect, Pack } from './types';
 
 export type LandmarkUse = 'gives' | 'requires' | 'consumes';
@@ -19,6 +25,8 @@ export interface LandmarkNode {
 export interface LandmarkEdge {
   from: number;
   to: number;
+  /** From one pack to another (campaign mode). */
+  cross?: boolean;
 }
 
 /**
@@ -38,8 +46,11 @@ export interface LandmarkLane {
   status: LandmarkStatus;
 }
 
+/** A column of the graph, with the pack it belongs to (campaign mode). */
+export type GraphColumn = MapColumn & { pack: string };
+
 export interface LandmarkGraph {
-  columns: MapColumn[];
+  columns: GraphColumn[];
   lanes: LandmarkLane[];
 }
 
@@ -60,39 +71,67 @@ const USE: Record<Effect['verb'], LandmarkUse> = {
   consumes: 'consumes',
 };
 
-export function buildLandmarkGraph(pack: Pack): LandmarkGraph {
-  const units = stepUnits(pack);
-  const columns = units.map((u) => u.column);
-  const perStep = units.map((u) => effectsOf(u.blocks));
-  const lanes = pack.data.landmarks.map((landmark): LandmarkLane => {
-    const nodes: LandmarkNode[] = [];
-    perStep.forEach((effects, column) => {
-      const uses = [
-        ...new Set(effects.filter((e) => e.target.kind === 'landmark' && e.target.id === landmark.id).map((e) => USE[e.verb])),
-      ];
-      if (uses.length) nodes.push({ column, uses });
-    });
-    const gives = nodes.filter((n) => n.uses.includes('gives')).map((n) => n.column);
-    const asks = nodes.filter((n) => n.uses.some((u) => u !== 'gives'));
-    // Each ask comes from the nearest obtaining step before it.
-    const edges: LandmarkEdge[] = [];
-    let early = false;
-    for (const ask of asks) {
-      const from = gives.filter((g) => g < ask.column).pop();
-      if (from === undefined) early = true;
-      else edges.push({ from, to: ask.column });
-    }
-    const status: LandmarkStatus = !nodes.length
-      ? 'unused'
-      : !gives.length
-        ? 'missing'
-        : !asks.length
-          ? 'useless'
-          : early
-            ? 'early'
-            : 'thread';
-    return { id: landmark.id, name: landmark.name, nodes, edges, status };
+/** A lane: the uses of a landmark of `owner` in the columns, its own (no pack in the target) or another pack's. */
+function lane(id: string, name: string, owner: string, columns: GraphColumn[], perStep: Effect[][]): LandmarkLane {
+  const nodes: LandmarkNode[] = [];
+  perStep.forEach((effects, column) => {
+    const here = columns[column].pack;
+    const uses = [
+      ...new Set(
+        effects.filter((e) => e.target.kind === 'landmark' && e.target.id === id && (e.target.pack ?? here) === owner).map((e) => USE[e.verb]),
+      ),
+    ];
+    if (uses.length) nodes.push({ column, uses });
   });
+  const gives = nodes.filter((n) => n.uses.includes('gives')).map((n) => n.column);
+  const asks = nodes.filter((n) => n.uses.some((u) => u !== 'gives'));
+  // Each ask comes from the nearest obtaining step before it.
+  const edges: LandmarkEdge[] = [];
+  let early = false;
+  for (const ask of asks) {
+    const from = gives.filter((g) => g < ask.column).pop();
+    if (from === undefined) early = true;
+    else edges.push({ from, to: ask.column, ...(columns[from].pack !== columns[ask.column].pack ? { cross: true } : {}) });
+  }
+  const status: LandmarkStatus = !nodes.length
+    ? 'unused'
+    : !gives.length
+      ? 'missing'
+      : !asks.length
+        ? 'useless'
+        : early
+          ? 'early'
+          : 'thread';
+  return { id: `${owner}/${id}`, name, nodes, edges, status };
+}
+
+export function buildLandmarkGraph(pack: Pack): LandmarkGraph {
+  const units = mapUnits(pack);
+  const columns = units.map((u) => ({ ...u.column, pack: pack.id }));
+  const perStep = units.map((u) => effectsOf(u.blocks));
+  return { columns, lanes: pack.data.landmarks.map((l) => lane(l.id, l.name, pack.id, columns, perStep)) };
+}
+
+/**
+ * The packs of the campaign one after the other, in the order given (the
+ * hub before its expeditions); only the repères used in more than one pack,
+ * and only the packs they go through.
+ * A column's group is its pack's short title.
+ */
+export function buildCampaignLandmarkGraph(packs: Pack[]): LandmarkGraph {
+  const columns: GraphColumn[] = [];
+  const perStep: Effect[][] = [];
+  for (const pack of packs)
+    for (const u of mapUnits(pack)) {
+      columns.push({ ...u.column, group: shortTitleOf(pack), pack: pack.id });
+      perStep.push(effectsOf(u.blocks));
+    }
+  const lanes = packs
+    .flatMap((pack) => pack.data.landmarks.map((l) => lane(l.id, `${l.name} (${shortTitleOf(pack)})`, pack.id, columns, perStep)))
+    .filter((l) => new Set(l.nodes.map((n) => columns[n.column].pack)).size > 1);
+  // The packs no shared repère goes through are left out (Creuxval, before the hub).
+  const used = new Set(lanes.flatMap((l) => l.nodes.map((n) => columns[n.column].pack)));
+  if (used.size < packs.length && used.size) return buildCampaignLandmarkGraph(packs.filter((p) => used.has(p.id)));
   return { columns, lanes };
 }
 

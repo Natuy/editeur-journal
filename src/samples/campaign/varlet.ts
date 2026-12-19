@@ -20,7 +20,9 @@ import {
   hint,
   hp,
   hubLm,
+  hubEcho,
   hubRequires,
+  hubState,
   list,
   lm,
   nightList,
@@ -131,7 +133,7 @@ function days23(): Sheet {
       para(
         "Si au moins 2 cases d'Éveil sont cochées, les lanternes des Vasières se sont encore éteintes cette nuit : coche « Lanternes : éteintes » au dos de la chemise de Salicorne. Si aucune n'est cochée, le silence de la crypte est total. Tu entends Bastien chanter, quelque part devant toi.",
       ),
-    ]),
+    ], [hubState('gives', 'sa-lanternes', 'éteintes')]),
   ];
   return sheet;
 }
@@ -261,6 +263,15 @@ function returnSheet(): Sheet {
     step("L'arrivée", [
       para("Si Bastien est sauvé, Ysolde descend elle-même jusqu'au ponton. Sinon, la maison Varlet tend ses fenêtres de noir."),
       para('Au dos de la chemise de Salicorne, coche « Crypte des Varlet » selon ton écho, et « Lanternes : rallumées » si la crypte est scellée ou purifiée.'),
+    ], [
+      hubState('gives', 'sa-crypte', 'scellée'),
+      hubState('gives', 'sa-crypte', 'purifiée'),
+      hubState('gives', 'sa-crypte', 'ouverte'),
+      hubState('gives', 'sa-lanternes', 'rallumées'),
+      // Read on the next faces: the priory and the market that changed.
+      hubState('requires', 'sa-lanternes', 'rallumées'),
+      hubState('requires', 'sa-crypte', 'ouverte'),
+      hubEcho('sa-quartier', 'ami'),
     ]),
     hint('Tu as 2 jours en ville, 2 visites par jour. Ouvre la double page.'),
   ];
@@ -297,7 +308,7 @@ function returnSheet(): Sheet {
         rich(bold('Plus loin'), " : si les deux expéditions sont faites, une caravane de la Guilde part vers le nord. C'est le prochain hub de la campagne."),
       ),
       createBlock('faceLink', { target: packTarget('gue-noir'), label: 'Partir pour le Gué-Noir' }),
-    ]),
+    ], [hubState('requires', 'sa-otages', 'retenus')]),
   ];
   return sheet;
 }

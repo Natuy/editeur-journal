@@ -21,7 +21,9 @@ import {
   hint,
   hp,
   hubLm,
+  hubEcho,
   hubRequires,
+  hubState,
   list,
   lm,
   nightList,
@@ -295,7 +297,17 @@ function returnSheet(): Sheet {
     step("L'arrivée", [
       para('Selon les otages ramenés : 4, le port t\'acclame et Mado pleure dans ta chemise ; 1 à 3, les familles se partagent la joie et le deuil ; 0, le port se tait à ton passage.'),
       para('Au dos de la chemise de Salicorne, coche « Otages du Gué-Noir : libérés » (au moins 1 rentré) ou « perdus », et « Convois du sel : sécurisés » si la Pie est morte ou ralliée.'),
-    ], [onTest(gold('consumes', '3'), 'testFailure', 'Esprit', 8)]),
+    ], [
+      hubState('gives', 'sa-otages', 'libérés'),
+      hubState('gives', 'sa-otages', 'perdus'),
+      hubState('gives', 'sa-convois', 'sécurisés'),
+      // Read on the next faces: the market, the barracks and the guild that changed.
+      hubState('requires', 'sa-convois', 'sécurisés'),
+      hubEcho('sa-guet', 'méfiance'),
+      hubEcho('sa-guilde', 'alliée'),
+      hubEcho('sa-guilde', 'hostile'),
+      onTest(gold('consumes', '3'), 'testFailure', 'Esprit', 8),
+    ]),
     hint('Tu as 2 jours en ville, 2 visites par jour. Ouvre la double page.'),
   ];
   sheet.faces[1].blocks = [
@@ -334,7 +346,7 @@ function returnSheet(): Sheet {
         rich(bold('Plus loin'), ' : si les deux expéditions sont faites, une caravane de la Guilde part vers le nord. C\'est le prochain hub de la campagne.'),
       ),
       createBlock('faceLink', { target: packTarget('varlet'), label: 'Partir pour la crypte des Varlet' }),
-    ]),
+    ], [hubState('gives', 'sa-lanternes', 'éteintes')]),
   ];
   return sheet;
 }

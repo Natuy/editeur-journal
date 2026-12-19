@@ -300,6 +300,7 @@ export const EFFECT_TARGET_LABELS: Record<EffectTargetKind, string> = {
   track: 'Piste',
   questStep: 'Étape de quête',
   echo: 'Écho',
+  state: 'État du hub',
 };
 
 export interface EffectTarget {
@@ -327,6 +328,7 @@ function campaignTargets(pack: Pack, campaign: CampaignIndex): EffectTarget[] {
       out.push({ kind: 'echo', id: e.id, name: `${e.subject} (toute issue) (${other.title})`, pack: other.id });
       for (const o of e.outcomes) out.push({ kind: 'echo', id: e.id, name: `${e.subject} : ${o} (${other.title})`, outcome: o, pack: other.id });
     }
+    for (const h of other.data.hubStates) for (const o of h.outcomes) out.push({ kind: 'state', id: h.id, name: of(`${h.subject} : ${o}`), outcome: o, pack: other.id });
   }
   return out;
 }
@@ -343,6 +345,7 @@ export function effectTargets(pack: Pack, campaign?: CampaignIndex): EffectTarge
       { kind: 'echo' as const, id: e.id, name: `${e.subject} (toute issue)` },
       ...e.outcomes.map((o) => ({ kind: 'echo' as const, id: e.id, name: `${e.subject} : ${o}`, outcome: o })),
     ]),
+    ...d.hubStates.flatMap((h) => h.outcomes.map((o) => ({ kind: 'state' as const, id: h.id, name: `${h.subject} : ${o}`, outcome: o }))),
     ...(campaign ? campaignTargets(pack, campaign) : []),
   ];
 }

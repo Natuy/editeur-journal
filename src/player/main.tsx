@@ -17,8 +17,8 @@ import { applyFormat } from '../config/formats';
 import { parse } from '../model/file';
 import { packFormat } from '../model/pack';
 import type { ResolvedAsset } from '../render/context';
-import { readEmbedded } from './embed';
-import { Player } from './Player';
+import { embeddedFiles, readEmbedded } from './embed';
+import { Player, type PlayedPack } from './Player';
 
 function start(): void {
   const root = document.getElementById('player')!;
@@ -28,17 +28,30 @@ function start(): void {
     root.style.cssText = 'color:#f2efe8;font:16px system-ui;padding:2rem';
     return;
   }
-  const file = parse(embedded.file);
-  const pack = file.pack;
-  pack.characterFlap = embedded.characterFlap;
-  const assets = new Map<string, ResolvedAsset>();
-  for (const [path, url] of Object.entries(file.assets ?? {})) {
-    const svg = url.startsWith('data:image/svg+xml') ? decodeSvg(url) : undefined;
-    assets.set(path, { url, svg });
-  }
-  applyFormat(packFormat(pack));
-  document.title = `Pack ${pack.number} · ${pack.title}`;
-  render(<Player pack={pack} resolveAsset={(path) => assets.get(path)} />, root);
+  const packs: PlayedPack[] = embeddedFiles(embedded).map((text) => {
+    const file = parse(text);
+    const pack = file.pack;
+    pack.characterFlap = embedded.characterFlap;
+    const assets = new Map<string, ResolvedAsset>();
+    for (const [path, url] of Object.entries(file.assets ?? {})) {
+      const svg = url.startsWith('data:image/svg+xml') ? decodeSvg(url) : undefined;
+      assets.set(path, { url, svg });
+    }
+    return { pack, resolveAsset: (path: string) => assets.get(path) };
+  });
+  const first = packs[0].pack;
+  const campaign = packs.length > 1;
+  document.title = campaign ? embedded.title || first.title : `Pack ${first.number} · ${first.title}`;
+  render(
+    <Player
+      packs={packs}
+      title={embedded.title}
+      characterFlap={embedded.characterFlap}
+      storageKey={campaign ? `editeur-journal/play-campaign/${embedded.title ?? ''}` : undefined}
+      onPack={(pack) => applyFormat(packFormat(pack))}
+    />,
+    root,
+  );
 }
 
 function decodeSvg(url: string): string | undefined {

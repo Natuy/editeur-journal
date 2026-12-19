@@ -4,10 +4,11 @@
  * dice rolls. One column per numbered step, grouped by day; one row per
  * element, grouped as in the prototype.
  */
-import { ownEffects } from './hub';
+import { otherPack, type CampaignIndex } from './campaign';
+import { ownEffects, printFaceName, printSheetName } from './hub';
 import { GAME_RESOURCES } from './data';
 import { richTexts } from './effects';
-import { stepNumbers } from './pack';
+import { readingSheets, sheetEvent, sheetLocation, stepNumbers } from './pack';
 import { toPlain } from './richtext';
 import type { Block, Effect, EffectVerb, Pack, Sheet } from './types';
 
@@ -19,6 +20,10 @@ export interface MapColumn {
   group: string;
   sheetId: string;
   faceIndex: number;
+  /** Header in place of « §N »: « R1 » on a return, « 1 R » for a face of a hub. */
+  label?: string;
+  /** The column is a whole face (hub), not a step: it opens the face. */
+  wholeFace?: boolean;
 }
 
 /** Mark of a cell: + obtenu, − consommé, si requis, ± obtenu puis peut-être perdu. */
@@ -61,6 +66,7 @@ export function groupOf(sheet: Sheet, day: number | undefined): string {
   // Hubs and expeditions: grouped by role (the hub's own map comes with lot 10).
   if (sheet.role === 'reference') return 'Référence';
   if (sheet.role === 'location') return 'Lieux';
+  if (sheet.role === 'event') return 'Événements';
   if (sheet.role === 'return') return 'Retour';
   return day !== undefined ? `Jour ${day}` : sheet.days.length ? `Jour ${sheet.days[0]}` : 'Jour';
 }
@@ -98,6 +104,7 @@ export function stepUnits(pack: Pack): StepUnit[] {
               group: groupOf(sheet, day),
               sheetId: sheet.id,
               faceIndex,
+              ...(sheet.role === 'return' ? { label: `R${numbers.get(block.id)}` } : {}),
             },
             blocks: [...pending, block],
           };
@@ -111,6 +118,49 @@ export function stepUnits(pack: Pack): StepUnit[] {
     });
   }
   return units;
+}
+
+/**
+ * Columns of a hub's map: a hub is not read in order, so each face of a
+ * location or an event is a column (« 1 R », « 1 V », « E2 R »), grouped
+ * by role; the steps of the chemise (departure) keep their own columns.
+ */
+export function hubUnits(pack: Pack): StepUnit[] {
+  const units: StepUnit[] = [];
+  for (const sheet of readingSheets(pack)) {
+    if (sheet.role !== 'location' && sheet.role !== 'event' && sheet.role !== 'return') continue;
+    const code = sheet.role === 'location' ? String(sheetLocation(pack, sheet)?.number ?? '?') : sheet.role === 'event' ? sheetEvent(pack, sheet)?.code.trim() || '?' : 'R';
+    sheet.faces.forEach((face, faceIndex) => {
+      const blocks = face.blocks.filter((b) => b.type !== 'nightList');
+      if (!blocks.length) return;
+      const side = sheet.faces.length === 2 ? (faceIndex === 0 ? 'R' : 'V') : String(faceIndex + 1);
+      units.push({
+        column: {
+          stepId: `face:${sheet.id}:${faceIndex}`,
+          number: 0,
+          title: `${printSheetName(pack, sheet)}, ${printFaceName(sheet, faceIndex)}`,
+          group: groupOf(sheet, undefined),
+          sheetId: sheet.id,
+          faceIndex,
+          label: `${code} ${side}`,
+          wholeFace: true,
+        },
+        blocks,
+      });
+    });
+  }
+  const departure = stepUnits(pack)
+    .filter((u) => u.column.sheetId === pack.folder.id)
+    .map((u) => ({ ...u, column: { ...u.column, group: 'Départ' } }));
+  return [...units, ...departure];
+}
+
+/** Header of a column: « §3 », « R1 » on a return, « 1 R » for a face of a hub. */
+export const columnLabel = (c: Pick<MapColumn, 'label' | 'number'>): string => c.label ?? `§${c.number}`;
+
+/** Columns of the map: by step, or by face for a hub. */
+export function mapUnits(pack: Pack): StepUnit[] {
+  return pack.type === 'hub' ? hubUnits(pack) : stepUnits(pack);
 }
 
 // ---- Labels ----
@@ -195,9 +245,13 @@ function addTo(row: MapRow, stepId: string, chips: string[], style: 'test' | 'co
   if (unique.length) row.cells.set(stepId, { kind: 'chip', text: unique.join(' · '), style });
 }
 
-/** Generates the map from the pack. */
-export function buildStepMap(pack: Pack): StepMap {
-  const units = stepUnits(pack);
+/**
+ * Generates the map from the pack. With the campaign, the elements of the
+ * other packs the steps point to (the hub's landmarks an expedition
+ * requires, the states a return sets) get their own rows.
+ */
+export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
+  const units = mapUnits(pack);
   const data = pack.data;
 
   const tests = new RowSet((stat) => `Test ${ofName(stat)}`);
@@ -242,6 +296,9 @@ export function buildStepMap(pack: Pack): StepMap {
   const quests = new RowSet(() => '');
   const landmarks = new RowSet(() => '');
   const echoes = new RowSet(() => '');
+  const states = new RowSet(() => '');
+  /** Rows of the other packs, by pack: « Repères de Salicorne ». */
+  const elsewhere = new Map<string, { title: string; rows: RowSet }>();
   const resourceList = [...GAME_RESOURCES, ...data.resources];
   let seen = 0;
 
@@ -252,7 +309,32 @@ export function buildStepMap(pack: Pack): StepMap {
       const t = effect.target;
       let row: MapRow | undefined;
       let note: string | undefined;
-      if (t.kind === 'resource') {
+      if (t.pack) {
+        const other = otherPack(campaign, t.pack);
+        if (!other) continue;
+        const what = { landmark: 'Repères', resource: 'Ressources', echo: 'Échos', state: 'États', track: 'Pistes', questStep: 'Quêtes' }[t.kind];
+        const key = `${t.pack}\u0000${t.kind}`;
+        const set = elsewhere.get(key) ?? elsewhere.set(key, { title: `${what} ${ofName(other.shortTitle)}`, rows: new RowSet(() => '') }).get(key)!;
+        const d = other.data;
+        let label: string | undefined;
+        if (t.kind === 'landmark') label = d.landmarks.find((x) => x.id === t.id)?.name;
+        else if (t.kind === 'resource') label = d.resources.find((x) => x.id === t.id)?.name;
+        else if (t.kind === 'echo' || t.kind === 'state') {
+          const item = (t.kind === 'echo' ? d.echoes : d.hubStates).find((x) => x.id === t.id);
+          if (item) label = `${item.subject} : ${orList(item.outcomes)}`;
+          if (t.outcome) note = t.outcome;
+        }
+        if (!label) continue;
+        row = set.rows.row(t.id, seen++);
+        row.label = label;
+      } else if (t.kind === 'state') {
+        const i = data.hubStates.findIndex((x) => x.id === t.id);
+        if (i < 0) continue;
+        const state = data.hubStates[i];
+        row = states.row(t.id, i);
+        row.label = `${state.subject} : ${orList(state.outcomes)}`;
+        if (t.outcome) note = t.outcome;
+      } else if (t.kind === 'resource') {
         const i = resourceList.findIndex((r) => r.id === t.id);
         if (i < 0) continue;
         const r = resourceList[i];
@@ -285,7 +367,7 @@ export function buildStepMap(pack: Pack): StepMap {
         if (t.outcome) note = t.outcome;
       }
       if (!row) continue;
-      const key = row.label + '\u0000' + t.kind;
+      const key = row.label + '\u0000' + t.kind + '\u0000' + (t.pack ?? '');
       const entry = verbs.get(key) ?? verbs.set(key, { row, verbs: new Set(), quantities: [] }).get(key)!;
       entry.verbs.add(effect.verb);
       if (effect.quantity.trim() && t.kind === 'resource') entry.quantities.push(signed(effect.verb, effect.quantity));
@@ -303,6 +385,8 @@ export function buildStepMap(pack: Pack): StepMap {
     { title: 'Quêtes', rows: [...tracks.list(), ...quests.list()] },
     { title: 'Repères du pack', rows: landmarks.list() },
     { title: 'Échos (dos de la chemise)', rows: echoes.list() },
+    { title: 'États du hub (dos de la chemise)', rows: states.list() },
+    ...[...elsewhere.values()].map((g) => ({ title: g.title, rows: g.rows.list() })),
   ].filter((g) => g.rows.length);
   return { columns: units.map((u) => u.column), groups };
 }

@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { pdfExporter } from '../../export/pdf';
 import { webExporter } from '../../export/web';
-import { ChecksButton, currentIssues } from './Pages';
+import { campaignErrors, ChecksButton, currentIssues } from './Pages';
 import { packFormat } from '../../model/pack';
 import * as actions from '../actions';
 import * as fileActions from '../fileActions';
@@ -69,6 +69,17 @@ function exportPdf(): void {
 
 function exportWeb(): void {
   if (exportAllowed()) void fileActions.exportWeb();
+}
+
+/** The campaign's web export is blocked while any of its packs has an error. */
+function exportCampaignWeb(): void {
+  if (!exportAllowed()) return;
+  const blocked = campaignErrors().filter((p) => p.errors);
+  if (blocked.length) {
+    actions.notify(`Export bloqué : ${blocked.map((p) => `« ${p.title} » (${p.errors} erreur${p.errors > 1 ? 's' : ''})`).join(', ')}. Ouvre ces packs et leurs contrôles.`, 'error');
+    return;
+  }
+  void fileActions.exportCampaignWeb();
 }
 
 export function Toolbar() {
@@ -157,6 +168,11 @@ export function Toolbar() {
           <Item onClick={exportWeb} title="Un seul fichier .html, jouable dans un navigateur, hors ligne. Bloqué tant que les contrôles signalent une erreur.">
             {webExporter.label}
           </Item>
+          {campaign && campaign.entries.length > 1 && (
+            <Item onClick={exportCampaignWeb} title="Tous les packs de la campagne dans un seul fichier .html, avec un onglet par pack, comme le prototype. Bloqué tant qu'un pack a une erreur.">
+              {webExporter.campaignLabel}
+            </Item>
+          )}
         </Menu>
         <ChecksButton />
         <button type="button" title="Jouer le pack à l'écran : cases, compteurs, dés" onClick={() => actions.showPage('play')}>

@@ -122,6 +122,8 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       if (effectTargetName(pack, effect.target) === undefined) err('Un effet vise un élément supprimé des données du pack.');
       else if (effect.target.kind === 'echo' && effect.target.outcome && !data.echoes.find((e) => e.id === effect.target.id)?.outcomes.includes(effect.target.outcome))
         err(`Un effet vise l'issue « ${effect.target.outcome} », qui n'existe plus.`);
+      else if (effect.target.kind === 'state' && effect.target.outcome && !data.hubStates.find((h) => h.id === effect.target.id)?.outcomes.includes(effect.target.outcome))
+        err(`Un effet vise l'état « ${effect.target.outcome} », qui n'existe plus.`);
     }
   }
 
@@ -235,6 +237,26 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     }
   }
 
+  // ---- Hub : lieu verrouillé sans déblocage, événement sans jour ou sur le jour d'un autre ----
+  if (pack.type === 'hub') {
+    const stay = Math.max(0, ...data.events.map((e) => e.day));
+    for (const l of data.locations) {
+      const where = `Données du pack · Lieu « ${l.name} »`;
+      if (l.lockKind === 'event' && !data.events.some((e) => e.id === l.lockEvent))
+        dataIssue(`Le lieu « ${l.name} » est verrouillé, mais aucun événement ne le débloque : choisis l'événement qui l'ouvre.`, where);
+      if (l.lockKind === 'day' && (l.lockDay < 1 || (stay > 0 && l.lockDay > stay)))
+        dataIssue(`Le lieu « ${l.name} » ne s'ouvre qu'au jour ${l.lockDay}, hors du séjour (jours 1 à ${stay || '?'}) : rien ne le débloque.`, where);
+    }
+    const byDay = new Map<number, string[]>();
+    for (const e of data.events) {
+      const name = `${e.code.trim() ? `${e.code.trim()} · ` : ''}${e.name}`;
+      if (!(e.day >= 1)) dataIssue(`L'événement « ${name} » n'a pas de jour.`, `Données du pack · Événement « ${name} »`);
+      else byDay.set(e.day, [...(byDay.get(e.day) ?? []), name]);
+    }
+    for (const [day, names] of byDay)
+      if (names.length > 1) dataIssue(`Plusieurs événements tombent le jour ${day} : ${names.map((n) => `« ${n} »`).join(', ')}.`, `Données du pack · Événements`);
+  }
+
   // ---- Un jour n'a pas d'en-tête ou pas de bandeau de fin ----
   const days = new Map<number, { header: boolean; banner: boolean; sheet: Sheet; faceIndex: number }>();
   for (const sheet of pack.sheets) {
@@ -287,11 +309,15 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   // ---- Une ligne d'écho n'a pas de règle d'attribution ----
   // The cahier puts the rule on the face bilan; Récompenses, which attributes
   // the echoes, may also close the last day (author's decision): any step counts.
+  // The other packs of the campaign count: a return attributes the echoes of its hub, an expedition tests its landmarks.
+  const elsewhere = (kind: Effect['target']['kind'], id: string, verbs: Effect['verb'][]) =>
+    !!campaign && [...campaign.packs.values()].some((o) => o.id !== pack.id && o.effects.some(({ effect: e }) => e.target.kind === kind && e.target.pack === pack.id && e.target.id === id && verbs.includes(e.verb)));
   const attributed = new Set<string>();
   for (const { block } of places)
     ownEffects(block).forEach((e) => e.target.kind === 'echo' && e.verb !== 'requires' && e.verb !== 'consumes' && attributed.add(e.target.id));
   for (const { sheet, faceIndex, top, block } of places) {
     if (block.type !== 'echoLine' || block.params.state || !echoIds.has(block.params.echo) || attributed.has(block.params.echo)) continue;
+    if (elsewhere('echo', block.params.echo, ['gives', 'givesMaybeRemoves'])) continue;
     const echo = data.echoes.find((e) => e.id === block.params.echo)!;
     add('warning', `L'écho « ${echo.subject} » n'a pas de règle d'attribution (effet « Donne » sur cet écho, dans les Récompenses par exemple).`, sheet, faceIndex, top, block);
   }
@@ -319,9 +345,48 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       const { sheet, faceIndex, top, block } = early.place;
       add('warning', `Le repère « ${landmark.name} » est testé avant d'avoir pu être obtenu.`, sheet, faceIndex, top, block);
     }
-    if (gives.length && !tests.length) {
+    if (gives.length && !tests.length && !elsewhere('landmark', landmark.id, ['requires', 'consumes'])) {
       const { sheet, faceIndex, top, block } = gives[0].place;
       add('warning', `Le repère « ${landmark.name} » est obtenu mais jamais testé.`, sheet, faceIndex, top, block);
+    }
+  }
+
+  // ---- Campagne : expédition sans retour, état du hub jamais lu, ressource partagée introuvable dans le hub ----
+  if (pack.type === 'expedition' && pack.links.hub?.pack && !pack.sheets.some((s) => s.role === 'return'))
+    linkIssue('warning', `Cette expédition part du hub « ${packName(pack.links.hub.pack, pack.links.hub.title)} » mais n'a pas de feuille de retour.`);
+  if (campaign && pack.type === 'hub') {
+    for (const e of pack.data.expeditions) {
+      const exp = otherPack(campaign, e.pack);
+      if (exp && !exp.hasReturn) linkIssue('warning', `L'expédition « ${exp.title} » n'a pas de feuille de retour.`);
+    }
+    // A state is set by the returns of the other packs; it is read by a « Requiert » anywhere in the campaign.
+    const others = [...campaign.packs.values()].filter((o) => o.id !== pack.id);
+    const onState = (id: string, verb: (v: Effect['verb']) => boolean, inReturn = false) =>
+      others.some((o) => o.effects.some(({ effect, role }) => effect.target.kind === 'state' && effect.target.pack === pack.id && effect.target.id === id && verb(effect.verb) && (!inReturn || role === 'return')));
+    const readHere = (id: string) => ordered.some((o) => o.effect.target.kind === 'state' && o.effect.target.id === id && o.effect.verb === 'requires');
+    for (const state of data.hubStates)
+      if (onState(state.id, (v) => v !== 'requires', true) && !onState(state.id, (v) => v === 'requires') && !readHere(state.id))
+        issues.push({
+          level: 'warning',
+          message: `L'état « ${state.subject} » est modifié par un retour d'expédition, mais rien ne le lit (effet « Requiert ») dans la campagne.`,
+          where: `Données du pack · État du hub « ${state.subject} »`,
+          data: true,
+          sheetId: pack.sheets[0]?.id ?? '',
+          faceIndex: 0,
+        });
+  }
+  if (campaign && pack.links.hub?.pack) {
+    const hub = otherPack(campaign, pack.links.hub.pack);
+    if (hub) {
+      const obtainable = (id: string) => hub.effects.some(({ effect }) => effect.target.kind === 'resource' && !effect.target.pack && effect.target.id === id && effect.verb !== 'requires' && effect.verb !== 'consumes');
+      const reported = new Set<string>();
+      for (const { effect, place } of ordered) {
+        const t = effect.target;
+        if (t.kind !== 'resource' || t.pack !== hub.id || effect.verb !== 'consumes' || reported.has(t.id) || obtainable(t.id)) continue;
+        reported.add(t.id);
+        const name = hub.data.resources.find((r) => r.id === t.id)?.name ?? '?';
+        add('warning', `La ressource partagée « ${name} » est consommée ici, mais rien ne la donne dans « ${hub.title} ».`, place.sheet, place.faceIndex, place.top, place.block);
+      }
     }
   }
 

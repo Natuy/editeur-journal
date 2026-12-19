@@ -2,14 +2,22 @@
  * The pack played on screen: the same faces as the print, with the boxes,
  * counters and free texts made playable, the two flaps on the sides and a
  * dice roller. Used by the editor's test mode and by the web export.
+ *
+ * A campaign is played the same way, as in the prototype: one tab per pack;
+ * each pack keeps its own boxes and its page, while the character flap and
+ * the shared resources of a hub (« Sel béni ») are the same in every pack.
+ * A Renvoi vers une face or the Choix d'expédition opens the other pack.
+ * In a hub, the locations still locked are greyed in the index until the
+ * player reads the event that opens them (or an event of their day).
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { faceSizeMm, TEMPLATES, type Template } from '../config/formats';
+import { campaignIndex, crossKey, parseCrossKey, shortTitleOf } from '../model/campaign';
 import { faceDirectory } from '../model/hub';
-import { packFormat, readingSheets, sheetLabel } from '../model/pack';
+import { packFormat, readingSheets, sheetEvent, sheetLabel, sheetLocation } from '../model/pack';
 import { refNumbers } from '../model/refs';
-import type { Pack, Sheet } from '../model/types';
-import { packSheetOf, RenderContext, type PlayState, type PlayValue, type RenderContextValue, type ResolvedAsset } from '../render/context';
+import type { Location, Pack, Sheet } from '../model/types';
+import { numberLabel, packSheetOf, RenderContext, type PlayState, type PlayValue, type RenderContextValue, type ResolvedAsset } from '../render/context';
 import { Face } from '../render/Face';
 
 const MM_TO_PX = 96 / 25.4;
@@ -39,7 +47,7 @@ export function playerViews(pack: Pack): PlayerView[] {
   return [folder[0], ...sheets, ...folder.slice(1)];
 }
 
-/** Play state kept in the browser, by pack. */
+/** Play state kept in the browser, by pack (or by campaign). */
 function usePlayState(storageKey: string): [PlayState, () => void] {
   const [values, setValues] = useState<Record<string, PlayValue>>(() => {
     try {
@@ -156,27 +164,137 @@ function Dice({ play }: { play: PlayState }) {
   );
 }
 
-export function Player({ pack, resolveAsset, onClose }: { pack: Pack; resolveAsset: (path: string) => ResolvedAsset | undefined; onClose?: () => void }) {
-  const [play, reset] = usePlayState(`editeur-journal/play/${pack.id}`);
+/** A pack to play, with its images. */
+export interface PlayedPack {
+  pack: Pack;
+  resolveAsset: (path: string) => ResolvedAsset | undefined;
+}
+
+/**
+ * The state of one pack of a campaign: its keys are its own, except those of
+ * the game (characteristics, PV, or) and the shared resources of a hub,
+ * which every pack of the campaign reads and changes.
+ */
+export function packPlayState(shared: PlayState, pack: Pack): PlayState {
+  const sharedIds = new Set(pack.data.resources.filter((r) => r.shared).map((r) => r.id));
+  const map = (k: string) => {
+    if (k.startsWith('res:')) {
+      const id = k.slice(4);
+      if (id.startsWith('game:')) return k;
+      if (parseCrossKey(id)) return k;
+      if (sharedIds.has(id)) return `res:${crossKey(pack.id, id)}`;
+    }
+    return `${pack.id}|${k}`;
+  };
+  return { get: (k) => shared.get(map(k)), set: (k, v) => shared.set(map(k), v) };
+}
+
+/** The day a hub has reached: the latest event read (1 before any). */
+function reachedDay(pack: Pack, play: PlayState): number {
+  let day = 1;
+  for (const sheet of pack.sheets) {
+    const e = sheet.role === 'event' ? sheetEvent(pack, sheet) : undefined;
+    if (e && play.get(`seen:${sheet.id}`) === true) day = Math.max(day, e.day);
+  }
+  return day;
+}
+
+/** A location of a hub is locked until its day, or until the player has read its event. */
+export function isLocked(pack: Pack, play: PlayState, location: Location): boolean {
+  if (location.lockKind === 'day') return reachedDay(pack, play) < location.lockDay;
+  if (location.lockKind === 'event') {
+    const sheet = pack.sheets.find((s) => s.role === 'event' && s.item === location.lockEvent);
+    return !(sheet && play.get(`seen:${sheet.id}`) === true);
+  }
+  return false;
+}
+
+export function Player({
+  packs,
+  start,
+  title,
+  characterFlap,
+  storageKey,
+  onPack,
+  onClose,
+}: {
+  packs: PlayedPack[];
+  /** Id of the pack shown first. */
+  start?: string;
+  /** Name of the campaign, shown when there are several packs. */
+  title?: string;
+  /** The game's character flap, the same in every pack. */
+  characterFlap?: Sheet;
+  /** Where the game is kept in the browser. */
+  storageKey?: string;
+  /** Called when another pack is shown (the web export applies its page format). */
+  onPack?: (pack: Pack) => void;
+  onClose?: () => void;
+}) {
+  const campaign = packs.length > 1;
+  const [shared, reset] = usePlayState(storageKey ?? `editeur-journal/play/${packs[0].pack.id}`);
+  const index = useMemo(() => (campaign ? campaignIndex(title ?? '', packs.map((p) => p.pack)) : undefined), [campaign, title, packs]);
+  const [packId, setPackId] = useState(() => {
+    const saved = shared.get('ui:pack');
+    return packs.find((p) => p.pack.id === (start ?? saved))?.pack.id ?? packs[0].pack.id;
+  });
+  const played = packs.find((p) => p.pack.id === packId) ?? packs[0];
+  const pack = played.pack;
+  // A pack alone keeps the keys it always had.
+  const play = useMemo(() => (campaign ? packPlayState(shared, pack) : shared), [campaign, shared, pack]);
   const views = useMemo(() => playerViews(pack), [pack]);
-  const [index, setIndex] = useState(() => Math.min(1, views.length - 1));
-  const view = views[Math.min(index, views.length - 1)];
+  const saved = shared.get(`ui:view:${pack.id}`);
+  const index_ = typeof saved === 'number' ? saved : Math.min(1, views.length - 1);
+  const viewIndex = Math.max(0, Math.min(index_, views.length - 1));
+  const view = views[viewIndex];
+  const setIndex = (i: number | ((old: number) => number)) => {
+    const next = typeof i === 'function' ? i(viewIndex) : i;
+    shared.set(`ui:view:${pack.id}`, Math.max(0, Math.min(views.length - 1, next)));
+  };
+  const showPack = (id: string, sheetId?: string, faceIndex = 0) => {
+    const target = packs.find((p) => p.pack.id === id);
+    if (!target) return;
+    shared.set('ui:pack', id);
+    setPackId(id);
+    if (sheetId) {
+      const i = playerViews(target.pack).findIndex((v) => v.sheet.id === sheetId && v.faces.includes(faceIndex));
+      if (i >= 0) shared.set(`ui:view:${id}`, i);
+    }
+  };
+  useEffect(() => onPack?.(pack), [pack, onPack]);
+  // The sheets read so far: a hub's events open its locations.
+  useEffect(() => {
+    if (view.sheet.role === 'event' && play.get(`seen:${view.sheet.id}`) !== true) play.set(`seen:${view.sheet.id}`, true);
+  }, [view.sheet, play]);
+
   const format = packFormat(pack);
   const numbers = useMemo(() => refNumbers(pack), [pack]);
-  const sheetInfo = useMemo(() => packSheetOf(pack), [pack]);
-  const faces = useMemo(() => faceDirectory(pack), [pack]);
-  // A renvoi opens the view that shows its face.
-  const goto = useMemo(
-    () => (sheetId: string, faceIndex: number) => {
-      const i = views.findIndex((v) => v.sheet.id === sheetId && v.faces.includes(faceIndex));
-      if (i >= 0) setIndex(i);
-    },
-    [views],
-  );
-  const ctx = useMemo<RenderContextValue>(
-    () => ({ numbers, data: pack.data, nightRows: pack.nightRows, pack: sheetInfo, resolveAsset, play, faces, goto }),
-    [numbers, pack.data, pack.nightRows, sheetInfo, resolveAsset, play, faces, goto],
-  );
+  const sheetInfo = useMemo(() => packSheetOf(pack, index), [pack, index]);
+  const faces = useMemo(() => faceDirectory(pack, index), [pack, index]);
+  // A renvoi opens the view that shows its face, in this pack or another one of the campaign.
+  const goto = (sheetId: string, faceIndex: number) => {
+    const i = views.findIndex((v) => v.sheet.id === sheetId && v.faces.includes(faceIndex));
+    if (i >= 0) return setIndex(i);
+    const other = packs.find((p) => playerViews(p.pack).some((v) => v.sheet.id === sheetId));
+    if (other) showPack(other.pack.id, sheetId, faceIndex);
+  };
+  const openPack = campaign ? (id: string) => showPack(id) : undefined;
+  const locked = pack.type === 'hub' ? (l: Location) => isLocked(pack, play, l) : undefined;
+  const ctx: RenderContextValue = {
+    numbers,
+    data: pack.data,
+    nightRows: pack.nightRows,
+    pack: sheetInfo,
+    resolveAsset: played.resolveAsset,
+    campaign: index,
+    play,
+    faces,
+    goto,
+    openPack,
+    locked,
+  };
+  // The character flap is the same in every pack: its boxes are shared.
+  const characterCtx: RenderContextValue = { ...ctx, play: shared };
 
   const book = useRef<HTMLDivElement>(null);
   const size = (TEMPLATES[view.sheet.template] as Template).size;
@@ -186,44 +304,55 @@ export function Player({ pack, resolveAsset, onClose }: { pack: Pack; resolveAss
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, select, textarea')) return;
-      if (e.key === 'ArrowLeft') setIndex((i) => Math.max(0, i - 1));
-      if (e.key === 'ArrowRight') setIndex((i) => Math.min(views.length - 1, i + 1));
+      if (e.key === 'ArrowLeft') setIndex((i) => i - 1);
+      if (e.key === 'ArrowRight') setIndex((i) => i + 1);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [views.length]);
+  });
+
+  const lockedSheet = (sheet: Sheet) => {
+    const l = sheet.role === 'location' ? sheetLocation(pack, sheet) : undefined;
+    return !!(l && locked?.(l));
+  };
 
   return (
     <RenderContext.Provider value={ctx}>
       <div class="player">
         <div class="player-bar">
           <strong>
-            Pack {pack.number} · {pack.title || 'Sans titre'}
+            {campaign && title ? `${title} · ` : ''}
+            {numberLabel(pack, index)} · {pack.title || 'Sans titre'}
           </strong>
+          {campaign && (
+            <nav class="player-packs" aria-label="Packs de la campagne">
+              {packs.map((p) => (
+                <button key={p.pack.id} type="button" aria-pressed={p.pack.id === pack.id} onClick={() => showPack(p.pack.id)}>
+                  {shortTitleOf(p.pack) || 'Sans titre'}
+                </button>
+              ))}
+            </nav>
+          )}
           <nav class="player-nav" aria-label="Pages">
-            <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0} aria-label="Page précédente">
+            <button type="button" onClick={() => setIndex((i) => i - 1)} disabled={viewIndex === 0} aria-label="Page précédente">
               ◀
             </button>
-            <select value={index} onChange={(e) => setIndex(Number(e.currentTarget.value))} aria-label="Aller à">
+            <select value={viewIndex} onChange={(e) => setIndex(Number(e.currentTarget.value))} aria-label="Aller à">
               {views.map((v, i) => (
                 <option key={i} value={i}>
                   {v.label}
+                  {lockedSheet(v.sheet) ? ' · verrouillé' : ''}
                 </option>
               ))}
             </select>
-            <button
-              type="button"
-              onClick={() => setIndex((i) => Math.min(views.length - 1, i + 1))}
-              disabled={index === views.length - 1}
-              aria-label="Page suivante"
-            >
+            <button type="button" onClick={() => setIndex((i) => i + 1)} disabled={viewIndex === views.length - 1} aria-label="Page suivante">
               ▶
             </button>
           </nav>
           <button
             type="button"
             onClick={() => {
-              if (confirm('Effacer toutes les cases, compteurs et notes de cette partie ?')) reset();
+              if (confirm(campaign ? 'Effacer toutes les cases, compteurs et notes de la campagne ?' : 'Effacer toutes les cases, compteurs et notes de cette partie ?')) reset();
             }}
           >
             Recommencer
@@ -235,9 +364,11 @@ export function Player({ pack, resolveAsset, onClose }: { pack: Pack; resolveAss
           )}
         </div>
         <div class="player-main">
-          <Flap sheet={pack.characterFlap} label="Rabat personnage" widthMm={flapMm} />
+          <RenderContext.Provider value={characterCtx}>
+            <Flap sheet={characterFlap ?? pack.characterFlap} label="Rabat personnage" widthMm={flapMm} />
+          </RenderContext.Provider>
           <div class="player-book" ref={book}>
-            <div class={`faces${view.faces.length > 1 ? ' spread' : ''}`}>
+            <div class={`faces${view.faces.length > 1 ? ' spread' : ''}${lockedSheet(view.sheet) ? ' faces--locked' : ''}`}>
               {view.faces.map((f, i) => (
                 <Frame key={view.sheet.faces[f].id} sheet={view.sheet} faceIndex={f} side={view.faces.length > 1 ? (i === 0 ? 'left' : 'right') : undefined} zoom={zoom} />
               ))}
@@ -245,7 +376,7 @@ export function Player({ pack, resolveAsset, onClose }: { pack: Pack; resolveAss
           </div>
           <Flap sheet={pack.questFlap} label="Rabat quêtes" widthMm={faceSizeMm(format, 'quest').widthMm} />
         </div>
-        <Dice play={play} />
+        <Dice play={shared} />
       </div>
     </RenderContext.Provider>
   );
