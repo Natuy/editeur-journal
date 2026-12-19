@@ -9,7 +9,7 @@
  * 2d6 + characteristic, it succeeds when the total reaches the threshold;
  * the enemy's intention is rolled after the player's attack.
  */
-import { findResource, GAME_RESOURCES } from './data';
+import { effectTargetName, findResource, GAME_RESOURCES } from './data';
 import { richTexts } from './effects';
 import { stepNumbers } from './pack';
 import { toPlain } from './richtext';
@@ -120,6 +120,8 @@ export interface EnemyReading {
   rage?: { label: string; hpAtMost: number; bonusDamage: number };
   /** Rows of the intention table with no declared effect (« 3–4 »). */
   undeclared: string[];
+  /** The author marked the declared fight as not fully describing it. */
+  approximate: boolean;
 }
 
 const num = (s: string | undefined) => (s ? Number(s) : 0);
@@ -136,7 +138,7 @@ const landmarkName = (data: PackData, id: string) => data.landmarks.find((l) => 
 export function enemyOf(block: BlockOf<'enemy'>, data: PackData): EnemyReading {
   const p = block.params;
   const c = p.combat ?? null;
-  const out: EnemyReading = { id: block.id, name: p.name, hp: p.hp, dieFaces: num(/^\s*1d(\d+)/i.exec(p.intentDie)?.[1]) || 6, intents: [], undeclared: [] };
+  const out: EnemyReading = { id: block.id, name: p.name, hp: p.hp, dieFaces: num(/^\s*1d(\d+)/i.exec(p.intentDie)?.[1]) || 6, intents: [], undeclared: [], approximate: !!c?.approximate };
   if (c) {
     out.attack = { stat: c.stat, threshold: c.threshold, damage: c.damage };
     if (c.variant) out.variant = { label: landmarkName(data, c.variant.landmark), threshold: c.variant.threshold ?? undefined, bonusDamage: c.variant.bonusDamage };
@@ -368,7 +370,8 @@ const gameStart = (id: string, fallback: number) => GAME_RESOURCES.find((r) => r
 export function combatCost(block: BlockOf<'enemy'>, pack: Pack): Effect[] {
   const result = simulateCombat(enemyOf(block, pack.data), { pv: gameStart('game:pv', 10), stat: 1, rollModifier: 0, damageBonus: 0, variant: false, preparation: false });
   if (!result || !result.pvLostBadAll) return [];
-  return [{ verb: 'consumes', target: { kind: 'resource', id: 'game:pv' }, quantity: `0 à ${result.pvLostBadAll}`, certainty: 'always' }];
+  const cost: Effect = { verb: 'consumes', target: { kind: 'resource', id: 'game:pv' }, quantity: `0 à ${result.pvLostBadAll}`, certainty: 'always' };
+  return [block.params.combat?.approximate ? { ...cost, approximate: true } : cost];
 }
 
 export interface ResourceRange {
@@ -376,7 +379,7 @@ export interface ResourceRange {
   name: string;
   start: number;
   /** Lowest and highest value at the end of each group (« Création », « Jour 1 »…). */
-  ranges: { low: number; high: number }[];
+  ranges: { low: number; high: number; /** An approximate effect counted so far: the range may be off. */ approximate: boolean }[];
 }
 
 export interface ResourceCurve {
@@ -426,9 +429,11 @@ export function resourceCurve(pack: Pack): ResourceCurve {
     const r = findResource(pack.data, id)!;
     let low = r.start;
     let high = r.start;
+    let approximate = false;
     const ranges = groups.map((g) => {
       for (const e of effects.get(g)!) {
         if (e.target.kind !== 'resource' || e.target.id !== id) continue;
+        if (e.approximate) approximate = true;
         const q = amounts(e.quantity);
         const [min, max] = [Math.min(...q), Math.max(...q)];
         if (e.verb === 'gives') {
@@ -440,7 +445,7 @@ export function resourceCurve(pack: Pack): ResourceCurve {
           if (e.certainty === 'always') high -= min;
         }
       }
-      return { low, high };
+      return { low, high, approximate };
     });
     resources.push({ id, name: r.name, start: r.start, ranges });
   }
@@ -514,4 +519,50 @@ function findEnemyName(pack: Pack, id: string): string | undefined {
   };
   for (const sheet of [...pack.sheets, pack.folder]) for (const f of sheet.faces) f.blocks.forEach(visit);
   return name;
+}
+
+// ---- Approximate declarations ----
+
+export interface Approximation {
+  /** « §16 Le réveil », or the face for a block outside the steps. */
+  where: string;
+  /** « + Le silence de Creuxval : Vaincre la créature · Si réussite : Esprit ND 9 », « Combat contre Le Ver-Chantre ». */
+  what: string;
+  /** Block to open. */
+  blockId: string;
+}
+
+/**
+ * Every effect and declared fight the author marked as not fully
+ * describing what happens, in reading order: the figures that use them
+ * are reminded of it.
+ */
+export function listApproximations(pack: Pack): Approximation[] {
+  const units = stepUnits(pack);
+  const out: Approximation[] = [];
+  const whereOf = (b: Block, fallback: string) => {
+    const contains = (x: Block): boolean => x === b || !!x.children?.some(contains);
+    const unit = units.find((u) => u.blocks.some(contains));
+    return unit ? `§${unit.column.number} ${unit.column.title}` : fallback;
+  };
+  for (const sheet of [...pack.sheets, pack.folder])
+    sheet.faces.forEach((face, fi) => {
+      const fallback = `${groupOf(sheet, sheet.days[0])} · face ${fi + 1}`;
+      const visit = (b: Block) => {
+        if (b.type === 'enemy' && b.params.combat?.approximate) out.push({ where: whereOf(b, fallback), what: `Combat contre ${b.params.name}`, blockId: b.id });
+        for (const e of b.effects ?? []) if (e.approximate) out.push({ where: whereOf(b, fallback), what: effectSummary(pack, e), blockId: b.id });
+        b.children?.forEach(visit);
+      };
+      face.blocks.forEach(visit);
+    });
+  return out;
+}
+
+const VERB_SYMBOLS: Record<Effect['verb'], string> = { gives: '+', consumes: '−', requires: 'si', givesMaybeRemoves: '±' };
+
+/** « −3 Charges de la torche · Si échec : Agilité ND 7 ». */
+export function effectSummary(pack: Pack, e: Effect): string {
+  const q = e.quantity.trim().replace(/^[+−-]/, '');
+  const head = `${VERB_SYMBOLS[e.verb]}${q ? `${q} ` : ' '}${effectTargetName(pack, e.target) ?? '?'}`;
+  return e.condition ? `${head} · ${conditionLabel(pack, e.condition)}` : head;
 }

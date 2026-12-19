@@ -102,6 +102,8 @@ export interface EnemyCombat {
   variant: { landmark: string; threshold: number | null; bonusDamage: number } | null;
   /** « Si tu n'as pas Nid alerté, coche 2 cases d'office »: boxes ticked before the fight, when the player has (or lacks) a landmark. */
   preparation: { landmark: string; ifMissing: boolean; boxes: number } | null;
+  /** The author's warning: this declaration does not fully describe the fight (a rule it cannot express). */
+  approximate?: boolean;
 }
 
 export interface CardItem {
@@ -255,6 +257,8 @@ export interface Effect {
   /** An effect with a condition is « possible ». */
   certainty: 'always' | 'possible';
   condition?: EffectCondition;
+  /** The author's warning: this effect does not fully describe what happens. Shown wherever it is used in a computation. */
+  approximate?: boolean;
 }
 
 // ---- Pack data ----

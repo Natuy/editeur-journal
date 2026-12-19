@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amounts, chance2d6, combatCost, conditionChoices, enemyOf, listEnemies, listTests, proposeCombat, resourceCurve, simulateCombat, testChance, type CombatSettings } from '../src/model/balance';
+import { amounts, chance2d6, combatCost, conditionChoices, listApproximations, enemyOf, listEnemies, listTests, proposeCombat, resourceCurve, simulateCombat, testChance, type CombatSettings } from '../src/model/balance';
 import { runChecks } from '../src/model/checks';
 import { createBlock, findBlock } from '../src/model/pack';
 import { keyword, rich } from '../src/model/richtext';
@@ -122,5 +122,33 @@ describe('declaring a fight', () => {
     const block = createBlock('enemy') as BlockOf<'enemy'>;
     expect(proposeCombat(block).combat).toEqual(block.params.combat);
     expect(proposeCombat(block).intents).toEqual(block.params.intents);
+  });
+});
+
+describe('approximate declarations', () => {
+  const pack = examplePack();
+
+  it('lists what the author marked as not fully describing what happens, in reading order', () => {
+    expect(listApproximations(pack)).toEqual([
+      { where: '§7 L\'eau noire', what: '−3 Charges de la torche · Si échec : Agilité ND 7', blockId: 'b02t' },
+      { where: '§16 Le réveil', what: '+ Le silence de Creuxval : Vaincre la créature · Si réussite : Esprit ND 9', blockId: 'b04o' },
+      { where: '§16 Le réveil', what: 'Combat contre Le Ver-Chantre', blockId: 'b04q' },
+    ]);
+  });
+
+  it('carries the warning into the figures that use them', () => {
+    const tests = listTests(pack);
+    expect(tests.find((t) => t.stat === 'Esprit' && t.nd === 9 && t.where.startsWith('§16'))!.success!.some((e) => e.approximate)).toBe(true);
+    expect(listEnemies(pack)[1].enemy.approximate).toBe(true);
+    expect(listEnemies(pack)[0].enemy.approximate).toBe(false);
+    const curve = resourceCurve(pack);
+    const charges = curve.resources.find((r) => r.id === 'game:charges')!;
+    const day3 = curve.groups.indexOf('Jour 3');
+    // From the day of the approximate effect on, the range is flagged.
+    expect(charges.ranges.map((r) => r.approximate)).toEqual(curve.groups.map((_, i) => i >= day3));
+    // The Ver-Chantre's fight is approximate: so is the PV it may cost, from day 7 on.
+    const pv = curve.resources.find((r) => r.id === 'game:pv')!;
+    expect(pv.ranges[curve.groups.indexOf('Jour 7')].approximate).toBe(true);
+    expect(pv.ranges[curve.groups.indexOf('Jour 6')].approximate).toBe(false);
   });
 });

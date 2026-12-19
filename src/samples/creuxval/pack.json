@@ -2103,7 +2103,8 @@
                       "kind": "testFailure",
                       "stat": "Agilité",
                       "nd": 7
-                    }
+                    },
+                    "approximate": true
                   }
                 ]
               },
@@ -3940,7 +3941,8 @@
                       "kind": "testSuccess",
                       "stat": "Esprit",
                       "nd": 9
-                    }
+                    },
+                    "approximate": true
                   }
                 ]
               },
@@ -4051,7 +4053,8 @@
                       "threshold": 7,
                       "bonusDamage": 1
                     },
-                    "preparation": null
+                    "preparation": null,
+                    "approximate": true
                   }
                 },
                 "children": [
