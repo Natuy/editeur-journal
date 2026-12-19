@@ -1404,3 +1404,103 @@ button.primary {
 .bal-fx--approx {
   background: #fff6dd;
 }
+
+/* ---- Palette drawer ---- */
+.palette-drawer {
+  margin: 0 0 0.6rem;
+}
+.palette-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+.palette-toggle {
+  font: inherit;
+  font-weight: 700;
+  color: var(--ui-fg);
+  background: transparent;
+  border: 1px solid var(--ui-line-dark);
+  border-radius: 6px;
+  padding: 0.2rem 0.75rem;
+  cursor: pointer;
+}
+.palette-toggle[aria-expanded='true'] {
+  background: var(--ui-fg);
+  color: var(--ui-ink);
+}
+.palette-hint {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+/* ---- Tree: « Outils » section ---- */
+.tree-tools {
+  margin: 0.5rem 0 0.2rem;
+  border-top: 1px solid var(--ui-line-dark);
+  border-bottom: 1px solid var(--ui-line-dark);
+  padding: 0.25rem 0;
+}
+.tree-tools summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+}
+.tree-tools summary:hover {
+  background: #ffffff14;
+}
+.tree-tools summary small {
+  font-weight: 400;
+  opacity: 0.8;
+}
+.tree-tools .tree-pages {
+  margin: 0.1rem 0 0.2rem 0.6rem;
+}
+
+/* Generated pages use the whole width: the parameter column is hidden. */
+.app--no-panel {
+  grid-template-columns: 230px minmax(0, 1fr) 0;
+}
+.app--no-panel.app--tree-collapsed {
+  grid-template-columns: 2.4rem minmax(0, 1fr) 0;
+}
+.app--no-panel .right {
+  display: none;
+}
+
+/* ---- Toolbar on one line ---- */
+.toolbar {
+  flex-wrap: nowrap;
+  gap: 0.5rem 0.75rem;
+}
+.toolbar h1 {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.toolbar-title,
+.toolbar h1 small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toolbar-group {
+  flex-wrap: nowrap;
+  flex: none;
+}
+.toolbar .icon-button {
+  min-width: 2.2rem;
+  padding-inline: 0.4rem;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
