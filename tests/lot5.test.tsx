@@ -17,7 +17,7 @@ describe('web export', () => {
     const text = embedJson({ file: serialize(p), characterFlap: p.characterFlap });
     expect(text).not.toContain('</script');
     const back = readEmbedded(text)!;
-    expect(JSON.parse(back.file).pack.title).toBe(p.title);
+    expect(JSON.parse(back.file!).pack.title).toBe(p.title);
     expect(back.characterFlap.faces).toHaveLength(1);
     expect(readEmbedded('')).toBeUndefined();
   });

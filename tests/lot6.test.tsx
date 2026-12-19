@@ -190,7 +190,8 @@ describe('dependencies, shared resources and « ordre libre »', () => {
     salicorne.data.expeditions = [{ id: 'x', pack: gn.id, title: gn.title, day: 2, reward: '' }];
     const index = campaignIndex('c', [salicorne, gn]);
     expect(where(gn, index)).toEqual([]);
-    expect(where(salicorne, index)).toEqual([]);
+    // Lot 10: a linked expedition without a return sheet is reported on the hub.
+    expect(where(salicorne, index)).toEqual(["L'expédition « Les otages du Gué-Noir » n'a pas de feuille de retour."]);
     expect(runChecks(gn).map((i) => i.message)).toContain('Le hub « Salicorne, la cité du sel » est absent : ouvre la campagne pour le vérifier.');
   });
 

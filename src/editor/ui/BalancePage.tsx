@@ -16,9 +16,55 @@ import {
   type EnemyUse,
 } from '../../model/balance';
 import { EFFECT_VERB_SYMBOLS, effectTargetName, GAME_RESOURCES } from '../../model/data';
+import { simulateCampaign, simulateHub, type Simulation } from '../../model/simulation';
 import type { Effect, Pack } from '../../model/types';
 import * as actions from '../actions';
 import { useStore } from '../store';
+
+/** Values of a simulation: the median, and the range of 8 plays in 10 when it differs. */
+function SimTable({ sim }: { sim: Simulation }) {
+  return (
+    <div class="bal-scroll">
+      <table class="bal-table bal-curve">
+        <thead>
+          <tr>
+            <th />
+            {sim.checkpoints.map((c, i) => (
+              <th key={i}>{c}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {sim.series.map((r) => (
+            <tr key={r.key}>
+              <th scope="row">{r.name}</th>
+              {r.points.map((x, i) => (
+                <td key={i} title={`Médiane ${x.mid} ; 8 parties sur 10 entre ${x.low} et ${x.high}`}>
+                  <b>{x.mid}</b>
+                  {x.low !== x.high && <small class="bal-range"> ({x.low}–{x.high})</small>}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The hub and its expeditions, as the campaign holds them now. */
+function useCampaignPacks(pack: Pack): { hub: Pack; expeditions: Pack[] } | undefined {
+  const campaign = useStore((s) => s.campaign);
+  return useMemo(() => {
+    if (!campaign) return undefined;
+    const packs = campaign.entries.map((e, i) => (i === campaign.current ? pack : e.history.present));
+    const hubId = pack.type === 'hub' ? pack.id : pack.links.hub?.pack;
+    const hub = packs.find((p) => p.id === hubId && p.type === 'hub');
+    if (!hub) return undefined;
+    const expeditions = hub.data.expeditions.map((x) => packs.find((p) => p.id === x.pack)).filter((p): p is Pack => !!p);
+    return expeditions.length ? { hub, expeditions } : undefined;
+  }, [campaign, pack]);
+}
 
 const STATS = [1, 2, 3];
 
@@ -205,6 +251,9 @@ export function BalancePage() {
   const tests = useMemo(() => listTests(pack), [pack]);
   const enemies = useMemo(() => listEnemies(pack), [pack]);
   const curve = useMemo(() => resourceCurve(pack), [pack]);
+  const hubSim = useMemo(() => (pack.type === 'hub' ? simulateHub(pack) : undefined), [pack]);
+  const campaignPacks = useCampaignPacks(pack);
+  const campaignRuns = useMemo(() => (campaignPacks ? simulateCampaign(campaignPacks.hub, campaignPacks.expeditions) : undefined), [campaignPacks]);
   const approximations = useMemo(() => listApproximations(pack), [pack]);
   const set = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }));
 
@@ -320,7 +369,35 @@ export function BalancePage() {
         </p>
         {enemies.length ? enemies.map((use, i) => <EnemyCard key={i} use={use} settings={settings} />) : <p class="map-note">Aucun bloc ennemi dans le pack.</p>}
 
-        <h3>Ressources jour après jour</h3>
+        {hubSim && (
+          <>
+            <h3>Le séjour au hub, joué 1 000 fois</h3>
+            <p class="map-note">
+              Un hub ne se lit pas dans l’ordre : chaque jour, l’événement du jour, puis des visites tirées au hasard parmi les lieux ouverts (une
+              le jour 1, deux les autres jours), recto à la première visite, verso ensuite, puis la nuit. Un effet « possible » arrive une fois
+              sur deux ; un effet sur un test, avec la chance du test. En gras la médiane, entre parenthèses 8 parties sur 10.
+            </p>
+            <SimTable sim={hubSim} />
+          </>
+        )}
+        {campaignPacks && campaignRuns && (
+          <>
+            <h3>La campagne, jouée 1 000 fois dans chaque ordre</h3>
+            <p class="map-note">
+              « {campaignPacks.hub.shortTitle.trim() || campaignPacks.hub.title} », puis ses expéditions et leurs retours, dans chaque ordre. La
+              seconde expédition applique son ordre libre (« +N PV » à chaque ennemi). Chaque rencontre est jouée comme un combat, avec les PV du
+              moment : c’est le pire cas. Une défaite remet à la moitié des PV max.
+            </p>
+            {campaignRuns.map((run) => (
+              <div key={run.order.join()} class="bal-campaign">
+                <h4>{run.order.join(' puis ')}</h4>
+                <SimTable sim={run.simulation} />
+              </div>
+            ))}
+          </>
+        )}
+
+        <h3>{pack.type === 'hub' ? 'Ressources par rôle de feuille, dans l’ordre des feuilles' : 'Ressources jour après jour'}</h3>
         <p class="map-note">
           Valeur la plus basse et la plus haute possibles à la fin de chaque journée, nuit comprise. Lues dans les effets des étapes (un effet
           sans quantité compte pour 1 ; un effet « possible » ou soumis à une réussite, un échec, une victoire ou une défaite n'est compté que

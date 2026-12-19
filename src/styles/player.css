@@ -158,3 +158,22 @@
     order: -1;
   }
 }
+
+/* ---- Campaign played: a tab per pack; locations still locked are greyed ---- */
+.player-packs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.player .player-packs button[aria-pressed='true'] {
+  background: var(--pl-fg);
+  color: var(--pl-bg);
+  border-color: var(--pl-fg);
+}
+.location-row--locked {
+  opacity: 0.4;
+}
+.faces--locked {
+  opacity: 0.55;
+  filter: grayscale(1);
+}

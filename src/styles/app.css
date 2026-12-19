@@ -1007,6 +1007,9 @@ button.primary {
   stroke: var(--ui-accent);
   stroke-width: 1.4;
 }
+.lg-edge--cross {
+  stroke-dasharray: 4 3;
+}
 .lg-arrowhead {
   fill: var(--ui-accent);
 }
@@ -1607,4 +1610,36 @@ button.primary {
   align-items: center;
   gap: 0.4rem;
   min-height: 1.8rem;
+}
+
+/* ---- Two or three exclusive choices (Graphe des repères : ce pack / campagne) ---- */
+.segmented {
+  display: inline-flex;
+  margin: 0 0 10px;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.segmented button {
+  border: 0;
+  border-radius: 0;
+  padding: 4px 12px;
+  background: transparent;
+}
+.segmented button + button {
+  border-left: 1px solid var(--ui-line);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--ui-accent);
+  color: #fff;
+}
+
+/* ---- Équilibrage : simulations d'un hub et d'une campagne ---- */
+.bal-range {
+  color: var(--ui-mute);
+  font-size: 11px;
+}
+.bal-campaign h4 {
+  margin: 12px 0 4px;
+  font-size: 13px;
 }

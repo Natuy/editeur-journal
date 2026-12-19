@@ -2,15 +2,19 @@
  * The single « pack → web » interface: a standalone, playable HTML file.
  * The implementation takes the built player (dist/player, see
  * vite.player.config.ts) and inlines its script, its stylesheet (fonts
- * included) and the pack with its images into one page.
+ * included) and the pack with its images into one page. A campaign makes
+ * one page too, with every pack and a tab per pack (lot 10).
  */
-import type { Pack } from '../model/types';
-import { embedJson } from '../player/embed';
+import type { Pack, Sheet } from '../model/types';
+import { embedJson, type Embedded } from '../player/embed';
 
 export interface WebExporter {
   readonly label: string;
+  readonly campaignLabel: string;
   /** `file`: the self-contained pack file (pack.json with images as data URLs). */
   exportWeb(pack: Pack, file: string): Promise<Blob>;
+  /** `files`: the self-contained files of the packs, in the order of the campaign. */
+  exportCampaignWeb(title: string, files: string[], characterFlap: Sheet): Promise<Blob>;
 }
 
 export class WebExportError extends Error {}
@@ -20,6 +24,7 @@ const safeScript = (code: string) => code.replace(/<\/script/gi, '<\\/script');
 
 export class InlinedPlayerExporter implements WebExporter {
   readonly label = 'Version web jouable (.html)';
+  readonly campaignLabel = 'Version web jouable de la campagne (.html)';
   constructor(private playerUrl = new URL(`${import.meta.env.BASE_URL}player/player.html`, location.href).href) {}
 
   private async text(url: string): Promise<string> {
@@ -28,7 +33,15 @@ export class InlinedPlayerExporter implements WebExporter {
     return response.text();
   }
 
-  async exportWeb(pack: Pack, file: string): Promise<Blob> {
+  exportWeb(pack: Pack, file: string): Promise<Blob> {
+    return this.page({ file, characterFlap: pack.characterFlap }, `Pack ${pack.number} · ${pack.title}`);
+  }
+
+  exportCampaignWeb(title: string, files: string[], characterFlap: Sheet): Promise<Blob> {
+    return this.page({ files, title, characterFlap }, title);
+  }
+
+  private async page(data: Embedded, title: string): Promise<Blob> {
     let html: string;
     try {
       html = await this.text(this.playerUrl);
@@ -47,10 +60,10 @@ export class InlinedPlayerExporter implements WebExporter {
       html = html.replace(tag, () => `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`);
     }
     const code = (await Promise.all(scripts.map(([, src]) => this.text(resolve(src))))).map(safeScript);
-    const data = embedJson({ file, characterFlap: pack.characterFlap });
-    html = html.replace(/<script type="application\/json" id="pack"><\/script>/, () => `<script type="application/json" id="pack">${data}</script>`);
+    const json = embedJson(data);
+    html = html.replace(/<script type="application\/json" id="pack"><\/script>/, () => `<script type="application/json" id="pack">${json}</script>`);
     html = html.replace('</body>', () => `${code.map((c) => `<script type="module">${c}</script>`).join('\n')}\n</body>`);
-    html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(`Pack ${pack.number} · ${pack.title}`)}</title>`);
+    html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`);
     return new Blob([html], { type: 'text/html' });
   }
 }

@@ -3,10 +3,24 @@
  * across; a filled node where it is obtained, a ring where it is asked
  * for, an arrow from the one to the other. Lanes with a problem first.
  */
-import { useMemo } from 'preact/hooks';
-import { buildLandmarkGraph, STATUS_LABELS, type LandmarkLane, type LandmarkStatus } from '../../model/landmarkgraph';
+import { useMemo, useState } from 'preact/hooks';
+import { buildCampaignLandmarkGraph, buildLandmarkGraph, STATUS_LABELS, type GraphColumn, type LandmarkLane, type LandmarkStatus } from '../../model/landmarkgraph';
+import { columnLabel } from '../../model/stepmap';
 import * as actions from '../actions';
-import { useStore } from '../store';
+import { showCampaignPack } from '../campaign';
+import { getState, useStore } from '../store';
+
+/** Opens the step (or the face, for a hub) of a column, in its pack. */
+function openColumn(col: GraphColumn): void {
+  const s = getState();
+  if (s.campaign && col.pack !== s.history.present.id) {
+    const index = s.campaign.entries.findIndex((e) => e.history.present.id === col.pack);
+    if (index < 0) return;
+    showCampaignPack(index);
+  }
+  if (col.wholeFace) actions.showFace(col.sheetId, col.faceIndex);
+  else actions.selectBlock(col.stepId);
+}
 
 const LABEL_W = 230;
 const COL_W = 30;
@@ -19,7 +33,14 @@ const USE_LABELS = { gives: 'obtenu', requires: 'demandé', consumes: 'consommé
 
 export function LandmarkPage() {
   const pack = useStore((s) => s.history.present);
-  const graph = useMemo(() => buildLandmarkGraph(pack), [pack]);
+  const campaign = useStore((s) => s.campaign);
+  const [whole, setWhole] = useState(false);
+  const inCampaign = !!campaign && campaign.entries.length > 1 && whole;
+  const graph = useMemo(
+    () =>
+      inCampaign ? buildCampaignLandmarkGraph(campaign!.entries.map((e, i) => (i === campaign!.current ? pack : e.history.present))) : buildLandmarkGraph(pack),
+    [pack, campaign, inCampaign],
+  );
   const lanes = [...graph.lanes].sort(
     (a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || (a.nodes[0]?.column ?? 1e9) - (b.nodes[0]?.column ?? 1e9),
   );
@@ -39,17 +60,29 @@ export function LandmarkPage() {
     <div class="page">
       <section class="landmark-graph" aria-label="Graphe des repères">
         <h2>Graphe des repères</h2>
+        {campaign && campaign.entries.length > 1 && (
+          <div class="segmented" role="group" aria-label="Étendue du graphe">
+            <button type="button" aria-pressed={!whole} onClick={() => setWhole(false)}>
+              Ce pack
+            </button>
+            <button type="button" aria-pressed={whole} onClick={() => setWhole(true)}>
+              Campagne
+            </button>
+          </div>
+        )}
         <p class="lede">
           Une ligne par repère, les étapes dans l'ordre de lecture. <span class="lg-key lg-key--gives" /> obtenu,{' '}
           <span class="lg-key lg-key--requires" /> demandé, <span class="lg-key lg-key--consumes" /> consommé ; la flèche part de l'étape qui le
           donne vers celle qui le demande. Lu dans les effets des étapes. Clique un point pour ouvrir l'étape.
+          {inCampaign && ' Mode campagne : les packs à la suite, seulement les repères utilisés dans plusieurs packs ; une flèche en pointillés passe d’un pack à l’autre.'}
         </p>
         <p class="checks-summary">
           {lanes.length} repère{lanes.length > 1 ? 's' : ''} ·{' '}
           {problems ? `${problems} à revoir (en haut, en rouge)` : 'chaque repère obtenu est demandé ensuite'}
+          {inCampaign && ` · ${lanes.reduce((n, l) => n + l.edges.filter((e) => e.cross).length, 0)} flèche(s) entre packs`}
         </p>
         {lanes.length === 0 ? (
-          <p class="map-note">Aucun repère déclaré : ajoute-en dans « Données du pack ».</p>
+          <p class="map-note">{inCampaign ? 'Aucun repère n’est utilisé dans plusieurs packs de la campagne.' : 'Aucun repère déclaré : ajoute-en dans « Données du pack ».'}</p>
         ) : (
           <div class="lg-scroll">
             <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Repères obtenus et demandés par étape">
@@ -67,13 +100,13 @@ export function LandmarkPage() {
                 </g>
               ))}
               {columns.map((col, i) => (
-                <g key={col.stepId} class="lg-col" onClick={() => actions.selectBlock(col.stepId)}>
+                <g key={col.pack + col.stepId} class="lg-col" onClick={() => openColumn(col)}>
                   <title>
-                    §{col.number} {col.title}
+                    {columnLabel(col)} {col.title}
                   </title>
                   <line x1={x(i)} x2={x(i)} y1={HEAD_H - 6} y2={height} class="lg-col-line" />
                   <text x={x(i)} y={36} class="lg-col-text">
-                    §{col.number}
+                    {columnLabel(col)}
                   </text>
                 </g>
               ))}
@@ -88,7 +121,7 @@ export function LandmarkPage() {
   );
 }
 
-function Lane({ lane, y, x, columns }: { lane: LandmarkLane; y: number; x: (c: number) => number; columns: { stepId: string; number: number; title: string }[] }) {
+function Lane({ lane, y, x, columns }: { lane: LandmarkLane; y: number; x: (c: number) => number; columns: GraphColumn[] }) {
   const bad = lane.status !== 'thread';
   return (
     <g class={`lg-lane lg-lane--${lane.status}`}>
@@ -105,15 +138,15 @@ function Lane({ lane, y, x, columns }: { lane: LandmarkLane; y: number; x: (c: n
         const x1 = x(e.from);
         const x2 = x(e.to);
         const lift = Math.min(LANE_H / 2 - 2, 6 + (x2 - x1) / 12);
-        return <path key={`${e.from}-${e.to}`} d={`M ${x1} ${y - R} C ${x1} ${y - R - lift}, ${x2} ${y - R - lift}, ${x2} ${y - R}`} class="lg-edge" marker-end="url(#lg-arrow)" />;
+        return <path key={`${e.from}-${e.to}`} d={`M ${x1} ${y - R} C ${x1} ${y - R - lift}, ${x2} ${y - R - lift}, ${x2} ${y - R}`} class={`lg-edge${e.cross ? ' lg-edge--cross' : ''}`} marker-end="url(#lg-arrow)" />;
       })}
       {lane.nodes.map((n) => {
         const col = columns[n.column];
         const kind = n.uses.includes('gives') ? (n.uses.length > 1 ? 'both' : 'gives') : n.uses.includes('consumes') ? 'consumes' : 'requires';
         return (
-          <g key={n.column} class={`lg-node lg-node--${kind}`} onClick={() => actions.selectBlock(col.stepId)}>
+          <g key={n.column} class={`lg-node lg-node--${kind}`} onClick={() => openColumn(col)}>
             <title>
-              {lane.name} : {n.uses.map((u) => USE_LABELS[u]).join(' et ')} en §{col.number} {col.title}
+              {lane.name} : {n.uses.map((u) => USE_LABELS[u]).join(' et ')} en {columnLabel(col)} {col.title}
             </title>
             <circle cx={x(n.column)} cy={y} r={R} />
             <text x={x(n.column)} y={y + 3.5}>

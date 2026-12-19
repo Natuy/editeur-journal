@@ -4,7 +4,7 @@ import type { CampaignIndex } from '../model/campaign';
 import type { FaceDirectory } from '../model/hub';
 import { emptyData } from '../model/data';
 import { technicalSheet, technicalSheetText } from '../model/pack';
-import type { Block, NightRow, Pack, PackData, Sheet } from '../model/types';
+import type { Block, Location, NightRow, Pack, PackData, Sheet } from '../model/types';
 
 /**
  * Editing a text in place (editor canvas only). The editor itself lives in
@@ -73,6 +73,10 @@ export interface RenderContextValue {
   faces?: FaceDirectory;
   /** Test mode and web export: a Renvoi vers une face opens its face. */
   goto?: (sheetId: string, faceIndex: number) => void;
+  /** Campaign played: a renvoi to another pack (Choix d'expédition) opens it. */
+  openPack?: (packId: string) => void;
+  /** Hub played: the locations still locked, greyed in the Index des lieux. */
+  locked?: (location: Location) => boolean;
 }
 
 /**

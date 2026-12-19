@@ -971,18 +971,19 @@ function HelpBox({ block }: Props<'helpBox'>) {
  * Button of a renvoi: opens its face in test mode and in the web export.
  * `print`: in print, the button gives way to « → Feuille 7, recto ».
  */
-function LinkButton({ target, label, cls = 'mini-button', print }: { target: string; label: ComponentChildren; cls?: string; print?: boolean }) {
-  const { faces, goto } = useRender();
+function LinkButton({ target, label, cls = 'mini-button', print, disabled }: { target: string; label: ComponentChildren; cls?: string; print?: boolean; disabled?: boolean }) {
+  const { faces, goto, openPack } = useRender();
   const parsed = parseTarget(target);
   const printed = print ? faces?.names.get(target) : undefined;
-  const open =
-    goto && parsed?.kind === 'face'
-      ? (e: Event) => {
-          e.preventDefault();
-          e.stopPropagation();
-          goto(parsed.sheet, parsed.face);
-        }
-      : undefined;
+  const follow =
+    disabled || !parsed ? undefined : parsed.kind === 'face' && goto ? () => goto(parsed.sheet, parsed.face) : parsed.kind === 'pack' && openPack ? () => openPack(parsed.pack) : undefined;
+  const open = follow
+    ? (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+        follow();
+      }
+    : undefined;
   return (
     <span class={printed ? 'link link--print' : 'link'}>
       {open ? (
@@ -1017,7 +1018,7 @@ function LocationHeader({ block }: Props<'locationHeader'>) {
 }
 
 function LocationIndex({ block }: Props<'locationIndex'>) {
-  const { data, faces } = useRender();
+  const { data, faces, locked } = useRender();
   const chosen = block.params.locations;
   const locations = (chosen.length ? data.locations.filter((l) => chosen.includes(l.id)) : data.locations).slice().sort((a, b) => a.number - b.number);
   // The symbol is shown where it differs from the usual one (the first encart).
@@ -1027,8 +1028,9 @@ function LocationIndex({ block }: Props<'locationIndex'>) {
       {locations.map((l) => {
         const sheet = faces?.locationSheets.get(l.id);
         const condition = lockDayLabel(data, l);
+        const closed = locked?.(l) ?? false;
         return (
-          <div class="location-row" key={l.id}>
+          <div class={`location-row${closed ? ' location-row--locked' : ''}`} key={l.id} title={closed ? 'Verrouillé pour l’instant' : undefined}>
             <span class="check">
               <Tick k={`visited:${l.id}`} cls="check-box" />
               <span>
@@ -1038,8 +1040,8 @@ function LocationIndex({ block }: Props<'locationIndex'>) {
               </span>
             </span>
             <span class="location-links">
-              <LinkButton target={sheet ? faceTarget(sheet, 0) : ''} label="Recto" />
-              <LinkButton target={sheet ? faceTarget(sheet, 1) : ''} label="Verso" />
+              <LinkButton target={sheet ? faceTarget(sheet, 0) : ''} label="Recto" disabled={closed} />
+              <LinkButton target={sheet ? faceTarget(sheet, 1) : ''} label="Verso" disabled={closed} />
             </span>
           </div>
         );

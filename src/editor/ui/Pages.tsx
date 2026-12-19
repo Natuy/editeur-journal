@@ -2,7 +2,7 @@
 import { useMemo } from 'preact/hooks';
 import { countIssues, runChecks, type Issue } from '../../model/checks';
 import { buildStepMap } from '../../model/stepmap';
-import { Player } from '../../player/Player';
+import { Player, type PlayedPack } from '../../player/Player';
 import { StepMap, StepMapKey } from '../../render/StepMap';
 import * as actions from '../actions';
 import { campaignIndexOf, getState, useStore } from '../store';
@@ -15,6 +15,18 @@ export function useIssues(): Issue[] {
   return useMemo(() => runChecks(pack, overflow, campaign), [pack, overflow, campaign]);
 }
 
+/** Errors of every pack of the open campaign, by pack title (the overflow is measured for the pack shown only). */
+export function campaignErrors(): { title: string; errors: number }[] {
+  const s = getState();
+  const index = campaignIndexOf(s);
+  if (!s.campaign || !index) return [];
+  return s.campaign.entries.map((e, i) => {
+    const p = i === s.campaign!.current ? s.history.present : e.history.present;
+    const issues = i === s.campaign!.current ? runChecks(p, s.overflow, index) : runChecks(p, new Map(), index);
+    return { title: p.title || 'Sans titre', errors: issues.filter((x) => x.level === 'error').length };
+  });
+}
+
 /** Issues of the current state, outside components (export). */
 export function currentIssues(): Issue[] {
   const s = getState();
@@ -23,18 +35,23 @@ export function currentIssues(): Issue[] {
 
 export function MapPage() {
   const pack = useStore((s) => s.history.present);
-  const map = useMemo(() => buildStepMap(pack), [pack]);
+  const campaign = useStore((s) => campaignIndexOf(s));
+  const map = useMemo(() => buildStepMap(pack, campaign), [pack, campaign]);
+  const hub = pack.type === 'hub';
   return (
     <div class="page">
       <section class="step-map" aria-label="Carte des étapes">
         <h2>Ce que chaque étape demande et donne</h2>
         <p class="lede">
-          Chaque colonne est une étape numérotée, groupée par jour. Clique un numéro pour ouvrir sa face. La carte est générée à partir des
-          effets des étapes, de leurs balises de test, blocs ennemis et jets de dés.
+          {hub
+            ? 'Un hub ne se lit pas dans l’ordre : chaque colonne est une face de lieu (« 1 R » : recto du lieu 1) ou d’événement, groupée par rôle. Clique une colonne pour ouvrir sa face.'
+            : 'Chaque colonne est une étape numérotée, groupée par jour. Clique un numéro pour ouvrir sa face.'}{' '}
+          La carte est générée à partir des effets des étapes, de leurs balises de test, blocs ennemis et jets de dés. Dans une campagne, les
+          éléments des autres packs visés (repères du hub, états, échos) ont leurs propres lignes.
         </p>
         <StepMapKey />
         {map.columns.length ? (
-          <StepMap map={map} onOpen={(id) => actions.selectBlock(id)} />
+          <StepMap map={map} onOpen={(c) => (c.wholeFace ? actions.showFace(c.sheetId, c.faceIndex) : actions.selectBlock(c.stepId))} />
         ) : (
           <p class="map-note">Aucune étape pour l'instant : ajoute une Étape sur une face.</p>
         )}
@@ -109,10 +126,28 @@ export function ChecksButton() {
   );
 }
 
-/** Mode test: the pack played on screen, as in the web export. */
+/**
+ * Mode test: the pack played on screen, as in the web export. In a campaign,
+ * every pack of it, from the one being edited: the choice of expedition and
+ * the renvois lead from one pack to another.
+ */
 export function PlayPage() {
   const pack = useStore((s) => s.history.present);
   const assets = useStore((s) => s.assets);
-  const resolveAsset = useMemo(() => (path: string) => assets.get(path), [assets]);
-  return <Player pack={pack} resolveAsset={resolveAsset} onClose={actions.closePage} />;
+  const campaign = useStore((s) => s.campaign);
+  const packs = useMemo<PlayedPack[]>(() => {
+    const own = { pack, resolveAsset: (path: string) => assets.get(path) };
+    if (!campaign || campaign.entries.length < 2) return [own];
+    return campaign.entries.map((e, i) => (i === campaign.current ? own : { pack: e.history.present, resolveAsset: (path: string) => e.assets.get(path) }));
+  }, [pack, assets, campaign]);
+  return (
+    <Player
+      packs={packs}
+      start={pack.id}
+      title={campaign?.title}
+      characterFlap={pack.characterFlap}
+      storageKey={packs.length > 1 ? `editeur-journal/play-campaign/${campaign!.title}` : undefined}
+      onClose={actions.closePage}
+    />
+  );
 }

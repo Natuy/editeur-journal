@@ -333,7 +333,8 @@ export type Block = { [T in BlockType]: BlockOf<T> }[BlockType];
 export const EFFECT_VERBS = ['gives', 'consumes', 'requires', 'givesMaybeRemoves'] as const;
 export type EffectVerb = (typeof EFFECT_VERBS)[number];
 
-export type EffectTargetKind = 'landmark' | 'resource' | 'track' | 'questStep' | 'echo';
+/** `state`: a state of the hub (« Convois du sel : sécurisés »), set by a return and read anywhere in the campaign. */
+export type EffectTargetKind = 'landmark' | 'resource' | 'track' | 'questStep' | 'echo' | 'state';
 
 /**
  * When a possible effect happens: on the success or the failure of a test
@@ -349,7 +350,7 @@ export interface Effect {
   target: {
     kind: EffectTargetKind;
     id: string;
-    /** Echo outcome. */
+    /** Echo or hub state outcome. */
     outcome?: string;
     /** Another pack of the campaign (its id), when the element is declared there. */
     pack?: string;

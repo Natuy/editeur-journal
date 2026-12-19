@@ -1,0 +1,357 @@
+/**
+ * Équilibrage d'un hub et d'une campagne (lot 10): the game played many
+ * times, with the dice.
+ *
+ * A hub is not read in order: each day, the simulation reads the event of
+ * the day, then draws its visits among the open locations (one on day 1,
+ * two the other days): the recto at the first visit, the verso after. A
+ * campaign plays the hub, then each expedition and its return, in every
+ * order of the expeditions: the second one has its « ordre libre » (« +2 PV »
+ * read in its text adds to each enemy).
+ *
+ * The rules are the prototype's, as on the rest of the balance page:
+ * - an effect without condition happens always (certain) or one time in two
+ *   (possible); on a test, with the chance of the test at the character's
+ *   current characteristic; a spending happens only when the player has what
+ *   it takes, unless it is certain;
+ * - a fight is played round by round with the current PV; a lost fight, or
+ *   PV at 0, is a defeat: the player goes on with half their PV max;
+ * - fatigue above 10 costs PV; PV never go above PV max.
+ */
+import { enemyOf, nightRowEffects, playFight, random, testChance, amounts, type EnemyReading } from './balance';
+import { GAME_RESOURCES } from './data';
+import { ownEffects } from './hub';
+import { sheetEvent, sheetLocation } from './pack';
+import { groupOf } from './stepmap';
+import type { Block, Effect, NightRow, Pack, Sheet } from './types';
+
+// ---- What a pack makes the player do ----
+
+type SimEvent =
+  | { kind: 'effects'; effects: Effect[] }
+  | { kind: 'fight'; enemy: EnemyReading }
+  | { kind: 'night'; rows: NightRow[]; effects: Map<NightRow, Effect[]> };
+
+/** Events of some blocks, in reading order. */
+function blockEvents(pack: Pack, blocks: Block[]): SimEvent[] {
+  const out: SimEvent[] = [];
+  const common = pack.nightRows;
+  const visit = (b: Block) => {
+    if (b.type === 'nightList') {
+      const rows = [...(b.params.common ? common : []), ...b.params.rows];
+      out.push({ kind: 'night', rows, effects: new Map(rows.map((r) => [r, nightRowEffects(r, pack)])) });
+      return;
+    }
+    const effects = ownEffects(b);
+    if (effects.length) out.push({ kind: 'effects', effects });
+    if (b.type === 'enemy') {
+      const enemy = enemyOf(b, pack.data);
+      if (enemy.attack && enemy.hp > 0) out.push({ kind: 'fight', enemy });
+    }
+    b.children?.forEach(visit);
+  };
+  blocks.forEach(visit);
+  return out;
+}
+
+/** A pack read in order (linear pack or expedition): its events by group (« Jour 1 »…, « Bilan », « Retour »). */
+interface Segment {
+  group: string;
+  events: SimEvent[];
+}
+
+function linearSegments(pack: Pack): Segment[] {
+  // The chemise's review face is read before the return.
+  const sheets = [...pack.sheets.filter((s) => s.role !== 'return'), pack.folder, ...pack.sheets.filter((s) => s.role === 'return')];
+  const out: Segment[] = [];
+  for (const sheet of sheets) {
+    let day: number | undefined;
+    for (const face of sheet.faces)
+      for (const top of face.blocks) {
+        if (top.type === 'dayHeader') day = top.params.day;
+        const group = groupOf(sheet, day);
+        const events = blockEvents(pack, [top]);
+        if (!events.length) continue;
+        const last = out[out.length - 1];
+        if (last?.group === group) last.events.push(...events);
+        else out.push({ group, events });
+      }
+  }
+  return out;
+}
+
+/** A hub: its events, its locations (recto, verso) and its nights, to draw from. */
+interface HubPlan {
+  days: number;
+  events: Map<number, SimEvent[]>;
+  locations: { id: string; open: (day: number) => boolean; recto: SimEvent[]; verso: SimEvent[] }[];
+  nights: SimEvent[];
+}
+
+const faceEvents = (pack: Pack, sheet: Sheet | undefined, i: number) => (sheet ? blockEvents(pack, sheet.faces[i]?.blocks ?? []) : []);
+
+function hubPlan(pack: Pack): HubPlan {
+  const days = Math.max(1, ...pack.data.events.map((e) => e.day));
+  const events = new Map<number, SimEvent[]>();
+  for (const sheet of pack.sheets.filter((s) => s.role === 'event')) {
+    const e = sheetEvent(pack, sheet);
+    // The recto is read that day, the verso the next morning: both count for the day.
+    if (e) events.set(e.day, [...(events.get(e.day) ?? []), ...sheet.faces.flatMap((_, i) => faceEvents(pack, sheet, i))]);
+  }
+  const eventDay = new Map(pack.data.events.map((e) => [e.id, e.day]));
+  const locations = pack.data.locations.map((l) => {
+    const sheet = pack.sheets.find((s) => s.role === 'location' && sheetLocation(pack, s)?.id === l.id);
+    const open =
+      l.lockKind === 'day' ? (d: number) => d >= l.lockDay : l.lockKind === 'event' ? (d: number) => d >= (eventDay.get(l.lockEvent) ?? Infinity) : () => true;
+    return { id: l.id, open, recto: faceEvents(pack, sheet, 0), verso: faceEvents(pack, sheet, 1) };
+  });
+  const nights = pack.sheets.flatMap((s) => s.faces.flatMap((f) => blockEvents(pack, f.blocks.filter((b) => b.type === 'nightList'))));
+  return { days, events, locations, nights };
+}
+
+// ---- One play ----
+
+const STAT_IDS: Record<string, string> = { Force: 'game:force', Agilité: 'game:agilite', Esprit: 'game:esprit' };
+export const DEFEATS = 'sim:defeats';
+
+class Play {
+  values = new Map<string, number>();
+  constructor(private rnd: () => number) {
+    for (const r of GAME_RESOURCES) this.values.set(r.id, r.start);
+    this.values.set(DEFEATS, 0);
+  }
+  get(key: string): number {
+    return this.values.get(key) ?? 0;
+  }
+  private set(key: string, value: number): void {
+    if (key === 'game:pv') {
+      const max = this.get('game:pvmax');
+      if (value <= 0) {
+        this.values.set(DEFEATS, this.get(DEFEATS) + 1);
+        value = Math.ceil(max / 2);
+      }
+      value = Math.min(max, value);
+    } else if (key === 'game:fatigue' && value > 10) {
+      this.set('game:pv', this.get('game:pv') - (value - 10));
+      value = 10;
+    }
+    this.values.set(key, Math.max(0, value));
+  }
+  /** The pack's own resources start when the pack is opened. */
+  open(pack: Pack): void {
+    for (const r of pack.data.resources) if (!this.values.has(keyOf(pack, r.id))) this.values.set(keyOf(pack, r.id), r.start);
+  }
+  private chance(e: Effect): number {
+    const c = e.condition;
+    if (c?.kind === 'testSuccess' || c?.kind === 'testFailure') {
+      const p = testChance(this.get(STAT_IDS[c.stat] ?? '') || 1, c.nd);
+      return c.kind === 'testSuccess' ? p : 1 - p;
+    }
+    if (c) return 0.5;
+    return e.certainty === 'always' ? 1 : 0.5;
+  }
+  private amount(e: Effect): number {
+    const q = amounts(e.quantity);
+    const lo = Math.min(...q);
+    const hi = Math.max(...q);
+    return lo + Math.floor(this.rnd() * (hi - lo + 1));
+  }
+  effects(pack: Pack, effects: Effect[]): void {
+    for (const e of effects) {
+      if (e.target.kind !== 'resource' || e.verb === 'requires') continue;
+      if (this.rnd() >= this.chance(e)) continue;
+      const key = keyOf(pack, e.target.id, e.target.pack);
+      const n = this.amount(e);
+      if (e.verb === 'consumes') {
+        if (e.certainty !== 'always' && this.get(key) < n) continue;
+        this.set(key, this.get(key) - n);
+      } else if (e.verb === 'gives' || this.rnd() < 0.5) this.set(key, this.get(key) + n);
+    }
+  }
+  fight(enemy: EnemyReading, hpBonus: number): void {
+    const stat = this.get(STAT_IDS[enemy.attack!.stat] ?? 'game:force') || 1;
+    const result = playFight({ ...enemy, hp: enemy.hp + hpBonus }, { pv: this.get('game:pv'), stat, rollModifier: 0, damageBonus: 0, variant: false, preparation: false }, this.rnd);
+    this.set('game:pv', result.won ? result.pv : 0);
+  }
+  night(pack: Pack, event: Extract<SimEvent, { kind: 'night' }>): void {
+    // Mandatory rows always, optional ones one time in two, one row among the « l'un ou l'autre ».
+    const either = event.rows.filter((r) => r.status === 'either');
+    const chosen = either.length ? either[Math.floor(this.rnd() * either.length)] : undefined;
+    for (const row of event.rows) {
+      const take = row.status === 'mandatory' || (row.status === 'optional' && this.rnd() < 0.5) || row === chosen;
+      if (take) this.effects(pack, (event.effects.get(row) ?? []).map((e) => ({ ...e, certainty: 'always' })));
+    }
+  }
+  run(pack: Pack, events: SimEvent[], hpBonus = 0): void {
+    for (const ev of events) {
+      if (ev.kind === 'effects') this.effects(pack, ev.effects);
+      else if (ev.kind === 'fight') this.fight(ev.enemy, hpBonus);
+      else this.night(pack, ev);
+    }
+  }
+  pick<T>(items: T[]): T | undefined {
+    return items.length ? items[Math.floor(this.rnd() * items.length)] : undefined;
+  }
+}
+
+/** Key of a resource in a play: a game resource, or a resource of a pack (a shared one keeps its hub's key). */
+function keyOf(pack: Pack, id: string, other?: string): string {
+  if (id.startsWith('game:')) return id;
+  return `${other ?? pack.id}/${id}`;
+}
+
+// ---- Many plays ----
+
+export interface SimPoint {
+  /** 10th percentile, median, 90th percentile over the plays. */
+  low: number;
+  mid: number;
+  high: number;
+}
+
+export interface SimSeries {
+  key: string;
+  name: string;
+  points: SimPoint[];
+}
+
+export interface Simulation {
+  /** Checkpoints: « Jour 1 »…, or « Salicorne », « Gué-Noir · retour »… */
+  checkpoints: string[];
+  series: SimSeries[];
+  runs: number;
+}
+
+/** Collects the values at each checkpoint over the plays. */
+class Recorder {
+  checkpoints: string[] = [];
+  private samples = new Map<string, number[][]>();
+  private at = 0;
+  start(): void {
+    this.at = 0;
+  }
+  record(label: string, play: Play): void {
+    if (this.checkpoints.length <= this.at) this.checkpoints.push(label);
+    for (const [key, value] of play.values) {
+      const rows = this.samples.get(key) ?? this.samples.set(key, []).get(key)!;
+      (rows[this.at] ??= []).push(value);
+    }
+    this.at++;
+  }
+  result(names: Map<string, string>, runs: number, keep: (key: string) => boolean): Simulation {
+    const pct = (xs: number[], p: number) => xs[Math.min(xs.length - 1, Math.floor(xs.length * p))];
+    const series: SimSeries[] = [];
+    for (const [key, rows] of this.samples) {
+      if (!keep(key)) continue;
+      const points = this.checkpoints.map((_, i) => {
+        const xs = [...(rows[i] ?? [0])].sort((a, b) => a - b);
+        return { low: pct(xs, 0.1), mid: pct(xs, 0.5), high: pct(xs, 0.9) };
+      });
+      series.push({ key, name: names.get(key) ?? key, points });
+    }
+    const order = [...names.keys()];
+    series.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+    return { checkpoints: this.checkpoints, series, runs };
+  }
+}
+
+/** Names of the resources the packs touch, game resources first; the defeats last. */
+function resourceNames(packs: Pack[]): { names: Map<string, string>; touched: Set<string> } {
+  const names = new Map<string, string>();
+  for (const r of GAME_RESOURCES) names.set(r.id, r.name);
+  for (const p of packs) for (const r of p.data.resources) names.set(keyOf(p, r.id), r.name);
+  names.set(DEFEATS, 'Défaites');
+  const touched = new Set<string>([DEFEATS, 'game:pv']);
+  for (const p of packs)
+    for (const sheet of [...p.sheets, p.folder])
+      for (const face of sheet.faces)
+        for (const b of face.blocks)
+          for (const ev of blockEvents(p, [b]))
+            for (const e of ev.kind === 'effects' ? ev.effects : ev.kind === 'night' ? [...ev.effects.values()].flat() : [])
+              if (e.target.kind === 'resource') touched.add(keyOf(p, e.target.id, e.target.pack));
+  return { names, touched };
+}
+
+function playHub(play: Play, pack: Pack, plan: HubPlan, onDay?: (day: number) => void): void {
+  play.open(pack);
+  const seen = new Set<string>();
+  for (let day = 1; day <= plan.days; day++) {
+    play.run(pack, plan.events.get(day) ?? []);
+    for (let v = 0; v < (day === 1 ? 1 : 2); v++) {
+      const place = play.pick(plan.locations.filter((l) => l.open(day)));
+      if (!place) break;
+      play.run(pack, seen.has(place.id) ? place.verso : place.recto);
+      seen.add(place.id);
+    }
+    const night = plan.nights[Math.min(day - 1, plan.nights.length - 1)];
+    if (night) play.run(pack, [night]);
+    onDay?.(day);
+  }
+}
+
+/** A hub played `runs` times: values at the end of each day. */
+export function simulateHub(pack: Pack, runs = 1000, seed = 1): Simulation {
+  const plan = hubPlan(pack);
+  const rnd = random(seed);
+  const rec = new Recorder();
+  for (let i = 0; i < runs; i++) {
+    const play = new Play(rnd);
+    rec.start();
+    playHub(play, pack, plan, (day) => rec.record(`Jour ${day}`, play));
+  }
+  const { names, touched } = resourceNames([pack]);
+  return rec.result(names, runs, (k) => touched.has(k));
+}
+
+/** « si tu as déjà fini une expédition…, chaque ennemi a +2 PV » → 2. */
+export function freeOrderHpBonus(pack: Pack): number {
+  const m = /\+\s*(\d+)\s*PV/i.exec(pack.freeOrder);
+  return m ? Number(m[1]) : 0;
+}
+
+function permutations<T>(items: T[]): T[][] {
+  if (items.length <= 1) return [items];
+  return items.flatMap((x, i) => permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [x, ...rest]));
+}
+
+export interface CampaignRun {
+  /** Short titles of the expeditions, in the order played. */
+  order: string[];
+  simulation: Simulation;
+}
+
+/**
+ * The hub, then its expeditions and their returns, in every order (up to
+ * three expeditions; beyond, the order of the hub's list). Values at the
+ * end of the hub, of each expedition's days and of each return.
+ */
+export function simulateCampaign(hub: Pack, expeditions: Pack[], runs = 1000, seed = 1): CampaignRun[] {
+  const plan = hubPlan(hub);
+  const segments = new Map(expeditions.map((e) => [e.id, linearSegments(e)]));
+  const short = (p: Pack) => p.shortTitle.trim() || p.title;
+  const orders = expeditions.length <= 3 ? permutations(expeditions) : [expeditions];
+  const { names, touched } = resourceNames([hub, ...expeditions]);
+  return orders.map((order) => {
+    const rnd = random(seed);
+    const rec = new Recorder();
+    for (let i = 0; i < runs; i++) {
+      const play = new Play(rnd);
+      rec.start();
+      playHub(play, hub, plan);
+      rec.record(short(hub), play);
+      order.forEach((exp, rank) => {
+        play.open(exp);
+        const bonus = rank > 0 ? freeOrderHpBonus(exp) : 0;
+        const segs = segments.get(exp.id)!;
+        play.run(exp, segs.filter((s) => s.group !== 'Retour').flatMap((s) => s.events), bonus);
+        rec.record(short(exp), play);
+        const back = segs.filter((s) => s.group === 'Retour');
+        if (back.length) {
+          play.run(exp, back.flatMap((s) => s.events), bonus);
+          rec.record(`${short(exp)} · retour`, play);
+        }
+      });
+    }
+    return { order: order.map(short), simulation: rec.result(names, runs, (k) => touched.has(k)) };
+  });
+}

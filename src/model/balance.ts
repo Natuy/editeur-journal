@@ -15,7 +15,7 @@ import { effectTargetName, findResource, GAME_RESOURCES } from './data';
 import { richTexts } from './effects';
 import { stepNumbers } from './pack';
 import { toPlain } from './richtext';
-import { groupOf, stepUnits } from './stepmap';
+import { columnLabel, groupOf, stepUnits } from './stepmap';
 import type { Block, BlockOf, Effect, EnemyCombat, NightRow, Pack, PackData, ResultRow, RichText } from './types';
 
 // ---- Dice ----
@@ -257,7 +257,7 @@ export interface CombatResult {
 }
 
 /** Small seeded generator: the same pack gives the same figures. */
-function random(seed: number): () => number {
+export function random(seed: number): () => number {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -271,45 +271,51 @@ function random(seed: number): () => number {
 const MAX_ROUNDS = 60;
 
 /**
- * Plays the fight many times. A round: the player attacks, then, if the
- * enemy still stands, its intention is rolled. A fight longer than 60
- * rounds counts as lost.
+ * Plays one fight. A round: the player attacks, then, if the enemy still
+ * stands, its intention is rolled. A fight longer than 60 rounds is lost.
+ * Returns the PV left (0 or less: lost) and the rounds played.
  */
+export function playFight(enemy: EnemyReading, settings: CombatSettings, rnd: () => number): { pv: number; won: boolean; rounds: number } {
+  const d = (faces: number) => 1 + Math.floor(rnd() * faces);
+  const attack = enemy.attack!;
+  const threshold = settings.variant && enemy.variant?.threshold ? enemy.variant.threshold : attack.threshold;
+  const damage = attack.damage + settings.damageBonus + (settings.variant ? (enemy.variant?.bonusDamage ?? 0) : 0);
+  let pv = settings.pv;
+  let hp = Math.max(1, enemy.hp - (settings.preparation ? (enemy.preparation?.boxes ?? 0) : 0));
+  let next = 0;
+  let r = 0;
+  while (pv > 0 && hp > 0 && r < MAX_ROUNDS) {
+    r++;
+    if (d(6) + d(6) + settings.stat + settings.rollModifier + next >= threshold) hp -= damage;
+    next = 0;
+    if (hp <= 0) break;
+    const face = d(enemy.dieFaces);
+    const intent = enemy.intents.find((i) => face >= i.from && face <= i.to);
+    if (!intent) continue;
+    const rage = enemy.rage && hp <= enemy.rage.hpAtMost && intent.damage > 0 ? enemy.rage.bonusDamage : 0;
+    pv -= intent.damage + rage;
+    hp = Math.min(enemy.hp, hp + intent.heal);
+    next = intent.nextAttack;
+  }
+  return { pv, won: hp <= 0 && pv > 0, rounds: r };
+}
+
+/** Plays the fight many times (see playFight). */
 export function simulateCombat(enemy: EnemyReading, settings: CombatSettings, runs = 4000, seed = 1): CombatResult | undefined {
   if (!enemy.attack || enemy.hp <= 0) return undefined;
   const rnd = random(seed);
-  const d = (faces: number) => 1 + Math.floor(rnd() * faces);
-  const threshold = settings.variant && enemy.variant?.threshold ? enemy.variant.threshold : enemy.attack.threshold;
-  const damage = enemy.attack.damage + settings.damageBonus + (settings.variant ? (enemy.variant?.bonusDamage ?? 0) : 0);
-  const startHp = Math.max(1, enemy.hp - (settings.preparation ? (enemy.preparation?.boxes ?? 0) : 0));
   let wins = 0;
   let rounds = 0;
   const lost: number[] = [];
   const all: number[] = [];
   for (let run = 0; run < runs; run++) {
-    let pv = settings.pv;
-    let hp = startHp;
-    let next = 0;
-    let r = 0;
-    while (pv > 0 && hp > 0 && r < MAX_ROUNDS) {
-      r++;
-      if (d(6) + d(6) + settings.stat + settings.rollModifier + next >= threshold) hp -= damage;
-      next = 0;
-      if (hp <= 0) break;
-      const face = d(enemy.dieFaces);
-      const intent = enemy.intents.find((i) => face >= i.from && face <= i.to);
-      if (!intent) continue;
-      const rage = enemy.rage && hp <= enemy.rage.hpAtMost && intent.damage > 0 ? enemy.rage.bonusDamage : 0;
-      pv -= intent.damage + rage;
-      hp = Math.min(enemy.hp, hp + intent.heal);
-      next = intent.nextAttack;
-    }
-    rounds += r;
-    if (hp <= 0 && pv > 0) {
+    const fight = playFight(enemy, settings, rnd);
+    rounds += fight.rounds;
+    if (fight.won) {
       wins++;
-      lost.push(settings.pv - pv);
+      lost.push(settings.pv - fight.pv);
     }
-    all.push(hp <= 0 && pv > 0 ? settings.pv - pv : settings.pv);
+    all.push(fight.won ? settings.pv - fight.pv : settings.pv);
   }
   lost.sort((x, y) => x - y);
   all.sort((x, y) => x - y);
@@ -354,7 +360,7 @@ export function amounts(quantity: string): number[] {
 }
 
 /** An effect read in the text of a night row: « +2 fatigue », « −3 fatigue », « +1 PV ». */
-function nightRowEffects(row: NightRow, pack: Pack): Effect[] {
+export function nightRowEffects(row: NightRow, pack: Pack): Effect[] {
   const resources = [...GAME_RESOURCES, ...pack.data.resources];
   const out: Effect[] = [];
   for (const m of row.effect.matchAll(/([+−-])\s*(\d+)\s+([\p{L}' ]+)/gu)) {
@@ -555,7 +561,7 @@ export function listApproximations(pack: Pack): Approximation[] {
   const whereOf = (b: Block, fallback: string) => {
     const contains = (x: Block): boolean => x === b || !!x.children?.some(contains);
     const unit = units.find((u) => u.blocks.some(contains));
-    return unit ? `§${unit.column.number} ${unit.column.title}` : fallback;
+    return unit ? `${columnLabel(unit.column)} ${unit.column.title}` : fallback;
   };
   for (const sheet of [...pack.sheets, pack.folder])
     sheet.faces.forEach((face, fi) => {
