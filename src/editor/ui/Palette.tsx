@@ -1,4 +1,8 @@
-/** Component palette, by family. Offers only what the current position accepts. */
+/**
+ * Component palette, by family, in a drawer above the faces (folded by
+ * default: the faces get the room). Offers only what the current position
+ * accepts.
+ */
 import { CATALOG, DESCRIPTIONS, FAMILIES } from '../../model/catalog';
 import { findBlock, findFace } from '../../model/pack';
 import { allowedTypes, surfaceOf } from '../../model/placement';
@@ -91,6 +95,7 @@ export function Palette() {
   const pack = useStore((s) => s.history.present);
   const selectedId = useStore((s) => s.selectedBlockId);
   const activeFaceId = useStore((s) => s.activeFaceId);
+  const open = useStore((s) => s.paletteOpen);
   // Re-render on selection and pack changes (canInsert reads the store).
   void pack;
   const loc = selectedId ? findBlock(pack, selectedId) : undefined;
@@ -100,10 +105,22 @@ export function Palette() {
   const container = loc && CATALOG[loc.block.type].accepts ? loc.block : undefined;
   const sameLevel = loc?.parent ? allowedTypes(surface, loc.parent) : allowedTypes(surface);
   return (
-    <section class="palette" aria-label="Palette de composants">
-      {container && <Group title={`Dans ce composant (${CATALOG[container.type].label})`} types={allowedTypes(surface, container)} into />}
-      <Group title={loc ? 'Après la sélection' : 'À la fin de la face'} types={sameLevel} into={false} />
-      <LibraryGroup />
-    </section>
+    <div class="palette-drawer">
+      <div class="palette-bar">
+        <button type="button" class="palette-toggle" aria-expanded={open} aria-controls="palette" onClick={actions.togglePalette}>
+          {open ? '− Composants' : '+ Composants'}
+        </button>
+        <span class="palette-hint">
+          {open ? 'Clique pour ajouter, ou glisse sur la face.' : 'Ouvre la palette, ou tape « / » dans un texte de la face.'}
+        </span>
+      </div>
+      {open && (
+        <section class="palette" id="palette" aria-label="Palette de composants">
+          {container && <Group title={`Dans ce composant (${CATALOG[container.type].label})`} types={allowedTypes(surface, container)} into />}
+          <Group title={loc ? 'Après la sélection' : 'À la fin de la face'} types={sameLevel} into={false} />
+          <LibraryGroup />
+        </section>
+      )}
+    </div>
   );
 }

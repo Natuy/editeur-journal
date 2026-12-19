@@ -84,11 +84,14 @@ export function Toolbar() {
 
   return (
     <header class="toolbar">
-      <h1>
-        {title || 'Sans titre'}
-        <small>
-          {folder ? `Dossier « ${folder.name} »` : 'Pas encore enregistré dans un dossier'} ·{' '}
-          {dirty ? 'modifications non enregistrées' : 'enregistré'} · sauvegarde automatique dans le navigateur
+      <h1 title={title || 'Sans titre'}>
+        <span class="toolbar-title">{title || 'Sans titre'}</span>
+        <small
+          title={`${folder ? `Dossier « ${folder.name} »` : 'Pas encore enregistré dans un dossier'} · ${
+            dirty ? 'modifications non enregistrées' : 'enregistré'
+          } · la copie de travail est sauvegardée automatiquement dans le navigateur`}
+        >
+          {folder ? `« ${folder.name} »` : 'Hors dossier'} · {dirty ? 'non enregistré' : 'enregistré'} · copie auto
         </small>
       </h1>
       <div class="toolbar-group" role="group" aria-label="Fichier">
@@ -143,17 +146,18 @@ export function Toolbar() {
         />
       </div>
       <div class="toolbar-group" role="group" aria-label="Historique">
-        <button type="button" disabled={!canUndo} onClick={actions.undo} title="Annuler (Ctrl+Z)">
-          Annuler
+        <button type="button" class="icon-button" disabled={!canUndo} onClick={actions.undo} title="Annuler (Ctrl+Z)" aria-label="Annuler">
+          ↶
         </button>
-        <button type="button" disabled={!canRedo} onClick={actions.redo} title="Rétablir (Ctrl+Maj+Z)">
-          Rétablir
+        <button type="button" class="icon-button" disabled={!canRedo} onClick={actions.redo} title="Rétablir (Ctrl+Maj+Z)" aria-label="Rétablir">
+          ↷
         </button>
       </div>
       <div class="toolbar-group">
-        <label>
-          Zoom{' '}
-          <select value={String(zoom)} onChange={(e) => actions.setZoom(Number(e.currentTarget.value))}>
+        <label title="Zoom des faces">
+          <span class="visually-hidden">Zoom</span>
+          <select value={String(zoom)} onChange={(e) => actions.setZoom(e.currentTarget.value === 'fit' ? 'fit' : Number(e.currentTarget.value))}>
+            <option value="fit">Ajuster</option>
             <option value="0.5">50 %</option>
             <option value="0.75">75 %</option>
             <option value="1">100 %</option>

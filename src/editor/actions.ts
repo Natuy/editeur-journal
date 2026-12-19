@@ -123,7 +123,8 @@ export function showPack(): void {
 }
 
 export function showData(): void {
-  setState({ selectedBlockId: undefined, dataPanel: true });
+  // The data panel lives in the parameter column, hidden on the generated pages: back to the faces.
+  setState({ selectedBlockId: undefined, dataPanel: true, page: undefined });
 }
 
 export function selectBlock(id: string | undefined): void {
@@ -176,8 +177,9 @@ export function setPanelWidth(width: number, save = false): void {
   if (save) saveLayout();
 }
 
-export function setZoom(zoom: number): void {
+export function setZoom(zoom: number | 'fit'): void {
   setState({ zoom });
+  saveLayout();
 }
 
 // ---- Blocks ----
@@ -426,4 +428,16 @@ export function replaceTexts(changes: { entry: Pick<TextEntry, 'owner' | 'path'>
   if (!apply(next)) return false;
   setState((s) => ({ externalRevision: s.externalRevision + 1 }));
   return true;
+}
+
+/** Unfolds or folds the component palette above the faces. */
+export function togglePalette(): void {
+  setState((s) => ({ paletteOpen: !s.paletteOpen }));
+  saveLayout();
+}
+
+/** Unfolds or folds the « Outils » section of the tree. */
+export function setToolsOpen(open: boolean): void {
+  setState({ toolsOpen: open });
+  saveLayout();
 }
