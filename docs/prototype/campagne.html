@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campagne — Creuxval et Salicorne</title>
+<meta name="claude:search" content="Prototype jouable d'une campagne de jeu d'aventure papier quotidien, présentée comme un classeur à rabats : fiche de personnage à gauche, quêtes et repères à droite, feuilles recto verso au centre, échos au dos de chaque chemise. Quatre packs : le prologue de Creuxval dans une mine, le hub semi-ouvert de Salicorne avec sa carte de lieux, et deux expéditions qui en partent et y reviennent, avec tests aux dés, nuits à cocher et combats. Livre-jeu, livre dont vous êtes le héros, jeu solo papier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#2a323c,#0f1216);--paper:light-dark(#fbfaf7,#1c1f25);--card:light-dark(#eef0f2,#242830);--chem:light-dark(#dde3ec,#252c37);--ink:light-dark(#1d1b19,#e9e6df);--mute:light-dark(#5d5a55,#a7a39b);--line:light-dark(#d9d6cf,#3a3f48);--acc:light-dark(#c93a25,#ff7a5c);--ore:light-dark(#2d55c4,#8fa9ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:"Alegreya SC",Georgia,serif;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--paper);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within{outline:3px solid var(--ore);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;color:#f2efe8;max-width:1560px;margin:0 auto;flex-wrap:wrap}
+header h1{font-size:clamp(26px,4vw,40px);margin-inline-end:auto}
+header small{display:block;font:14px "Alegreya Sans",sans-serif;opacity:.75}
+header button{background:transparent;color:#f2efe8;border-color:#ffffff40}
+@media(min-width:1180px){.drawerBtn[aria-pressed=true]{background:#f2efe8;color:#1d1b19}body.hL .flap.l,body.hR .flap.r{display:none}body.hL .binder{grid-template-columns:minmax(0,1fr) 280px}body.hR .binder{grid-template-columns:280px minmax(0,1fr)}body.hL.hR .binder{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header>
+  <h1>Classeur de campagne<small>Creuxval, Salicorne et deux expéditions · prototype à équilibrer</small></h1>
+  <button class="drawerBtn" id="bL">Personnage</button>
+  <button class="drawerBtn" id="bR">Quêtes</button>
+  <button id="reset">Recommencer</button>
+</header>
+
+<style>
+.binder{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:0 12px;max-width:1560px;margin:0 auto}
+@media(min-width:1180px){.binder{grid-template-columns:280px minmax(0,1fr) 280px}}
+.flap{background:var(--card);border-radius:6px;padding:18px 16px;font-size:15px}
+.flap h2{font-size:24px;margin-bottom:10px}
+.flap h3{font-size:17px;margin:16px 0 6px;color:var(--acc)}
+@media(min-width:1180px){.flap{position:sticky;top:10px;max-height:calc(100vh - 116px);overflow:auto}.flap .x{display:none}}
+@media(max-width:1179px){.flap{position:fixed;top:0;bottom:0;z-index:20;width:min(88vw,340px);overflow:auto;transition:transform .25s;box-shadow:0 0 40px #0008}.flap.l{left:0;transform:translateX(-105%)}.flap.r{right:0;transform:translateX(105%)}body.oL .flap.l,body.oR .flap.r{transform:none}}
+.x{float:right;min-height:36px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.ctr{display:inline-flex;align-items:center;gap:4px}
+.ctr button{min-height:36px;min-width:36px;padding:0;font-size:18px;line-height:1}
+.ctr output{min-width:2.2em;text-align:center;font-weight:700;font-size:18px}
+.bar{height:8px;border-radius:4px;background:var(--line);margin:4px 0 8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.ck{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
+.ck input,.hp input{appearance:none;width:22px;height:22px;border:2px solid var(--ink);border-radius:3px;margin:0;flex:none;cursor:pointer;background:var(--paper)}
+.ck input:checked,.hp input:checked{background:var(--ink);box-shadow:inset 0 0 0 3px var(--paper)}
+.ck small{display:block;font-size:13px;color:var(--mute);line-height:1.3}
+.trait{background:var(--paper);border-left:4px solid var(--acc);padding:8px 10px;border-radius:4px}
+.night{font-size:14px;background:var(--paper);padding:10px 12px;border-radius:4px}
+.night ol{margin:4px 0 0;padding-inline-start:20px}
+.night button{margin-top:8px;min-height:36px}
+textarea{width:100%;min-height:80px;font:15px "Alegreya Sans",sans-serif;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px}
+.hp{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.hp input{width:24px;height:24px}
+.cd input{border-color:var(--acc)}.cd input:checked{background:var(--acc)}
+.tag{font-size:13px;color:var(--mute);margin:0 0 10px}
+.scrim{display:none}@media(max-width:1179px){body.oL .scrim,body.oR .scrim{display:block;position:fixed;inset:0;background:#0006;z-index:19}}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="binder">
+
+<aside class="flap l" id="flapL" aria-label="Rabat personnage">
+  <button class="x" data-close>Fermer</button>
+  <h2>Personnage</h2>
+  <p class="tag">Tout ce qui est noté ici te suit d'un pack à l'autre.</p>
+  <div class="trait" id="traitBox">Aucun trait choisi : commence par la feuille de création.</div>
+  <h3>Points de vie</h3>
+  <div class="row"><span>PV</span><span class="ctr" data-s="pv"></span></div>
+  <div class="bar"><i id="pvBar"></i></div>
+  <div class="row"><span>PV max</span><span class="ctr" data-s="pvmax"></span></div>
+  <h3>Fatigue</h3>
+  <div class="row"><span>Fatigue (sur 10)</span><span class="ctr" data-s="fat"></span></div>
+  <div class="bar"><i id="fatBar" style="background:var(--ore)"></i></div>
+  <p class="tag">Au-delà de 10, chaque point en trop fait perdre 1 PV.</p>
+  <h3>Caractéristiques</h3>
+  <div class="row"><span>Force</span><span class="ctr" data-s="f"></span></div>
+  <div class="row"><span>Agilité</span><span class="ctr" data-s="a"></span></div>
+  <div class="row"><span>Esprit</span><span class="ctr" data-s="e"></span></div>
+  <h3>Ressources</h3>
+  <div class="row"><span>Or</span><span class="ctr" data-s="or"></span></div>
+  <div class="row"><span>Rations</span><span class="ctr" data-s="rat"></span></div>
+  <div class="row"><span>Torches</span><span class="ctr" data-s="tor"></span></div>
+  <div class="row"><span>Charges de la torche</span><span class="ctr" data-s="ch"></span></div>
+  <div class="row"><span>Bandages</span><span class="ctr" data-s="band"></span></div>
+  <h3>Inventaire</h3>
+  <label class="ck"><input type="checkbox" data-s="pioche">Pioche</label>
+  <label class="ck"><input type="checkbox" data-s="corde">Corde</label>
+  <h3>La nuit ☾</h3>
+  <div class="night">À chaque fin de journée, la page liste les actions de la nuit. Coche celles que tu fais : leur effet est noté à côté.<br>Une torche à 0 charge s'éteint : allume-en une autre (3 charges).</div>
+  <h3>À 0 PV</h3>
+  <div class="night">Lis l'encart indiqué à côté du titre du jour, sur la page de défaite (face 2 de la chemise).<br><button data-go="defaite">Ouvrir la page de défaite</button></div>
+  <h3>Notes et objets uniques</h3>
+  <textarea data-s="notes" placeholder="Objets uniques et leurs effets, souvenirs utiles…"></textarea>
+</aside>
+
+<style>
+.center{container-type:inline-size}
+.view{display:none}
+.view.on{display:block}
+.leaves{display:grid;grid-template-columns:minmax(0,1fr)}
+@container (min-width:820px){.two .leaves{grid-template-columns:1fr 1fr}.two .page:first-child{box-shadow:inset -18px 0 22px -18px #0004}.two .page:last-child{box-shadow:inset 18px 0 22px -18px #0004;border-left:1px solid var(--line)}}
+.one .page{max-width:680px;margin:0 auto;width:100%}
+.page{background:var(--paper);padding:clamp(18px,3.5vw,36px);padding-bottom:44px;min-height:60vh;border-radius:4px;position:relative}
+.two .page+.page{border-top:1px dashed var(--line)}
+@container (min-width:820px){.two .page+.page{border-top:0}}
+.chem .page{background:var(--chem)}
+.folio{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:13px;color:var(--mute)}
+.page h2{font-size:clamp(32px,5vw,46px);margin-bottom:6px}
+.day{font-weight:700;font-size:15px;color:var(--acc);margin:22px 0 4px}
+.day:first-child{margin-top:0}
+.lede{color:var(--mute);font-style:italic;margin:0 0 14px}
+.p{margin:14px 0}
+.p b.n{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:14px;margin-inline-end:8px}
+.p h3{display:inline;font-size:21px}
+.p ul{margin:8px 0;padding-inline-start:20px}
+.p li{margin:6px 0}
+.t{display:inline-block;font-weight:700;color:var(--ore);white-space:nowrap}
+.k{font-style:italic;font-weight:700;color:var(--acc)}
+.dark{display:inline-block;font-size:13px;border:1px solid var(--mute);border-radius:12px;padding:0 8px;color:var(--mute);font-weight:500}
+.dz{font-weight:500;font-size:13px;color:var(--mute);border:1px dashed var(--mute);border-radius:12px;padding:0 8px;white-space:nowrap}
+.moon{margin:20px 0 4px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:10px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.moon strong{font-family:"Alegreya SC",serif;font-size:20px}
+.moon button{background:var(--ink);color:var(--paper);border:0}
+.nl{display:grid;gap:2px;margin:0 0 20px;font-size:15px}
+.nr{display:grid!important;grid-template-columns:auto 1fr auto;column-gap:10px;border-bottom:1px dashed var(--line);padding:2px 0}
+.req{display:inline-block;font-size:12px;font-weight:700;border-radius:10px;padding:0 7px;margin-inline-start:4px;vertical-align:1px}
+.req.ob{background:var(--ink);color:var(--paper)}.req.op{border:1px solid var(--mute);color:var(--mute)}.req.ou{border:1px solid var(--acc);color:var(--acc)}
+.nl .pair{border-left:3px solid var(--acc);padding-inline-start:8px}
+.qh{font-weight:700;font-size:14px;margin-top:6px;color:var(--acc)}
+.nr em{color:var(--mute);font-style:normal;font-size:14px;text-align:end}
+.csq{border:2px dashed var(--acc);border-radius:6px;padding:12px 14px;margin:14px 0;background:var(--card)}
+.csq h3{font-size:19px;color:var(--acc);margin-bottom:4px}
+.csq ul{margin:6px 0;padding-inline-start:20px}.csq li{margin:6px 0}
+.hint{font-size:14px;color:var(--mute);font-style:italic;margin-top:16px}
+.enemy{border:2px solid var(--ink);border-radius:6px;padding:12px 14px;margin:14px 0;background:var(--card)}
+.enemy h3{font-size:22px}
+.enemy table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+.enemy td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}
+.enemy td:first-child{font-weight:700;white-space:nowrap;width:4.5em}
+.shop{width:100%;border-collapse:collapse}.shop td{padding:6px 4px;border-bottom:1px dashed var(--line)}.shop td:last-child{text-align:end;font-weight:700}
+.traits{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:12px 0}
+.traits label{display:block;border:2px solid var(--line);border-radius:8px;padding:12px;cursor:pointer;background:var(--card)}
+.traits input{position:absolute;opacity:0}
+.traits label:has(input:checked){border-color:var(--acc);background:var(--paper);box-shadow:0 0 0 2px var(--acc)}
+.traits strong{display:block;font-family:"Alegreya SC",serif;font-size:20px}
+.traits span{font-size:15px;color:var(--mute)}
+.rules{background:var(--card);padding:12px 14px;border-radius:6px;font-size:15px}
+.rules p{margin:4px 0}
+svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px}
+.cov{background:#1e3a78!important;color:#f3f1ec}
+.cov .tag,.cov .folio,.cov .meta{color:#c9d4ee}
+.packn{font-weight:700;color:#ff9a7f;margin:0 0 4px}
+.cov h2{font-size:clamp(38px,7vw,56px);color:#fff}
+.syn{font-size:17px;max-width:60ch}
+.meta{font-size:14px}
+.enc{border:2px solid var(--ink);border-radius:6px;padding:12px 14px;margin:12px 0;background:var(--paper)}
+.enc h3{font-size:21px}.enc p{margin:6px 0}
+.sym{color:var(--acc);margin-inline-end:6px}
+.keep{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-top:10px}
+.keep>div{background:var(--paper);border-radius:6px;padding:10px 12px;border-top:4px solid var(--ore)}
+.keep>div:nth-child(2){border-top-color:#b8862b}.keep>div:nth-child(3){border-top-color:var(--acc)}
+.keep h4{margin:0 0 4px;font-family:"Alegreya SC",serif;font-size:18px}.keep ul{margin:0;padding-inline-start:18px;font-size:15px}.keep li{margin:4px 0}
+.teaser{background:#1b2027;color:#f3f1ec;border-radius:6px;padding:14px;margin-top:16px}
+.teaser h3{font-size:22px;color:#fff}
+.eh{font-size:19px;margin:16px 0 4px;color:var(--acc)}
+.pocket{position:relative;margin-top:24px;padding-top:46px}
+.sheet{position:absolute;top:0;left:7%;right:7%;height:110px;background:var(--paper);border:1px solid var(--line);border-radius:4px 4px 0 0;padding:10px 14px;transform:rotate(-1.5deg);font-size:14px}
+.sheet b{display:block;font-family:"Alegreya SC",serif;font-size:18px}
+.front{position:relative;background:light-dark(#b7c4d8,#3a4658);border-radius:0 0 12px 12px;border-top:3px dashed light-dark(#7d8ea8,#6d7d95);padding:20px 16px 16px;font-size:15px}
+.opts{display:flex;gap:14px;flex-wrap:wrap}
+.strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;color:#f2efe8;font-size:14px}
+.strip b{font-family:"Alegreya SC",serif;font-size:18px}
+.faces{display:flex;gap:6px;align-items:flex-end}
+.faces span{display:grid;place-items:center;width:30px;height:40px;border:2px solid #f2efe880;border-radius:3px;font-size:13px;font-weight:700}
+.faces .pair{display:flex;gap:0}.faces .pair span+span{border-left-width:1px}.faces .pair span:first-child{border-right-width:1px}
+.faces .cur{background:#f2efe8;color:#1d1b19;border-color:#f2efe8}
+.faces .lock{border-style:dashed;opacity:.6}
+.turn{display:flex;justify-content:flex-end;margin-top:12px}
+.turn button{background:var(--acc);color:#fff;border:0;font-weight:700}
+</style>
+<main class="center">
+<style>
+.tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.tabs.packs button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.qp[hidden]{display:none}
+.ck small.req{display:inline-block;font-size:12px;color:inherit}
+.req.op{color:var(--mute)}.req.ou{color:var(--acc)}.req.ob{color:var(--paper)}
+.shop:has(thead) td:last-child{text-align:start;font-weight:400}
+.shop th{text-align:start;font-size:14px;padding:6px 4px;border-bottom:2px solid var(--ink)}
+button.mini{min-height:36px;padding:0 10px;font-size:14px;background:var(--card)}
+.lieu{gap:6px}.lieu .opts{gap:6px}
+.steps li{margin:8px 0}
+.tabs button{background:transparent;color:#f2efe8;border-color:#ffffff40}
+.tabs button[aria-pressed=true]{background:#f2efe8;color:#1d1b19}
+.scroll{overflow-x:auto}
+#map{background:var(--paper);border-radius:4px;padding:clamp(16px,3vw,32px)}
+#map h2{font-size:clamp(30px,5vw,44px);margin-bottom:6px}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:8px 0 14px;align-items:center}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.mx{border-collapse:separate;border-spacing:0;font-size:13px}
+.mx th,.mx td{padding:0;text-align:center;height:34px;min-width:50px}
+.mx thead th{position:sticky;top:0;background:var(--paper);z-index:1}
+.mx .dayh th{font-family:"Alegreya SC",serif;font-size:15px;border-bottom:2px solid var(--ink)}
+.mx .dayh th+th{border-left:2px solid var(--ink)}
+.mx .ph button{min-height:34px;min-width:44px;padding:0 4px;border:0;background:transparent;font-weight:700;color:var(--ore);font-size:14px}
+.mx .ph button:hover{text-decoration:underline}
+.mx th.rl{position:sticky;left:0;background:var(--paper);text-align:start;font-weight:500;padding:0 12px 0 0;white-space:nowrap;z-index:2;font-size:14px}
+.mx td.dstart{border-left:2px solid var(--ink)}
+.mx .grp th{text-align:start;font-family:"Alegreya SC",serif;font-size:17px;color:var(--acc);padding-top:14px;position:sticky;left:0;background:var(--paper)}
+.mx tbody tr:not(.grp):hover th,.mx tbody tr:not(.grp):hover td{background:var(--card)}
+.mx td.ln{background-image:linear-gradient(var(--line),var(--line));background-size:100% 3px;background-repeat:no-repeat;background-position:center}
+.mx td.ln.first{background-size:50% 3px;background-position:right center}
+.mx td.ln.last{background-size:50% 3px;background-position:left center}
+.mk{position:relative;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-weight:700;font-size:15px;line-height:1}
+.mk.g{background:var(--ore);color:#fff}
+.mk.c{background:var(--acc);color:#fff}
+.mk.r{background:var(--paper);border:2.5px solid var(--ore);color:var(--ore);font-size:12px}
+.mk.b{background:var(--ore);color:#fff;box-shadow:0 0 0 2.5px var(--paper),0 0 0 5px var(--acc)}
+.chip{position:relative;display:inline-block;background:var(--ore);color:#fff;border-radius:6px;padding:2px 6px;font-weight:700;white-space:nowrap}
+.chip.c{background:var(--ink);color:var(--paper)}
+.chip.f{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.gt{min-height:40px;border:0;background:transparent;padding:0;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:6px}.car{display:inline-block;width:1em;color:var(--mute)}
+.mapnote{font-size:14px;color:var(--mute);margin-top:12px}
+</style>
+<div class="tabs packs" role="group" aria-label="Pack en cours">
+  <button type="button" data-pack-go="cx">Creuxval</button>
+  <button type="button" data-pack-go="sa">Salicorne</button>
+  <button type="button" data-pack-go="gn">Gué-Noir</button>
+  <button type="button" data-pack-go="va">Varlet</button>
+</div>
+<div class="tabs" role="group" aria-label="Affichage">
+  <button type="button" data-tab="book">Classeur</button>
+  <button type="button" data-tab="map" id="mapTab">Carte des étapes</button>
+</div>
+<section id="map" hidden>
+  <h2>Ce que chaque étape demande et donne</h2>
+  <p class="lede">Chaque colonne est une étape numérotée, groupée par jour. Clique un numéro pour ouvrir sa face dans le classeur.</p>
+  <div class="key">
+    <span><i class="mk g">+</i>obtenu</span>
+    <span><i class="mk c">−</i>consommé : dépensé ou perdu</span>
+    <span><i class="mk r">si</i>requis : vérifié, on le garde</span>
+    <span><i class="mk b">±</i>obtenu puis peut-être perdu</span>
+    <span><i class="chip">ND 8</i>test à faire</span>
+    <span><i class="chip c">Rampeur</i>combat</span>
+  </div>
+  <div class="scroll"><table class="mx" id="mx"></table></div>
+  <p class="mapnote">Les nuits ne sont pas reportées ici : à chaque ☾, +2 fatigue pour la journée, puis ration (+1 PV) et feu de camp (1 charge, −3 fatigue), et le compte à rebours de Joris avance. Il peut aussi avancer aux jours 2 à 4 si tu ne fouilles pas. Valeurs de prototype, à équilibrer.</p>
+</section>
+<div id="book">
+
+<!-- ===== Feuille de création (simple page) ===== -->
+<section class="view one" data-sheet="Feuille de création" data-faces="2" data-cur="1" data-label="Création · recto">
+<div class="leaves"><article class="page">
+  <h2>Avant de descendre</h2>
+  <p class="lede">Il y a trois semaines, la mine d'argent de Creuxval s'est tue. Tu arrives demain.</p>
+  <div class="rules">
+    <p><b>Test :</b> lance 2d6 et ajoute la caractéristique demandée. Tu réussis si le total atteint le niveau de difficulté (ND).</p>
+    <p><b><span class="dark">◐ Obscur</span></b> : sans charge de torche, tes tests et attaques prennent −2.</p>
+    <p><b>Fatigue</b> (0 à 10) : +2 chaque jour, plus certains choix. Au-delà de 10, chaque point en trop fait perdre 1 PV à la place.</p>
+    <p><b>☾ Fin de journée</b> : arrête-toi là pour aujourd'hui et applique la routine de la nuit (rabat de gauche).</p>
+    <p><b>Recto verso</b> : ne retourne une page qu'une fois tout son recto joué. Les versos révèlent les conséquences de tes choix.</p>
+    <p><b>À 0 PV</b> : lis l'encart (● ◆ ▲ ■) indiqué à côté du titre du jour, sur la page de défaite de la chemise.</p>
+  </div>
+  <div class="p"><b class="n">0</b><h3>Choisis ton trait</h3>
+    <div class="traits">
+      <label><input type="radio" name="trait" value="vision" data-s="trait"><strong>Vision nocturne</strong><span>Esprit +1. Dans l'Obscur, aucune pénalité et aucune charge de torche à barrer en journée.</span></label>
+      <label><input type="radio" name="trait" value="militaire" data-s="trait"><strong>Entraînement militaire</strong><span>Force +1, PV max 12. Tes attaques infligent +1 dégât.</span></label>
+      <label><input type="radio" name="trait" value="roche" data-s="trait"><strong>Sens de la roche</strong><span>Agilité +1. +2 aux tests contre les éboulements et les pièges.</span></label>
+    </div>
+    Ajoute ensuite <b>1 point libre</b> à la caractéristique de ton choix. Ton équipement de départ (8 or, 2 rations, 1 torche, une pioche) est déjà noté.
+  </div>
+  <p class="hint">Retourne la feuille une fois ton trait choisi.</p>
+  <div class="folio">Recto</div>
+</article></div>
+</section>
+
+<section class="view one" data-sheet="Feuille de création" data-faces="2" data-cur="2" data-label="Création · verso (aide-mémoire)">
+<div class="leaves"><article class="page">
+  <h2>Aide-mémoire</h2>
+  <p class="lede">À relire quand tu as un doute en cours de partie.</p>
+  <div class="rules">
+    <p><b>Test</b> : 2d6 + caractéristique ≥ ND.</p>
+    <p><b>Combat</b> : à chaque tour, 2d6 + Force contre la défense de l'ennemi pour l'atteindre, puis 1d6 pour son intention.</p>
+    <p><b><span class="dark">◐ Obscur</span></b> : sans charge de torche, −2 aux tests et attaques. Chaque jour dans l'Obscur coûte 1 charge (pas avec Vision nocturne).</p>
+    <p><b>Fatigue</b> : +2 par jour et selon tes choix. Au-delà de 10, chaque point en trop fait perdre 1 PV.</p>
+    <p><b>Nuit ☾</b> : +2 fatigue pour la journée. Une ration : +1 PV. Un feu (1 charge) : −3 fatigue.</p>
+    <p><b>Repères</b> : ce que tu as fait ou appris dans ce pack. Coche-les sur la feuille de quêtes ; ils restent dans le pack.</p>
+    <p><b>Échos</b> : ce que le monde retient de toi. Tu les coches au dos de la chemise à la fin du pack. Quand un pack dit « Si tu as Joris : sauvé (Le chant sous Creuxval) », va relire le dos de cette chemise.</p>
+    <p><b>Objets uniques</b> : écris-les dans les notes de ta fiche, avec leur effet.</p>
+  </div>
+  <div class="folio">Verso</div>
+</article></div>
+</section>
+
+<!-- ===== Chemise faces 1 et 2 ===== -->
+<section class="view one chem" data-sheet="Chemise du pack 1" data-faces="4" data-cur="1" data-label="Chemise · couverture">
+<div class="leaves"><article class="page cov">
+  <p class="tag">Face 1 · couverture</p>
+  <p class="packn">Pack 1</p>
+  <h2>Le chant sous Creuxval</h2>
+  <svg class="ill" viewBox="0 0 400 220" role="img" aria-label="Un village de montagne la nuit ; sous la roche, des veines de cristal et un ver géant endormi">
+    <rect width="400" height="220" fill="#162d61"/>
+    <g fill="#dfe7ff"><circle cx="40" cy="20" r="1.5"/><circle cx="110" cy="34" r="1.2"/><circle cx="260" cy="16" r="1.5"/><circle cx="350" cy="40" r="1.2"/><circle cx="190" cy="10" r="1"/></g>
+    <path d="M0 110L70 50l50 40 70-70 80 70 40-30 90 60v10H0Z" fill="#24427f"/>
+    <path d="M0 120h400v100H0Z" fill="#0e1a36"/>
+    <g fill="#2f4d8c"><rect x="60" y="96" width="26" height="24"/><rect x="92" y="90" width="22" height="30"/><rect x="300" y="98" width="30" height="22"/></g>
+    <g fill="#f3f1ec"><rect x="68" y="104" width="5" height="6"/><rect x="100" y="100" width="5" height="6"/><rect x="312" y="106" width="5" height="6"/></g>
+    <path d="M186 120v-22h28v22" fill="#05080f" stroke="#8d6a45" stroke-width="4"/>
+    <g stroke="#8fb0ff" stroke-width="2" fill="none" opacity=".8"><path d="M200 122l-20 30 14 18-10 22"/><path d="M240 140l30 10 10 24"/><path d="M120 150l-30 16"/></g>
+    <path d="M40 205Q120 160 200 190T360 180" stroke="#2b3550" stroke-width="22" fill="none" stroke-linecap="round"/>
+    <g fill="#8fb0ff"><path d="M110 178l6-16 6 16z"/><path d="M190 186l5-14 5 14z"/><path d="M270 182l6-16 6 16z"/></g>
+    <circle cx="360" cy="180" r="6" fill="#ff7a5c"/>
+  </svg>
+  <p class="syn">Il y a trois semaines, la mine d'argent de Creuxval s'est tue. Les mineurs du dernier poste ne sont jamais remontés et, la nuit, la terre chante sous le village. Descends jusqu'au fond, retrouve les disparus et découvre ce qui chante dans la roche.</p>
+  <p class="meta">7 jours · 5 feuilles · nouvelle règle : l'Obscur</p>
+  <div class="folio">Face 1</div>
+</article></div>
+</section>
+
+<section class="view one chem" data-sheet="Chemise du pack 1" data-faces="4" data-cur="2" data-label="Chemise · défaite">
+<div class="leaves"><article class="page">
+  <p class="tag">Face 2 · revers de la couverture</p>
+  <h2>Si tu tombes</h2>
+  <p class="lede">À côté du titre de chaque jour, un symbole indique l'encart à lire si tes PV tombent à 0. Ne lis que celui-là.</p>
+  <div class="enc"><h3><span class="sym">●</span>Au coin du feu</h3>
+    <p>Tu te réveilles sur un banc de l'auberge du Pic. La veuve Ferrand t'a recousu, mais ça se paie : perds la moitié de ton or.</p>
+    <p>Reprends demain le jour où tu es tombé, avec la moitié de tes PV max.</p></div>
+  <div class="enc"><h3><span class="sym">◆</span>Dans le nid</h3>
+    <p>Tu ouvres les yeux dans l'obscurité, collé à une paroi par une bave tiède. Les rampeurs t'ont traîné jusqu'à leur nid et ont éparpillé tes affaires : perds la moitié de ton or.</p>
+    <p>Demain, avec la moitié de tes PV max, évade-toi : <span class="t">Test Agilité ND 8</span>. Si tu échoues, perds 2 PV et coche 1 case du compte à rebours de Joris. Dans les deux cas, reprends ensuite au début du jour qui suit celui où tu es tombé.</p></div>
+  <div class="enc"><h3><span class="sym">▲</span>Les mains des mineurs</h3>
+    <p>Des bras calleux te ramènent derrière la barricade. Pour te soigner, les mineurs entament leurs dernières réserves : laisse-leur la moitié de ton or.</p>
+    <p>Reprends demain le jour où tu es tombé, avec la moitié de tes PV max.</p></div>
+  <div class="enc"><h3><span class="sym">■</span>Le silence revenu</h3>
+    <p>Le chant t'a plongé dans un sommeil sans rêve. Les mineurs te remontent à la surface sur une civière. Le Ver-Chantre s'est rendormi, pour l'instant.</p>
+    <p>Perds la moitié de ton or. Coche l'écho « Le Ver-Chantre : rendormi » au dos de la chemise et commence le prochain pack avec la moitié de tes PV max.</p></div>
+  <div class="folio">Face 2 · les feuilles du pack se glissent ici</div>
+</article></div>
+</section>
+
+<!-- ===== Jour 1 (double page : 4 faces) ===== -->
+<section class="view one" data-sheet="Jour 1 · double page" data-faces="4" data-cur="1" data-label="Jour 1 · face 1">
+<div class="leaves"><article class="page">
+  <p class="day">Jour 1 <span class="dz">0 PV : encart ●</span></p>
+  <h2>Le village muet</h2>
+  <svg class="ill" viewBox="0 0 400 150" role="img" aria-label="L'entrée de la mine, barrée de planches">
+    <rect width="400" height="150" fill="#2a323c"/>
+    <path d="M0 150V70Q80 30 170 40T400 55V150Z" fill="#4a4f57"/>
+    <path d="M140 150V78h120v72Z" fill="#7a5a3a"/><path d="M152 150V90h96v60Z" fill="#0d0f12"/>
+    <rect x="132" y="70" width="136" height="12" fill="#8d6a45"/>
+    <g stroke="#b08a5c" stroke-width="7"><path d="M150 100l100 22M150 126l100-18"/></g>
+    <g stroke="#9aa3ad" stroke-width="3"><path d="M196 120L150 150M204 120L250 150"/></g>
+    <circle cx="330" cy="30" r="12" fill="#f2efe8"/><circle cx="335" cy="26" r="11" fill="#2a323c"/>
+    <text x="200" y="64" fill="#f2efe8" font-size="11" text-anchor="middle" font-family="Alegreya Sans">PUITS SAINTE-BARBE</text>
+  </svg>
+  <div class="p"><b class="n">1</b><h3>L'entrée barrée</h3>
+    <p>Le contremaître Aubin garde l'entrée, clouée de planches. « Personne ne descend sans connaître les galeries. »</p>
+    <p>Il tend l'oreille vers le puits. « Trente ans que j'entends ce chant. Avant, c'était un murmure, et les filons n'ont jamais été aussi riches. Depuis qu'il hurle, plus personne n'ose descendre. Ce qu'il y a en bas, je veux qu'il se taise. Je ne suis pas sûr de vouloir qu'il meure. »</p>
+    <ul>
+      <li>Aide-le à décharger le bois d'étai : +1 fatigue et <span class="t">Test Force ND 8</span>. Si tu réussis, coche <span class="k">Ami d'Aubin</span> et <span class="k">Carte de la mine</span>. Si tu échoues, perds 1 PV ; il te vend la carte pour 3 or.</li>
+      <li>Achète-lui la carte : 3 or. Coche <span class="k">Carte de la mine</span>.</li>
+      <li>Descends sans carte. Tous les tests des jours 2 à 4 prennent ND +1.</li>
+    </ul>
+  </div>
+  <p class="hint">Ouvre la double page une fois ton choix fait.</p>
+  <div class="folio">Face 1</div>
+</article></div>
+</section>
+
+<section class="view two" data-sheet="Jour 1 · double page" data-faces="4" data-cur="2-3" data-label="Jour 1 · faces 2–3">
+<div class="leaves">
+<article class="page">
+  <div class="p"><b class="n">2</b><h3>Bertille</h3>
+    <p>Une jeune femme te tend un portrait au fusain. Son frère Joris est descendu chercher les disparus il y a quatre jours, avec la lanterne de leur père.</p>
+    <p>Si tu acceptes de le retrouver, coche la quête <span class="k">La lanterne de Joris</span>. Son compte à rebours commence ce soir.</p>
+    <p><b>Mais une promesse engage.</b> Aux jours 2, 3 et 4, chaque soir, tu choisis : avoir fouillé les galeries latérales (+2 fatigue, 1 case au compte à rebours) ou non (2 cases). Et si tu arrives trop tard, Creuxval s'en souviendra.</p>
+    <p>Tu peux aussi refuser. Bertille range le portrait sans un mot.</p>
+  </div>
+  <div class="p"><b class="n">3</b><h3>Le magasin de la veuve Ferrand</h3>
+    <p>Elle compte ta monnaie sans lever les yeux. « Mon mari disait : tant que la montagne chante, Creuxval mange. »</p>
+    <table class="shop"><tbody>
+      <tr><td>Ration</td><td>1 or</td></tr>
+      <tr><td>Torche (3 charges)</td><td>2 or</td></tr>
+      <tr><td>Bandage (soigne 3 PV, à tout moment)</td><td>2 or</td></tr>
+      <tr><td>Corde</td><td>2 or</td></tr>
+      <tr><td>Poudre noire</td><td>4 or</td></tr>
+    </tbody></table>
+  </div>
+  <div class="folio">Face 2</div>
+</article>
+<article class="page">
+  <div class="p"><b class="n">4</b><h3>L'auberge du Pic</h3>
+    <p>Au comptoir, un vieux mineur parle à son verre : « Ils veulent tous le faire taire. Les anciens, eux, le berçaient. Ils savaient ce qu'on perdrait. » Personne ne lui répond.</p>
+    <p>Les mineurs boivent en silence. Paie 1 or pour une tournée et lance 1d6 pour la rumeur que tu entends :</p>
+    <ul>
+      <li><b>1–2 :</b> « Ce qui rôde en bas déteste la lumière. » Coche <span class="k">Rumeur : lumière</span>.</li>
+      <li><b>3–4 :</b> « Aubin a fermé la vanne de la pompe pour économiser. » Coche <span class="k">Rumeur : pompe</span>.</li>
+      <li><b>5–6 :</b> « Le chant vient des fresques du vieux sanctuaire. » Coche <span class="k">Rumeur : chant</span>.</li>
+    </ul>
+    <p>Tu peux payer une deuxième tournée. Si la rumeur est la même, relance.</p>
+  </div>
+  <p class="hint">Quand tu as fini tes achats et tes visites, retourne la feuille.</p>
+  <div class="folio">Face 3</div>
+</article>
+</div>
+</section>
+
+<section class="view one" data-sheet="Jour 1 · double page" data-faces="4" data-cur="4" data-label="Jour 1 · face 4">
+<div class="leaves"><article class="page">
+  <div class="csq"><h3>↻ Ce que tu ne savais pas</h3>
+    <ul>
+      <li>Si tu as <span class="k">Ami d'Aubin</span>, il te glisse sa vieille gourde au moment de partir : +1 ration.</li>
+      <li>Si tu n'as pas <span class="k">Carte de la mine</span> mais que tu as accepté la quête de Bertille, elle te rattrape avec un plan des galeries que Joris avait tracé à la craie. Coche <span class="k">Carte de la mine</span> : la pénalité ND +1 ne s'applique plus.</li>
+      <li>Si tu as acheté de la poudre noire, toute l'auberge l'a su. Un vieux mineur te prend le bras : « Pas près des cristaux, petit. Ou alors juste dessous. » Note-le : ça comptera au jour 6.</li>
+    </ul>
+  </div>
+  <div class="p"><b class="n">5</b><h3>Le seuil</h3>
+    <p>Au crépuscule, Aubin arrache deux planches. Coche l'étape <span class="k">Entrer dans la mine</span>. Tu dors au bord du puits, au chaud près des braises de la forge.</p>
+  </div>
+  <div class="moon"><strong>☾ Fin du jour 1</strong><span>Coche ce que tu fais cette nuit</span></div>
+  <div class="nl" data-n="1"></div>
+  <div class="folio">Face 4</div>
+</article></div>
+</section>
+
+<!-- ===== Jours 2-4 (double page : 4 faces) ===== -->
+<section class="view one" data-sheet="Jours 2–4 · double page" data-faces="4" data-cur="1" data-label="Jours 2–4 · face 1">
+<div class="leaves"><article class="page">
+  <h2>La descente</h2>
+  <p class="lede">Trois jours de galeries, de plus en plus étroites et de plus en plus chaudes.</p>
+  <p class="day">Jour 2 · Les galeries hautes <span class="dark">◐ Obscur</span> <span class="dz">0 PV : encart ◆</span></p>
+  <div class="p"><b class="n">6</b><h3>La rampe</h3>
+    <p>La galerie principale plonge vers le niveau 2. Allume ta torche. Barre 1 charge.</p>
+    <p><span class="k">Promesse</span> : as-tu fouillé les galeries latérales ? Tu le coches ce soir.</p>
+    <p>Sans <span class="k">Carte de la mine</span>, tous les tests des jours 2 à 4 prennent ND +1.</p>
+    <ul>
+      <li><b>Le wagonnet</b> : <span class="t">Test Agilité ND 8</span> (Sens de la roche : +2). Si tu réussis, tu gagnes du temps : ce soir, ne coche pas le compte à rebours de Joris. Si tu échoues, le wagonnet déraille et tu perds 3 PV.</li>
+      <li><b>Les échelles du puits</b> : sûres mais épuisantes. +2 fatigue.</li>
+    </ul>
+    <p>En bas, une plaque de laiton gravée d'un nom traîne dans la poussière. Ajoute 1 <span class="k">plaque</span>.</p>
+  </div>
+  <div class="moon"><strong>☾ Fin du jour 2</strong><span>Coche ce que tu fais cette nuit</span></div>
+  <div class="nl" data-n="2"></div>
+  <div class="folio">Face 1</div>
+</article></div>
+</section>
+
+<section class="view two" data-sheet="Jours 2–4 · double page" data-faces="4" data-cur="2-3" data-label="Jours 2–4 · faces 2–3">
+<div class="leaves">
+<article class="page">
+  <p class="day">Jour 3 · La galerie noyée <span class="dark">◐ Obscur</span> <span class="dz">0 PV : encart ◆</span></p>
+  <div class="csq"><h3>↻ Hier</h3>
+    <ul>
+      <li>Si tu as pris le wagonnet, son fracas a résonné jusqu'au fond. Quelque chose s'est réveillé : coche <span class="k">Nid alerté</span>.</li>
+      <li>Si tu as pris les échelles, tu as trouvé au pied du puits la corde d'un mineur, encore nouée : gagne une <b>corde</b>.</li>
+    </ul>
+  </div>
+  <div class="p"><b class="n">7</b><h3>L'eau noire</h3>
+    <p>L'eau t'arrive aux genoux, puis à la taille. Une vieille pompe à bras rouille contre la paroi. Barre 1 charge de torche.</p>
+    <p><span class="k">Promesse</span> : as-tu fouillé les galeries latérales ? Tu le coches ce soir.</p>
+    <ul>
+      <li>Si tu as <span class="k">Rumeur : pompe</span>, tu rouvres la vanne sans effort. Coche <span class="k">Pompe réparée</span>.</li>
+      <li>Sinon, répare-la : <span class="t">Test Esprit ND 9</span>. Si tu réussis, coche <span class="k">Pompe réparée</span>.</li>
+      <li>Si la pompe ne marche pas, tu traverses à la nage (+2 fatigue) : <span class="t">Test Agilité ND 7</span>. Si tu échoues, ta torche est noyée : retire 1 torche et remets les charges à 0.</li>
+    </ul>
+    <p>Si tu as <span class="k">Pompe réparée</span>, l'eau baisse et découvre une caisse de vivres (+2 rations) et une plaque (+1).</p>
+  </div>
+  <div class="moon"><strong>☾ Fin du jour 3</strong><span>Coche ce que tu fais cette nuit</span></div>
+  <div class="nl" data-n="3"></div>
+  <div class="folio">Face 2</div>
+</article>
+<article class="page">
+  <p class="day">Jour 4 · Les nids <span class="dark">◐ Obscur</span> <span class="dz">0 PV : encart ◆</span></p>
+  <div class="p"><b class="n">8</b><h3>Des griffures sur les étais</h3>
+    <p>Quelque chose a rongé le bois. Un sifflement monte d'un boyau latéral, puis un rampeur se laisse tomber du plafond.</p>
+    <p><span class="k">Promesse</span> : as-tu fouillé les galeries latérales ? Tu le coches ce soir.</p>
+    <ul>
+      <li>Si tu as <span class="k">Rumeur : lumière</span> et au moins 1 charge de torche, brandis la flamme : barre 1 charge et la bête recule dans le noir.</li>
+      <li>Sinon, combats-le.</li>
+    </ul>
+  </div>
+  <div class="enemy">
+    <h3>Rampeur</h3>
+    <div>PV <div class="hp" data-id="ramp" data-n="8"></div></div>
+    <div>Si tu n'as pas <span class="k">Nid alerté</span>, coche 2 cases d'office : il est encore engourdi.</div>
+    <div><b>Ton attaque :</b> 2d6 + Force ≥ 7 inflige 2 dégâts.</div>
+    <table><tbody>
+      <tr><td>1d6</td><td><b>Son intention</b>, à lancer après ton attaque</td></tr>
+      <tr><td>1–2</td><td>Il hésite et ne fait rien.</td></tr>
+      <tr><td>3–4</td><td>Morsure : tu perds 2 PV.</td></tr>
+      <tr><td>5–6</td><td>Il bondit : tu perds 3 PV.</td></tr>
+    </tbody></table>
+  </div>
+  <p class="hint">Combat terminé ou bête repoussée ? Retourne la feuille.</p>
+  <div class="folio">Face 3</div>
+</article>
+</div>
+</section>
+
+<section class="view one" data-sheet="Jours 2–4 · double page" data-faces="4" data-cur="4" data-label="Jours 2–4 · face 4">
+<div class="leaves"><article class="page">
+  <div class="csq"><h3>↻ Ce que tu laisses derrière toi</h3>
+    <ul>
+      <li>Si tu as tué le rampeur, tu fouilles son repaire : 2 or et une plaque (+1).</li>
+      <li>Si tu l'as repoussé avec la flamme, il ne t'a pas oublié. Tu l'entends gratter derrière toi : coche <span class="k">Rampeur rôdeur</span>.</li>
+      <li>Si tu n'as pas <span class="k">Pompe réparée</span>, un grondement monte derrière toi : la galerie noyée s'est remplie jusqu'à la voûte. Personne ne remontera par là.</li>
+    </ul>
+  </div>
+  <div class="p"><b class="n">9</b><h3>Plus bas</h3>
+    <p>Barre 1 charge de torche. Les murs changent : des veines de cristal bleu pulsent doucement, au rythme d'un chant si grave que tu le sens dans les dents. Coche l'étape <span class="k">Atteindre le fond</span>.</p>
+  </div>
+  <div class="moon"><strong>☾ Fin du jour 4</strong><span>Coche ce que tu fais cette nuit</span></div>
+  <div class="nl" data-n="4"></div>
+  <div class="folio">Face 4</div>
+</article></div>
+</section>
+
+<!-- ===== Jour 5 (simple page) ===== -->
+<section class="view one" data-sheet="Jour 5 · simple page" data-faces="2" data-cur="1" data-label="Jour 5 · recto">
+<div class="leaves"><article class="page">
+  <p class="day">Jour 5 · Le fond <span class="dz">0 PV : encart ▲</span></p>
+  <h2>Le campement</h2>
+  <div class="p"><b class="n">10</b><h3>La barricade</h3>
+    <p>Derrière un mur de wagonnets renversés, six mineurs épuisés t'accueillent, pioches levées.</p>
+    <ul>
+      <li>Si tu as accepté la quête et que son compte à rebours <b>n'est pas plein</b>, Joris est là, la jambe bandée. Il te confie la lanterne de son père : écris <b>Lanterne de Joris</b> dans les notes de ta fiche. Elle ne s'éteint jamais : tu n'as plus besoin de charges de torche en journée.</li>
+      <li>S'il est <b>plein</b>, les mineurs baissent les yeux et te tendent la lanterne, brisée. Barre la quête.</li>
+      <li>Si tu <b>n'as pas accepté</b> la quête, lance 1d6. Sur 4–6, Joris est là, blessé, mais il garde la lanterne de son père. Sur 1–3, personne ne l'a vu.</li>
+    </ul>
+    <p>Si tu as <span class="k">Ami d'Aubin</span>, les mineurs te font confiance : +1 ration. Si tu as 3 plaques, rends-les-leur : ils t'offrent 3 or.</p>
+  </div>
+  <div class="p"><b class="n">11</b><h3>Une journée de répit</h3>
+    <p>Choisis <b>une seule</b> action, puis retourne la page :</p>
+    <ul>
+      <li><b>Te reposer</b> : récupère 3 PV et retire 3 de fatigue.</li>
+      <li><b>Préparer une charge</b> (il faut de la poudre noire) : retire la poudre et coche <span class="k">Charge posée</span>.</li>
+      <li><b>Interroger les anciens</b> : ils t'expliquent le chemin du sanctuaire. Coche <span class="k">Chemin du sanctuaire</span>.</li>
+    </ul>
+  </div>
+  <div class="folio">Recto</div>
+</article></div>
+</section>
+
+<section class="view one" data-sheet="Jour 5 · simple page" data-faces="2" data-cur="2" data-label="Jour 5 · verso">
+<div class="leaves"><article class="page">
+  <div class="csq"><h3>↻ Pendant ta journée</h3>
+    <ul>
+      <li><b>Si tu t'es reposé :</b> tu rêves du chant. Dans ton rêve, il a des mots. Coche <span class="k">Rumeur : chant</span>.</li>
+      <li><b>Si tu as préparé une charge :</b> la poudre a pris l'humidité des galeries. Si tu n'as pas <span class="k">Pompe réparée</span>, lance 1d6. Sur 1–2, elle est gâchée : décoche <span class="k">Charge posée</span>.</li>
+      <li><b>Si tu as interrogé les anciens :</b> le plus vieux te suit jusqu'à ta couche et chuchote : « On ne le tue pas. On le berce. » Il te fredonne l'air. Coche <span class="k">Berceuse</span>.</li>
+    </ul>
+  </div>
+  <div class="moon"><strong>☾ Fin du jour 5</strong><span>Coche ce que tu fais cette nuit</span></div>
+  <div class="nl" data-n="5"></div>
+  <div class="folio">Verso</div>
+</article></div>
+</section>
+
+<!-- ===== Jour 6 (double page : 4 faces) ===== -->
+<section class="view one" data-sheet="Jour 6 · double page" data-faces="4" data-cur="1" data-label="Jour 6 · face 1">
+<div class="leaves"><article class="page">
+  <p class="day">Jour 6 · <span class="dark">◐ Obscur</span> <span class="dz">0 PV : encart ▲</span></p>
+  <h2>Le sanctuaire de cristal</h2>
+  <div class="p"><b class="n">12</b><h3>Le boyau effondré</h3>
+    <p>Le chemin passe sous une voûte fendue. Barre 1 charge de torche.</p>
+    <ul>
+      <li>Si tu as <span class="k">Chemin du sanctuaire</span>, tu prends le passage des anciens et ne fais pas de test.</li>
+      <li>Sinon : <span class="t">Test Agilité ND 9</span> (Sens de la roche : +2, corde : +2). Si tu échoues, l'éboulement te coûte 3 PV.</li>
+      <li>Si tu as <span class="k">Rampeur rôdeur</span>, il te tombe dessus en pleine escalade : −2 à ce test, ou perds 2 PV si tu n'as pas de test à faire.</li>
+    </ul>
+  </div>
+  <p class="hint">Ouvre la double page.</p>
+  <div class="folio">Face 1</div>
+</article></div>
+</section>
+
+<section class="view two" data-sheet="Jour 6 · double page" data-faces="4" data-cur="2-3" data-label="Jour 6 · faces 2–3">
+<div class="leaves">
+<article class="page">
+  <div class="p"><b class="n">13</b><h3>Les fresques</h3>
+    <p>Les murs racontent une histoire : un ver immense dort sous la montagne, et les anciens le berçaient de chants. Les pioches l'ont réveillé.</p>
+    <p><span class="t">Test Esprit ND 8</span> (<span class="k">Rumeur : chant</span> : +2). Si tu réussis, tu comprends que sa gemme frontale est son cœur : coche <span class="k">Point faible</span>. Dans tous les cas, coche l'étape <span class="k">Trouver l'origine du chant</span>.</p>
+  </div>
+  <div class="folio">Face 2</div>
+</article>
+<article class="page">
+  <div class="p"><b class="n">14</b><h3>Le cristal battant</h3>
+    <p>Une colonne de cristal pulse comme un cœur. Avec ta pioche, tu peux en détacher des éclats qui valent cher en surface.</p>
+    <p>Frappe jusqu'à 3 fois. Chaque frappe coûte 1 de fatigue ; lance 1d6 :</p>
+    <ul><li><b>2–6 :</b> +1 éclat de cristal.</li><li><b>1 :</b> le cristal explose. Tu perds 2 PV et tu dois arrêter.</li></ul>
+    <p>Tu peux aussi ne pas y toucher.</p>
+  </div>
+  <p class="hint">Retourne la feuille quand tu as fini de frapper.</p>
+  <div class="folio">Face 3</div>
+</article>
+</div>
+</section>
+
+<section class="view one" data-sheet="Jour 6 · double page" data-faces="4" data-cur="4" data-label="Jour 6 · face 4">
+<div class="leaves"><article class="page">
+  <div class="csq"><h3>↻ Le chant change</h3>
+    <ul>
+      <li>Si tu as frappé le cristal 3 fois, le chant monte d'une octave, strident. Le Ver sait que tu es là : coche <span class="k">Ver furieux</span>.</li>
+      <li>Si tu n'y as pas touché, le chant se fait plus doux, presque reconnaissant. Récupère 2 PV.</li>
+    </ul>
+  </div>
+  <div class="p"><b class="n">15</b><h3>Devant la porte</h3>
+    <p>Une arche taillée dans la roche vibre au rythme du chant. Si tu as de la poudre noire et pas encore de <span class="k">Charge posée</span>, glisse-la sous l'arche : coche <span class="k">Charge posée</span>.</p>
+    <p>Si un vieux mineur t'a parlé des cristaux au jour 1, tu la places juste sous la veine principale : ta charge fera 7 dégâts au lieu de 5.</p>
+    <p>Tu dors adossé à la pierre. Demain, tu entreras.</p>
+  </div>
+  <div class="moon"><strong>☾ Fin du jour 6</strong><span>Coche ce que tu fais cette nuit</span></div>
+  <div class="nl" data-n="6"></div>
+  <div class="folio">Face 4</div>
+</article></div>
+</section>
+
+<!-- ===== Jour 7 (simple page) ===== -->
+<section class="view one" data-sheet="Jour 7 · simple page" data-faces="2" data-cur="1" data-label="Jour 7 · recto">
+<div class="leaves"><article class="page">
+  <p class="day">Jour 7 · <span class="dark">◐ Obscur</span> <span class="dz">0 PV : encart ■</span></p>
+  <h2>Le Ver-Chantre</h2>
+  <svg class="ill" viewBox="0 0 400 130" role="img" aria-label="Un ver gigantesque couvert de cristaux surgit de la roche">
+    <rect width="400" height="130" fill="#1b2027"/>
+    <path d="M-10 130Q60 40 150 70T300 40Q360 25 380 60" stroke="#5b4a3f" stroke-width="34" fill="none" stroke-linecap="round"/>
+    <g fill="#6f8fe8"><path d="M120 55l8-26 8 26z"/><path d="M170 62l6-20 6 20z"/><path d="M230 46l9-30 9 30z"/><path d="M290 32l6-18 6 18z"/></g>
+    <circle cx="372" cy="58" r="9" fill="#ff7a5c"/><circle cx="372" cy="58" r="4" fill="#fff"/>
+    <path d="M0 118h400v12H0z" fill="#2a323c"/>
+  </svg>
+  <div class="p"><b class="n">16</b><h3>Le réveil</h3>
+    <p>La caverne s'ouvre sur un lac de cristal. Le Ver-Chantre lève sa tête aveugle, et sa gemme frontale s'allume.</p>
+    <ul>
+      <li>Si tu as <span class="k">Charge posée</span>, l'arche s'effondre sur lui : coche 5 cases de ses PV (ou 7) avant le premier tour.</li>
+      <li>Si tu as <span class="k">Ver furieux</span>, il commence directement en Rage.</li>
+      <li>Si tu as <span class="k">Berceuse</span> et <span class="k">Lanterne de Joris</span>, tu peux, à chaque tour, chanter au lieu d'attaquer : <span class="t">Test Esprit ND 9</span>. Au bout de 3 réussites, il se rendort et le combat s'arrête.</li>
+    </ul>
+  </div>
+  <div class="enemy">
+    <h3>Le Ver-Chantre</h3>
+    <div>PV <div class="hp" data-id="boss" data-n="18"></div></div>
+    <div><b>Ton attaque :</b> 2d6 + Force ≥ 8 inflige 2 dégâts. Avec <span class="k">Point faible</span>, il suffit de ≥ 7 et tu infliges +1 dégât.</div>
+    <div>Berceuse : <span class="hp" data-id="berc" data-n="3"></span></div>
+    <table><tbody>
+      <tr><td>1d6</td><td><b>Son intention</b>, à lancer après ton action</td></tr>
+      <tr><td>1</td><td>Il chante : tu perds 1 PV et ta prochaine attaque prend −1.</td></tr>
+      <tr><td>2–3</td><td>Morsure : tu perds 3 PV.</td></tr>
+      <tr><td>4–5</td><td>Coup de queue : tu perds 2 PV.</td></tr>
+      <tr><td>6</td><td>Il s'enfouit et regagne 2 PV (efface 2 cases).</td></tr>
+      <tr><td>Rage</td><td>Quand il ne lui reste que 8 PV ou moins, chacune de ses attaques inflige +1 dégât.</td></tr>
+    </tbody></table>
+  </div>
+  <p class="hint">Le combat fini, quelle qu'en soit l'issue, retourne la page. À 0 PV, lis d'abord l'encart ■.</p>
+  <div class="folio">Recto</div>
+</article></div>
+</section>
+
+<section class="view one" data-sheet="Jour 7 · simple page" data-faces="2" data-cur="2" data-label="Jour 7 · verso">
+<div class="leaves"><article class="page">
+  <div class="csq"><h3>↻ Après le combat</h3>
+    <ul>
+      <li><b>Si tu l'as tué :</b> la gemme se fend dans un son de cloche. Le chant cesse d'un coup, et avec lui la lueur des veines de cristal. Coche l'étape <span class="k">Vaincre la créature</span>. Dans le silence, tu entends des mineurs pleurer. Tu ne sais pas si c'est de joie.</li>
+      <li><b>Si tu l'as bercé :</b> le Ver repose sa tête sur le lac et ronronne comme une forge qu'on éteint. Les veines continuent de briller doucement. Coche l'étape <span class="k">Vaincre la créature</span> : tu l'as vaincu à ta façon. Note « bercé » pour le bilan.</li>
+      <li><b>Si Joris est vivant,</b> il t'attend à l'entrée de la caverne. Il n'a rien vu, mais il a tout entendu.</li>
+    </ul>
+  </div>
+  <div class="moon"><strong>☾ Fin du pack</strong><span>Range les feuilles et ouvre la face 3 de la chemise.</span></div>
+  <div class="folio">Verso</div>
+</article></div>
+</section>
+
+<!-- ===== Chemise faces 3 et 4 ===== -->
+<section class="view one chem" data-sheet="Chemise du pack 1" data-faces="4" data-cur="3" data-label="Chemise · bilan">
+<div class="leaves"><article class="page">
+  <p class="tag">Face 3 · visible une fois toutes les feuilles jouées</p>
+  <h2>Après le chant</h2>
+  <div class="p"><b class="n">17</b><h3>Épilogue</h3>
+    <ul>
+      <li>Si Joris est vivant, Bertille t'attend au bord du puits. Elle te serre dans ses bras et refuse de te laisser repartir sans un repas chaud.</li>
+      <li>Si tu as <span class="k">Pompe réparée</span> et que le Ver-Chantre vit encore, Aubin rouvre les galeries hautes dès la semaine suivante. Le village respire.</li>
+      <li>Si le Ver-Chantre est mort, la mine ne chante plus, mais l'argent semble s'être éteint avec lui. Creuxval devra trouver autre chose.</li>
+      <li>Si le Ver-Chantre est bercé ou rendormi, les anciens recommencent à chanter chaque soir à l'entrée du puits. Personne ne sait combien de temps ça suffira.</li>
+    </ul>
+  </div>
+  <div class="p"><b class="n">18</b><h3>Récompenses</h3>
+    <ul>
+      <li>Si tu as tué ou bercé le Ver-Chantre, ajoute 1 point à la caractéristique de ton choix.</li>
+      <li>Coche tes échos au dos de la chemise, un choix par ligne :
+        <ul>
+          <li><b>Joris</b> : <i>sauvé</i> si tu avais promis et qu'il est vivant, <i>perdu</i> si tu avais promis et qu'il est mort, <i>abandonné</i> si tu n'avais rien promis.</li>
+          <li><b>Le Ver-Chantre</b> : <i>tué</i>, <i>bercé</i>, ou <i>rendormi</i> si tu es tombé contre lui.</li>
+          <li><b>Creuxval</b> : <i>ami</i> si tu as <span class="k">Ami d'Aubin</span> ou si tu as rendu 3 plaques, sauf si Joris est perdu : alors <i>méfiant</i>. Sinon, <i>indifférent</i>.</li>
+          <li><b>La mine</b> : <i>fermée</i> si tu as tué le Ver-Chantre, car l'argent s'est éteint avec lui. Sinon, <i>rouverte</i> si tu as <span class="k">Pompe réparée</span>, ou <i>noyée</i>.</li>
+        </ul></li>
+      <li>Les packs suivants y renverront ainsi : « Si tu as <b>Joris : sauvé</b> (Le chant sous Creuxval)… ». Il te suffira de reprendre la chemise de cette aventure.</li>
+      <li>Remplis le résumé au dos de la chemise, puis range ta feuille de quêtes dans la pochette.</li>
+    </ul>
+  </div>
+  <div class="p"><b class="n">19</b><h3>Faire son sac</h3>
+    <p>Ton rabat Personnage te suit tel quel. Pour le reste, voici ce qui part avec toi et ce qui reste ici.</p>
+    <div class="keep">
+      <div><h4>Tu emportes</h4><ul>
+        <li>Tes notes et tes objets uniques, comme la lanterne de Joris</li>
+        <li>Cette chemise, avec tes échos au dos : range-la, les aventures suivantes y renverront</li>
+      </ul></div>
+      <div><h4>Tu vends tout de suite</h4><ul>
+        <li>Éclats de cristal : 3 or chacun, à la veuve Ferrand</li>
+        <li>Poudre noire inutilisée : 2 or</li>
+        <li>Plaques non rendues : Aubin t'en donne 1 or chacune</li>
+      </ul></div>
+      <div><h4>Tu laisses à Creuxval</h4><ul>
+        <li>Tous les repères du pack : carte, rumeurs, pompe, nid, rampeur, chemin, charge, point faible, Ver furieux, berceuse, conseil des cristaux</li>
+        <li>Le compte à rebours et les quêtes du pack, avec la feuille de quêtes, dans la pochette</li>
+        <li>Ta fatigue : remets-la à 0, et tes PV au maximum, sauf si tu es tombé contre le Ver (encart ■)</li>
+      </ul></div>
+    </div>
+  </div>
+  <div class="teaser"><h3>Pack 2 · Les marais de sel</h3><p>Un colporteur de passage a vu ta lanterne. « Là où je vais, la lumière attire des choses bien pires que des vers. » Il te laisse une carte tachée de sel.</p></div>
+  <div class="folio">Face 3</div>
+</article></div>
+</section>
+
+<section class="view one chem" data-sheet="Chemise du pack 1" data-faces="4" data-cur="4" data-label="Chemise · dos">
+<div class="leaves"><article class="page">
+  <p class="tag">Face 4 · dos, visible chemise fermée</p>
+  <h2>Le chant sous Creuxval</h2>
+  <p class="lede">Pack 1 · ton archive. Rien n'y est imprimé d'avance : c'est toi qui écris ta fin, et c'est ici que les aventures suivantes viendront la lire.</p>
+  <h3 class="eh">Échos</h3>
+  <p class="tag">Ce que le monde retient de toi. Les packs suivants y renverront : « Si tu as Joris : sauvé (Le chant sous Creuxval) ».</p>
+  <div class="row"><span>Joris</span><span class="opts"><label class="ck"><input type="checkbox" data-s="e_j0">sauvé</label><label class="ck"><input type="checkbox" data-s="e_j1">perdu</label><label class="ck"><input type="checkbox" data-s="e_j2">abandonné</label></span></div>
+  <div class="row"><span>Le Ver-Chantre</span><span class="opts"><label class="ck"><input type="checkbox" data-s="e_v0">tué</label><label class="ck"><input type="checkbox" data-s="e_v1">bercé</label><label class="ck"><input type="checkbox" data-s="e_v2">rendormi</label></span></div>
+  <div class="row"><span>Creuxval</span><span class="opts"><label class="ck"><input type="checkbox" data-s="e_c0">ami</label><label class="ck"><input type="checkbox" data-s="e_c1">indifférent</label><label class="ck"><input type="checkbox" data-s="e_c2">méfiant</label></span></div>
+  <div class="row"><span>La mine</span><span class="opts"><label class="ck"><input type="checkbox" data-s="e_m0">rouverte</label><label class="ck"><input type="checkbox" data-s="e_m1">noyée</label><label class="ck"><input type="checkbox" data-s="e_m2">fermée</label></span></div>
+  <h3 class="eh">Journal</h3>
+  <textarea data-s="resume" placeholder="Ce qui s'est passé, en quelques lignes…"></textarea>
+  <div class="pocket">
+    <div class="sheet"><b>Feuille de quêtes · Pack 1</b>Quêtes, compte à rebours de Joris et repères du pack.</div>
+    <div class="front"><b>Pochette</b><br>Pendant la partie, la feuille de quêtes vit dans le rabat droit. Une fois le pack fini, glisse-la ici : tout le pack tient dans la chemise fermée.</div>
+  </div>
+  <div class="folio">Face 4</div>
+</article></div>
+</section>
+
+
+<!-- ===== SALICORNE ===== -->
+<section class="view one chem" data-pack="sa" data-sheet="Chemise de Salicorne" data-faces="4" data-cur="1" data-label="Chemise · couverture"><div class="leaves"><article class="page cov"><p class="tag">Face 1 · couverture</p><p class="packn">Pack 2 · hub</p><h2>Salicorne, la cité du sel</h2><svg class="ill" viewBox="0 0 420 300" role="img" aria-label="Carte de Salicorne : le fleuve, le port, le marché, l'auberge, le Prieuré, la caserne, les Vasières et la maison Varlet">
+<rect width="420" height="300" fill="#e9eef3"/>
+<path d="M0 230 C80 210 140 250 220 236 S360 214 420 232 V300 H0Z" fill="#c9d7e6"/>
+<path d="M0 262 C90 246 170 280 260 266 S380 252 420 262" stroke="#9fb6cf" stroke-width="2" fill="none"/>
+<path d="M300 300 C320 250 380 240 420 210 V300Z" fill="#dfe6d6"/>
+<g fill="#f6f2e8" stroke="#8a96a6" stroke-width="1.2"><path d="M40 70h340v140H40z"/></g>
+<g stroke="#b9c2ce" stroke-width="5" fill="none"><path d="M40 140h340M210 70v140M120 70v140M300 70v140"/></g>
+<g fill="#c93a25"><circle cx="70" cy="196" r="5"/><circle cx="150" cy="105" r="5"/><circle cx="250" cy="110" r="5"/><circle cx="340" cy="100" r="5"/><circle cx="170" cy="176" r="5"/><circle cx="350" cy="190" r="5"/><circle cx="90" cy="95" r="5"/></g>
+<g font-family="Alegreya Sans, sans-serif" font-size="13" font-weight="700" fill="#1d1b19">
+<text x="62" y="222">1 Port</text><text x="134" y="94">2 Marché</text><text x="226" y="98">3 Auberge</text><text x="306" y="88">4 Prieuré</text><text x="150" y="168">5 Guet</text><text x="316" y="178">6 Vasières</text><text x="60" y="86">7 Varlet</text>
+<text x="300" y="290" font-weight="500" fill="#4b5a6b">marais de sel</text><text x="150" y="258" font-weight="500" fill="#4b5a6b">le fleuve</text></g>
+</svg><p class="syn">La route de Creuxval t'a mené jusqu'aux marais. Ici, le sel vaut plus que l'argent, les lanternes ne s'éteignent jamais et personne ne sort après la troisième cloche. Mais depuis une semaine, les convois n'arrivent plus et, dans le quartier bas, les morts ont recommencé à marcher.</p><p class="meta">6 jours · ville semi-ouverte · nouvelles règles : visites, logement, État de la ville</p><div class="folio">Face 1</div></article></div></section>
+<section class="view one chem" data-pack="sa" data-sheet="Chemise de Salicorne" data-faces="4" data-cur="2" data-label="Chemise · défaite"><div class="leaves"><article class="page "><p class="tag">Face 2 · revers de la couverture</p><h2>Si tu tombes</h2><p class="lede">Le titre de chaque jour et de chaque lieu indique l'encart à lire si tes PV tombent à 0.</p><div class="enc"><h3><span class="sym">●</span>En ville</h3><p>Des sœurs du Prieuré des Lanternes te ramassent dans la rue. Laisse-leur la moitié de ton or.</p><p>Tu reprends le lendemain, avec la moitié de tes PV max, et tu perds la visite du matin.</p></div><div class="enc"><h3><span class="sym">◆</span>Dans les Vasières</h3><p>On t'a détroussé dans la boue. Perds la moitié de ton or et un objet de ton choix noté sur ta fiche.</p><p>Tu te réveilles au Prieuré le lendemain, avec la moitié de tes PV max.</p></div><div class="enc"><h3><span class="sym">■</span>Pendant un retour d'expédition</h3><p>Applique l'encart ● et écris « Salicorne : épuisé » dans tes notes : ton prochain départ en expédition se fait avec 4 de fatigue.</p></div><div class="folio">Face 2 · les feuilles du pack se glissent ici</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 0 · La carte" data-faces="4" data-cur="1" data-label="Carte · règles du séjour" data-vid="sa-regles"><div class="leaves"><article class="page "><h2>Le séjour à Salicorne</h2><p class="lede">Cette feuille ne se joue pas : elle reste devant les feuilles de lieux et se consulte à tout moment.</p><div class="rules"><p><b>Deux visites par jour</b>, le matin et l'après-midi, dans les lieux de la carte. Le jour 1, l'arrivée prend la matinée : une seule visite.</p><p><b>Première visite = recto, visites suivantes = verso.</b> On ne retourne la feuille d'un lieu qu'après avoir joué tout son recto.</p><p><b>Événements datés</b> : le calendrier dit quelle feuille lire au début de quel jour, avant la première visite. Son verso se lit le lendemain matin.</p><p><b>Pas d'Obscur en ville</b> : aucune charge de torche à barrer en journée.</p><p><b>Le logement remplace la torche</b> : la nuit, tu choisis où dormir, et ce choix donne ta récupération.</p><p><b>Repères du hub</b> : coche-les sur la feuille de quêtes de Salicorne. Les expéditions y renverront avec la mention « (Salicorne) ».</p></div><div class="folio">Face 1</div></article></div></section>
+<section class="view two" data-pack="sa" data-sheet="Feuille 0 · La carte" data-faces="4" data-cur="2-3" data-label="Carte · la ville" data-vid="sa-carte"><div class="leaves"><article class="page "><h2>Salicorne</h2><svg class="ill" viewBox="0 0 420 300" role="img" aria-label="Carte de Salicorne : le fleuve, le port, le marché, l'auberge, le Prieuré, la caserne, les Vasières et la maison Varlet">
+<rect width="420" height="300" fill="#e9eef3"/>
+<path d="M0 230 C80 210 140 250 220 236 S360 214 420 232 V300 H0Z" fill="#c9d7e6"/>
+<path d="M0 262 C90 246 170 280 260 266 S380 252 420 262" stroke="#9fb6cf" stroke-width="2" fill="none"/>
+<path d="M300 300 C320 250 380 240 420 210 V300Z" fill="#dfe6d6"/>
+<g fill="#f6f2e8" stroke="#8a96a6" stroke-width="1.2"><path d="M40 70h340v140H40z"/></g>
+<g stroke="#b9c2ce" stroke-width="5" fill="none"><path d="M40 140h340M210 70v140M120 70v140M300 70v140"/></g>
+<g fill="#c93a25"><circle cx="70" cy="196" r="5"/><circle cx="150" cy="105" r="5"/><circle cx="250" cy="110" r="5"/><circle cx="340" cy="100" r="5"/><circle cx="170" cy="176" r="5"/><circle cx="350" cy="190" r="5"/><circle cx="90" cy="95" r="5"/></g>
+<g font-family="Alegreya Sans, sans-serif" font-size="13" font-weight="700" fill="#1d1b19">
+<text x="62" y="222">1 Port</text><text x="134" y="94">2 Marché</text><text x="226" y="98">3 Auberge</text><text x="306" y="88">4 Prieuré</text><text x="150" y="168">5 Guet</text><text x="316" y="178">6 Vasières</text><text x="60" y="86">7 Varlet</text>
+<text x="300" y="290" font-weight="500" fill="#4b5a6b">marais de sel</text><text x="150" y="258" font-weight="500" fill="#4b5a6b">le fleuve</text></g>
+</svg><div class="folio">Face 2</div></article><article class="page "><h3 class="eh">Les lieux</h3><p class="tag">Coche un lieu quand tu as joué son recto.</p><div class="row lieu"><label class="ck"><input type="checkbox" data-s="sa_vis1"><span>1 · Le port aux sauniers</span></label><span class="opts"><button type="button" class="mini" data-goto="sa-l1r">Recto</button><button type="button" class="mini" data-goto="sa-l1v">Verso</button></span></div><div class="row lieu"><label class="ck"><input type="checkbox" data-s="sa_vis2"><span>2 · Le marché du sel</span></label><span class="opts"><button type="button" class="mini" data-goto="sa-l2r">Recto</button><button type="button" class="mini" data-goto="sa-l2v">Verso</button></span></div><div class="row lieu"><label class="ck"><input type="checkbox" data-s="sa_vis3"><span>3 · L'auberge de la Lanterne verte</span></label><span class="opts"><button type="button" class="mini" data-goto="sa-l3r">Recto</button><button type="button" class="mini" data-goto="sa-l3v">Verso</button></span></div><div class="row lieu"><label class="ck"><input type="checkbox" data-s="sa_vis4"><span>4 · Le Prieuré des Lanternes</span></label><span class="opts"><button type="button" class="mini" data-goto="sa-l4r">Recto</button><button type="button" class="mini" data-goto="sa-l4v">Verso</button></span></div><div class="row lieu"><label class="ck"><input type="checkbox" data-s="sa_vis5"><span>5 · La caserne du Guet</span></label><span class="opts"><button type="button" class="mini" data-goto="sa-l5r">Recto</button><button type="button" class="mini" data-goto="sa-l5v">Verso</button></span></div><div class="row lieu"><label class="ck"><input type="checkbox" data-s="sa_vis6"><span>6 · Les Vasières ◆</span></label><span class="opts"><button type="button" class="mini" data-goto="sa-l6r">Recto</button><button type="button" class="mini" data-goto="sa-l6v">Verso</button></span></div><div class="row lieu"><label class="ck"><input type="checkbox" data-s="sa_vis7"><span>7 · La maison Varlet (dès le jour 4)</span></label><span class="opts"><button type="button" class="mini" data-goto="sa-l7r">Recto</button><button type="button" class="mini" data-goto="sa-l7v">Verso</button></span></div><h3 class="eh">Visites du jour</h3><label class="ck"><input type="checkbox" data-s="sa_vm">Matin</label><label class="ck"><input type="checkbox" data-s="sa_va">Après-midi</label><p class="tag">Décoche les deux à chaque nouveau jour.</p><div class="folio">Face 3</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 0 · La carte" data-faces="4" data-cur="4" data-label="Carte · calendrier et nuits" data-vid="sa-cal"><div class="leaves"><article class="page "><h2>Le calendrier</h2><table class="shop"><thead><tr><th>Jour</th><th>À lire avant la première visite</th><th>Effet</th></tr></thead><tbody><tr><td>1</td><td><button type="button" class="mini" data-goto="sa-ar">Feuille A · L'arrivée</button></td><td>Une seule visite ce jour-là</td></tr><tr><td>2</td><td><button type="button" class="mini" data-goto="sa-e1r">E1 · Le convoi vide</button></td><td>Débloque l'expédition 1</td></tr><tr><td>3</td><td>—</td><td>Journée libre</td></tr><tr><td>4</td><td><button type="button" class="mini" data-goto="sa-e2r">E2 · La nuit sans lanternes</button></td><td>Débloque la maison Varlet et l'expédition 2</td></tr><tr><td>5</td><td><button type="button" class="mini" data-goto="sa-e3r">E3 · La foire au sel</button></td><td>Prix −1 or au marché ce jour-là</td></tr><tr><td>6</td><td><button type="button" class="mini" data-goto="sa-e4r">E4 · Le départ</button></td><td>Une visite le matin, puis la face 3 de la chemise</td></tr></tbody></table><h3 class="eh">Les nuits</h3><p class="tag">Une liste par nuit : coche ce que tu fais.</p><div class="moon"><strong>☾ Nuit du jour 1</strong><span>Coche ce que tu fais</span></div><div class="nl" data-kind="ville" data-p="sa_" data-n="1"></div><div class="moon"><strong>☾ Nuit du jour 2</strong><span>Coche ce que tu fais</span></div><div class="nl" data-kind="ville" data-p="sa_" data-n="2"></div><div class="moon"><strong>☾ Nuit du jour 3</strong><span>Coche ce que tu fais</span></div><div class="nl" data-kind="ville" data-p="sa_" data-n="3"></div><div class="moon"><strong>☾ Nuit du jour 4</strong><span>Coche ce que tu fais</span></div><div class="nl" data-kind="ville" data-p="sa_" data-n="4"></div><div class="moon"><strong>☾ Nuit du jour 5</strong><span>Coche ce que tu fais</span></div><div class="nl" data-kind="ville" data-p="sa_" data-n="5"></div><div class="folio">Face 4</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille A · L'arrivée" data-faces="2" data-cur="1" data-label="A · L'arrivée (jour 1)" data-vid="sa-ar"><div class="leaves"><article class="page "><p class="day">Jour 1 <span class="dz">0 PV : encart ●</span></p><h2>La porte du Sel</h2><div class="p"><b class="n">12</b><h3>Le péage</h3><p>Le colporteur te laisse à la porte du Sel, où un garde fait payer le péage : 1 or. Au-delà, des ruelles sur pilotis, et une lanterne allumée tous les dix pas, même en plein jour.</p><ul><li>Si tu as <b>Creuxval : méfiant</b> (Le chant sous Creuxval), le garde a entendu parler de toi : 2 or de péage.</li><li>Si tu as <b>Joris : abandonné</b> (Le chant sous Creuxval), une lettre de Bertille t'attend au péage. Elle ne contient qu'une ligne : « Il est mort en t'attendant. » Garde-la dans tes notes.</li></ul></div><p class="hint">Tu as le temps d'une seule visite aujourd'hui. Ouvre la carte. Retourne cette feuille demain matin.</p><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille A · L'arrivée" data-faces="2" data-cur="2" data-label="A · au réveil du jour 2" data-vid="sa-av"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Au réveil</h3><p>Si tu as dormi à l'auberge, Hortense t'apprend qu'une barge est attendue ce matin au port. Si tu as dormi au Prieuré, Mère Aubeline te demande de revenir la voir : « J'aurai peut-être besoin de bras. »</p></div><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 1 · Le port aux sauniers" data-faces="2" data-cur="1" data-label="Lieu 1 · recto" data-vid="sa-l1r"><div class="leaves"><article class="page "><p class="day">Lieu 1 · première visite <span class="dz">0 PV : encart ●</span></p><h2>Le port aux sauniers</h2><div class="p"><b class="n">1</b><h3>Les barges</h3><p>Des barges à fond plat déchargent des sacs de sel gris. La contremaîtresse Mado Ferraille hurle des ordres à des dockers trop peu nombreux.</p><ul><li>Aide au déchargement : +2 fatigue et <span class="t">Test Force ND 8</span>. Réussite : +4 or et coche <span class="k">Contact au port</span>. Échec : +2 or.</li><li>Observe les barges : <span class="t">Test Esprit ND 7</span>. Réussite : les coques portent des entailles de flèches. Coche <span class="k">Rumeur : la Pie</span>.</li></ul></div><div class="p"><b class="n">2</b><h3>Un visage connu</h3><p>Si tu as <b>Joris : sauvé</b> et <b>La mine : fermée</b> (Le chant sous Creuxval), Joris est là, un sac sur l'épaule. « Plus d'argent à Creuxval, alors je porte du sel. » Coche <span class="k">Contact au port</span> sans test.</p></div><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 1 · Le port aux sauniers" data-faces="2" data-cur="2" data-label="Lieu 1 · verso" data-vid="sa-l1v"><div class="leaves"><article class="page "><p class="day">Lieu 1 · visites courantes</p><h2>Le port aux sauniers</h2><ul><li>Travail à la journée : +2 fatigue, +2 or (une fois par jour).</li><li>Le passeur Ombline : traverser les marais coûte 3 or (gratuit avec <span class="k">Contact au port</span>). C'est le départ de l'expédition 1.</li></ul><p><button type="button" class="mini" data-goto="sa-carte">Retour à la carte</button></p><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 2 · Le marché du sel" data-faces="2" data-cur="1" data-label="Lieu 2 · recto" data-vid="sa-l2r"><div class="leaves"><article class="page "><p class="day">Lieu 2 · première visite <span class="dz">0 PV : encart ●</span></p><h2>Le marché du sel</h2><div class="p"><b class="n">3</b><h3>Les étals</h3><p>Des étals de sel blanc, gris, rose, et des lanternes à vendre partout. Si tu as <b>La mine : fermée</b> (Le chant sous Creuxval), les marchands se plaignent : l'argent manque, tout coûte 1 or de plus. Coche « Prix au marché : +1 or » au dos de la chemise.</p></div><div class="p"><b class="n">4</b><h3>Une main dans ta bourse</h3><p><span class="t">Test Agilité ND 8</span>. Échec : perds 2 or. Réussite : tu attrapes un gamin des Vasières. Relâche-le pour cocher <span class="k">Ami des Vasières</span>, ou livre-le au Guet pour 1 or.</p></div><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 2 · Le marché du sel" data-faces="2" data-cur="2" data-label="Lieu 2 · verso" data-vid="sa-l2v"><div class="leaves"><article class="page "><p class="day">Lieu 2 · visites courantes</p><h2>Le marché du sel</h2><table class="shop"><thead><tr><th>Article</th><th>Prix</th><th>Effet</th></tr></thead><tbody><tr><td>Ration</td><td>1 or</td><td>+1 PV la nuit</td></tr><tr><td>Torche (3 charges)</td><td>2 or</td><td>Lumière hors de la ville</td></tr><tr><td>Bandage</td><td>2 or</td><td>Soigne 3 PV, à tout moment</td></tr><tr><td>Corde</td><td>2 or</td><td>+2 aux éboulements et aux chutes</td></tr><tr><td>Huile de lanterne</td><td>1 or</td><td>Demandée par le Prieuré</td></tr><tr><td>Sel béni (une poignée)</td><td>3 or</td><td>Contre les Salés, expédition 2</td></tr></tbody></table><p class="tag">Prix de base : +1 or si « Prix au marché : +1 or » est coché, −1 or le jour de la foire.</p><p><button type="button" class="mini" data-goto="sa-carte">Retour à la carte</button></p><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 3 · L'auberge de la Lanterne verte" data-faces="2" data-cur="1" data-label="Lieu 3 · recto" data-vid="sa-l3r"><div class="leaves"><article class="page "><p class="day">Lieu 3 · première visite <span class="dz">0 PV : encart ●</span></p><h2>L'auberge de la Lanterne verte</h2><div class="p"><b class="n">5</b><h3>Hortense</h3><p>L'aubergiste Hortense essuie un comptoir qui ne voit plus de clients. « Les convois ne passent plus, les marins ne boivent plus. » Elle t'offre un verre et une rumeur : lance 1d6.</p><ul><li><b>1–2</b> : « Celle qui pille les convois, on l'appelle la Pie. Elle ne tue jamais. » Coche <span class="k">Rumeur : la Pie</span>.</li><li><b>3–4</b> : « Les morts du quartier bas avaient du sel plein la bouche. » Coche <span class="k">Rumeur : les Salés</span>.</li><li><b>5–6</b> : « La Guilde a baissé les salaires des sauniers. Étonne-toi qu'ils partent. » Aucun repère, mais retiens-le.</li></ul></div><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 3 · L'auberge de la Lanterne verte" data-faces="2" data-cur="2" data-label="Lieu 3 · verso" data-vid="sa-l3v"><div class="leaves"><article class="page "><p class="day">Lieu 3 · visites courantes</p><h2>L'auberge de la Lanterne verte</h2><ul><li>Une rumeur : 1 or, lance 1d6 sur la table du recto.</li><li>Le lit de l'auberge se choisit dans la liste de nuit (2 or).</li></ul><p><button type="button" class="mini" data-goto="sa-carte">Retour à la carte</button></p><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 4 · Le Prieuré des Lanternes" data-faces="2" data-cur="1" data-label="Lieu 4 · recto" data-vid="sa-l4r"><div class="leaves"><article class="page "><p class="day">Lieu 4 · première visite <span class="dz">0 PV : encart ●</span></p><h2>Le Prieuré des Lanternes</h2><div class="p"><b class="n">6</b><h3>Mère Aubeline</h3><p>Mère Aubeline veille sur les lanternes de la ville, allumées jour et nuit. « La lumière garde les morts dans le marais. Mais elle attire aussi ce qui y vit. » Elle manque d'huile.</p><ul><li>Donne-lui 2 huiles de lanterne : coche <span class="k">Bénédiction d’Aubeline</span> et reçois une poignée de sel béni.</li><li>Si tu as <b>Le Ver-Chantre : bercé</b> (Le chant sous Creuxval), elle s'anime : « Tu as bercé un dormeur ? » Coche <span class="k">Bénédiction d’Aubeline</span> sans payer, avec la poignée de sel béni.</li></ul></div><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 4 · Le Prieuré des Lanternes" data-faces="2" data-cur="2" data-label="Lieu 4 · verso" data-vid="sa-l4v"><div class="leaves"><article class="page "><p class="day">Lieu 4 · visites courantes</p><h2>Le Prieuré des Lanternes</h2><ul><li>Soins : 1 or pour 2 PV, au plus 6 PV par visite.</li><li>Étude : 6 or, +1 Esprit, une fois pendant le séjour.</li><li>Le dortoir gratuit se choisit dans la liste de nuit.</li></ul><p><button type="button" class="mini" data-goto="sa-carte">Retour à la carte</button></p><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 5 · La caserne du Guet" data-faces="2" data-cur="1" data-label="Lieu 5 · recto" data-vid="sa-l5r"><div class="leaves"><article class="page "><p class="day">Lieu 5 · première visite <span class="dz">0 PV : encart ●</span></p><h2>La caserne du Guet</h2><div class="p"><b class="n">7</b><h3>La capitaine</h3><p>La capitaine Brune Haussard a douze gardes pour une ville entière. Elle te jauge. « Tu sais te battre ? »</p><ul><li>Accepte une passe d'armes : <span class="t">Test Force ND 9</span>. Réussite : coche <span class="k">Estime du Guet</span>. Échec : +1 fatigue, elle rit quand même.</li><li>Si tu as <b>Creuxval : ami</b> (Le chant sous Creuxval), Aubin lui a écrit : coche <span class="k">Estime du Guet</span> sans test.</li></ul></div><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 5 · La caserne du Guet" data-faces="2" data-cur="2" data-label="Lieu 5 · verso" data-vid="sa-l5v"><div class="leaves"><article class="page "><p class="day">Lieu 5 · visites courantes</p><h2>La caserne du Guet</h2><ul><li>Entraînement : 6 or, +1 Force ou +1 Agilité, une fois pendant le séjour.</li><li>Tableau des primes : il affiche les expéditions débloquées et leur récompense.</li></ul><p><button type="button" class="mini" data-goto="sa-carte">Retour à la carte</button></p><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 6 · Les Vasières, le quartier bas" data-faces="2" data-cur="1" data-label="Lieu 6 · recto" data-vid="sa-l6r"><div class="leaves"><article class="page "><p class="day">Lieu 6 · première visite <span class="dz">0 PV : encart ◆</span></p><h2>Les Vasières, le quartier bas</h2><div class="p"><b class="n">8</b><h3>Au ras de la vase</h3><p>Des cabanes sur pilotis au ras de la vase. Les lanternes y sont plus rares. <span class="t">Test Agilité ND 7</span> pour éviter les mauvaises rencontres : échec, perds 2 PV.</p></div><div class="p"><b class="n">9</b><h3>Des réfugiés</h3><p>Si tu as <b>La mine : fermée</b> ou <b>noyée</b> (Le chant sous Creuxval), des familles de Creuxval ont échoué ici. Elles te reconnaissent. Coche <span class="k">Ami des Vasières</span>.</p></div><div class="p"><b class="n">10</b><h3>Fulbert</h3><p>Un vieux saunier, Fulbert, parle des Varlet : « Leurs morts, ils ne les enterrent pas. Ils les salent. » Si tu as <span class="k">Ami des Vasières</span>, il te montre un ancien boyau des salines : coche <span class="k">Passage des Vasières</span>.</p></div><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 6 · Les Vasières, le quartier bas" data-faces="2" data-cur="2" data-label="Lieu 6 · verso" data-vid="sa-l6v"><div class="leaves"><article class="page "><p class="day">Lieu 6 · visites courantes</p><h2>Les Vasières, le quartier bas</h2><ul><li>Le contrebandier Pied-Mouillé vend de la poudre noire (3 or) et rachète les objets d'expédition à moitié prix.</li><li>Si tu as <span class="k">Ami des Vasières</span>, plus de test d'Agilité en arrivant.</li><li>Si tu n'avais pas <span class="k">Ami des Vasières</span> au recto et que tu l'as maintenant, Fulbert te montre le boyau : coche <span class="k">Passage des Vasières</span>.</li></ul><p><button type="button" class="mini" data-goto="sa-carte">Retour à la carte</button></p><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 7 · La maison Varlet" data-faces="2" data-cur="1" data-label="Lieu 7 · recto" data-vid="sa-l7r"><div class="leaves"><article class="page "><p class="day">Lieu 7 · première visite <span class="dz">0 PV : encart ●</span></p><h2>La maison Varlet</h2><p class="tag">Verrouillée tant que la feuille E2 n'est pas lue.</p><div class="p"><b class="n">11</b><h3>Dame Ysolde</h3><p>Dame Ysolde Varlet reçoit en noir. Son fils Bastien est descendu dans la crypte familiale il y a trois nuits, et depuis, les lanternes du quartier bas s'éteignent. Elle t'offre 15 or pour le ramener et refermer la crypte. Si tu acceptes, coche <span class="k">Promesse à Ysolde</span>.</p></div><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille 7 · La maison Varlet" data-faces="2" data-cur="2" data-label="Lieu 7 · verso" data-vid="sa-l7v"><div class="leaves"><article class="page "><p class="day">Lieu 7 · visites courantes</p><h2>La maison Varlet</h2><ul><li>Ysolde avance 5 or sur la récompense si tu as <span class="k">Promesse à Ysolde</span> (une seule fois).</li><li>La feuille de retour de l'expédition 2 remplace ce verso.</li></ul><p><button type="button" class="mini" data-goto="sa-carte">Retour à la carte</button></p><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille E1 · Le convoi vide" data-faces="2" data-cur="1" data-label="E1 · recto (jour 2)" data-vid="sa-e1r"><div class="leaves"><article class="page "><p class="day">Jour 2 <span class="dz">0 PV : encart ●</span></p><h2>Le convoi vide</h2><div class="p"><b class="n">14</b><h3>Le convoi</h3><p>Une barge accoste au port sans son sel, trois sauniers blessés à bord. Les bandits du Gué-Noir ont pris la cargaison et quatre hommes. Une flèche plantée dans le mât porte un message : 40 or de rançon avant la nouvelle lune.</p><ul><li>Coche la quête <span class="k">Le convoi du Gué-Noir</span> : l'expédition 1 est débloquée.</li><li>Si tu as <span class="k">Rumeur : la Pie</span>, tu reconnais sa marque : une plume noire nouée à la flèche.</li></ul></div><p class="hint">Retourne cette feuille demain matin.</p><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille E1 · Le convoi vide" data-faces="2" data-cur="2" data-label="E1 · verso" data-vid="sa-e1v"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Au réveil du jour 3</h3><p>La Guilde refuse de payer la rançon. Mado Ferraille fait le tour des tavernes pour réunir l'argent elle-même. Si tu as <span class="k">Contact au port</span>, elle te demande : « Tu irais les chercher ? » La capitaine Haussard affiche une prime de 10 or au Guet.</p></div><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille E2 · La nuit sans lanternes" data-faces="2" data-cur="1" data-label="E2 · recto (jour 4)" data-vid="sa-e2r"><div class="leaves"><article class="page "><p class="day">Jour 4 <span class="dz">0 PV : encart ●</span></p><h2>La nuit sans lanternes</h2><div class="p"><b class="n">16</b><h3>Les lanternes éteintes</h3><p>Cette nuit, toutes les lanternes des Vasières se sont éteintes ensemble. Au matin, on a trouvé deux corps sur les pontons, la bouche pleine de sel. Les gens parlent de « Salés » remontés du marais.</p><ul><li>Coche la quête <span class="k">Les morts du quartier bas</span> et déverrouille la feuille 7 · La maison Varlet.</li><li>Si tu as dormi dehors dans les Vasières, tu les as vus passer : +2 fatigue, et coche <span class="k">Rumeur : les Salés</span>.</li></ul></div><p class="hint">Retourne cette feuille demain matin.</p><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille E2 · La nuit sans lanternes" data-faces="2" data-cur="2" data-label="E2 · verso" data-vid="sa-e2v"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Au réveil du jour 5</h3><p>Les sœurs du Prieuré rallument les lanternes une à une. Mère Aubeline murmure : « Elles ne se sont pas éteintes. On les a soufflées, d'en bas. » Si tu as <span class="k">Promesse à Ysolde</span>, l'expédition 2 est officiellement la tienne.</p></div><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille E3 · La foire au sel" data-faces="2" data-cur="1" data-label="E3 · recto (jour 5)" data-vid="sa-e3r"><div class="leaves"><article class="page "><p class="day">Jour 5 <span class="dz">0 PV : encart ●</span></p><h2>La foire au sel</h2><div class="p"><b class="n">18</b><h3>La foire</h3><p>Toute la ville descend au marché pour la foire. Aujourd'hui seulement, chaque article du marché coûte 1 or de moins.</p><ul><li>Concours de force sur la place : <span class="t">Test Force ND 9</span>, +1 fatigue. Réussite : 5 or, et si tu as <span class="k">Estime du Guet</span>, Brune Haussard te tape dans le dos devant tout le monde.</li><li>Si tu as <span class="k">Rumeur : la Pie</span>, tu aperçois une femme à plume noire dans la foule. Elle disparaît avant que tu ne l'approches.</li></ul></div><p class="hint">Retourne cette feuille demain matin.</p><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille E3 · La foire au sel" data-faces="2" data-cur="2" data-label="E3 · verso" data-vid="sa-e3v"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Au réveil du jour 6</h3><p>Pendant la nuit, quelqu'un a glissé une plume noire sous ta porte, avec un mot : « La Guilde vole les sauniers. Moi, je vole la Guilde. » Coche <span class="k">Message de la Pie</span>.</p></div><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille E4 · Le départ" data-faces="2" data-cur="1" data-label="E4 · recto (jour 6)" data-vid="sa-e4r"><div class="leaves"><article class="page "><p class="day">Jour 6 <span class="dz">0 PV : encart ●</span></p><h2>Le départ</h2><div class="p"><b class="n">20</b><h3>Le dernier matin</h3><p>Tu as le temps d'une dernière visite ce matin. Ensuite, il faut choisir.</p><p><button type="button" class="mini" data-goto="sa-depart">Ouvrir la face 3 de la chemise</button></p></div><p class="hint">Retourne cette feuille demain matin.</p><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="sa" data-sheet="Feuille E4 · Le départ" data-faces="2" data-cur="2" data-label="E4 · verso" data-vid="sa-e4v"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Le retour générique</h3><p>Ce verso ne se lit que si tu n'as aucune expédition à jouer. Deux jours plus tard, une caravane de sauniers t'emmène vers la prochaine ville. Coche les échos de Salicorne et range la chemise.</p></div><div class="folio">Verso</div></article></div></section>
+<section class="view one chem" data-pack="sa" data-sheet="Chemise de Salicorne" data-faces="4" data-cur="3" data-label="Chemise · le départ" data-vid="sa-depart"><div class="leaves"><article class="page "><p class="tag">Face 3 · s'ouvre au jour 6, après l'événement « Le départ »</p><h2>Le départ</h2><ol class="steps"><li><b>Choisis ton expédition</b> parmi celles que tu as débloquées :<div class="opts" style="margin:8px 0"><button type="button" class="mini" data-pack-go="gn">Les otages du Gué-Noir · Expédition 1</button><button type="button" class="mini" data-pack-go="va">La crypte des Varlet · Expédition 2</button></div></li><li><b>Note au dos de la chemise</b> la mission que tu ne fais pas : elle continue sans toi. Sa feuille de retour dira ce qu'il s'en est passé.</li><li><b>Fais ton sac.</b> Ton rabat Personnage part avec toi. La feuille de quêtes de Salicorne, avec ses repères, va dans la pochette : les expéditions la consulteront.</li><li><b>Ne range pas la chemise.</b> Elle attend ton retour.</li></ol><p class="tag">Si aucune expédition n'est débloquée, ou si tu ne possèdes aucun des deux packs, lis le verso de la feuille E4.</p><div class="folio">Face 3</div></article></div></section>
+<section class="view one chem" data-pack="sa" data-sheet="Chemise de Salicorne" data-faces="4" data-cur="4" data-label="Chemise · dos"><div class="leaves"><article class="page "><p class="tag">Face 4 · dos, visible chemise fermée</p><h2>Salicorne</h2><h3 class="eh">Échos de Salicorne</h3><p class="tag">À cocher au départ définitif de la ville.</p><div class="row"><span>La Guilde des Sauniers</span><span class="opts"><label class="ck"><input type="checkbox" data-s="sa_eg0">alliée</label><label class="ck"><input type="checkbox" data-s="sa_eg1">neutre</label><label class="ck"><input type="checkbox" data-s="sa_eg2">hostile</label></span></div><div class="row"><span>Le Guet</span><span class="opts"><label class="ck"><input type="checkbox" data-s="sa_ew0">estime</label><label class="ck"><input type="checkbox" data-s="sa_ew1">neutre</label><label class="ck"><input type="checkbox" data-s="sa_ew2">méfiance</label></span></div><div class="row"><span>Le quartier bas</span><span class="opts"><label class="ck"><input type="checkbox" data-s="sa_eq0">ami</label><label class="ck"><input type="checkbox" data-s="sa_eq1">inconnu</label></span></div><h3 class="eh">État de la ville</h3><p class="tag">Coché au fil des retours.</p><div class="row"><span>Convois du sel</span><span class="opts"><label class="ck"><input type="checkbox" data-s="sa_sc0">coupés</label><label class="ck"><input type="checkbox" data-s="sa_sc1">sécurisés</label></span></div><div class="row"><span>Otages du Gué-Noir</span><span class="opts"><label class="ck"><input type="checkbox" data-s="sa_so0">retenus</label><label class="ck"><input type="checkbox" data-s="sa_so1">libérés</label><label class="ck"><input type="checkbox" data-s="sa_so2">perdus</label></span></div><div class="row"><span>Lanternes du quartier bas</span><span class="opts"><label class="ck"><input type="checkbox" data-s="sa_sl0">éteintes</label><label class="ck"><input type="checkbox" data-s="sa_sl1">rallumées</label></span></div><div class="row"><span>Crypte des Varlet</span><span class="opts"><label class="ck"><input type="checkbox" data-s="sa_sv0">menaçante</label><label class="ck"><input type="checkbox" data-s="sa_sv1">scellée</label><label class="ck"><input type="checkbox" data-s="sa_sv2">purifiée</label><label class="ck"><input type="checkbox" data-s="sa_sv3">ouverte</label></span></div><div class="row"><span>Prix au marché</span><span class="opts"><label class="ck"><input type="checkbox" data-s="sa_sp0">normaux</label><label class="ck"><input type="checkbox" data-s="sa_sp1">+1 or</label></span></div><h3 class="eh">Journal</h3><textarea data-s="sa_journal" placeholder="Ce qui s'est passé à Salicorne…"></textarea><div class="pocket"><div class="sheet"><b>Feuille de quêtes · Salicorne</b>Quêtes, repères du hub, sel béni et huile.</div><div class="front"><b>Pochette</b><br>Pendant la partie, la feuille de quêtes vit dans le rabat droit. Une fois le pack fini, glisse-la ici.</div></div><div class="folio">Face 4</div></article></div></section>
+
+<!-- ===== GUÉ-NOIR ===== -->
+<section class="view one chem" data-pack="gn" data-sheet="Chemise du Gué-Noir" data-faces="4" data-cur="1" data-label="Chemise · couverture"><div class="leaves"><article class="page cov"><p class="tag">Face 1 · couverture</p><p class="packn">Expédition 1</p><h2>Les otages du Gué-Noir</h2><svg class="ill" viewBox="0 0 400 170" role="img" aria-label="Un camp de huttes sur pilotis dans la brume, une plume noire plantée dans un poteau"><rect width="400" height="170" fill="#3c4a55"/><path d="M0 120 C100 108 200 130 400 116 V170 H0Z" fill="#2a353e"/><g fill="#566572"><rect x="60" y="70" width="60" height="34"/><rect x="150" y="60" width="70" height="40"/><rect x="250" y="74" width="56" height="30"/></g><g stroke="#566572" stroke-width="4"><path d="M66 104v26M114 104v26M156 100v30M214 100v30M256 104v24M300 104v24"/></g><g fill="#7d8a96"><path d="M54 70l36-22 36 22z"/><path d="M144 60l41-26 41 26z"/><path d="M244 74l34-20 34 20z"/></g><path d="M0 96 C80 84 160 110 260 92 S360 82 400 94 V112 C320 104 240 120 140 110 S40 106 0 114Z" fill="#cfd8df" opacity=".35"/><path d="M336 60v70" stroke="#1d1b19" stroke-width="3"/><path d="M336 60c18 4 26 18 22 34c-10-6-16-16-22-34z" fill="#111"/></svg><p class="syn">Quatre sauniers, une rançon que personne ne paiera, et une voleuse qui ne tue jamais. Pour l'instant.</p><p class="meta">5 jours + retour · nouvelle règle : la Brume</p><div class="folio">Face 1</div></article></div></section>
+<section class="view one chem" data-pack="gn" data-sheet="Chemise du Gué-Noir" data-faces="4" data-cur="2" data-label="Chemise · défaite"><div class="leaves"><article class="page "><p class="tag">Face 2 · revers de la couverture</p><h2>Si tu tombes</h2><div class="enc"><h3><span class="sym">◌</span>Dans les marais (jours 1 à 3)</h3><p>Ombline te repêche dans les roseaux. Perds la moitié de ton or et coche 1 case du compte à rebours de la Pie.</p><p>Reprends le lendemain avec la moitié de tes PV max.</p></div><div class="enc"><h3><span class="sym">✕</span>Au camp (jours 4 et 5)</h3><p>On te jette dans la cage avec les otages. Le lendemain : <span class="t">Test Agilité ND 8</span> pour t'évader. Échec : barre 1 otage.</p><p>Puis reprends au jour suivant avec la moitié de tes PV max.</p></div><div class="rules"><p><b>◌ Brume</b> : on s'y perd. Les tests d'orientation se font en Esprit, et Vision nocturne n'aide pas. À chaque charge de torche barrée en Brume, lance 1d6 : sur 1, un feu follet te brûle, perds 2 PV.</p><p><b>Les otages</b> : 4 cases sur la feuille de quêtes. Certains échecs en font perdre un, certains choix en sauvent un tout de suite.</p><p><b>Le compte à rebours de la Pie</b> : 4 cases, 1 par nuit. S'il est plein avant le jour 4, la Pie déplace son camp : barre 2 otages.</p><p><b>Pas de feu près du camp</b> : les nuits 2 à 4, faire du feu coche <span class="k">Camp alerté</span>.</p><p><b>Ordre libre</b> : si tu as déjà fini une expédition depuis Salicorne, chaque ennemi a +2 PV.</p></div><div class="folio">Face 2 · les feuilles du pack se glissent ici</div></article></div></section>
+<section class="view one" data-pack="gn" data-sheet="Jour 1 · double page" data-faces="4" data-cur="1" data-label="Jour 1 · face 1"><div class="leaves"><article class="page "><p class="day">Jour 1 · La traversée <span class="dz">0 PV : encart ◌</span></p><h2>Le départ du port</h2><div class="p"><b class="n">1</b><h3>Deux chemins</h3><p>Au port, deux façons de rejoindre le Gué-Noir :</p><ul><li><b>La barque d'Ombline</b> : 3 or, gratuit avec <b>Contact au port</b> (Salicorne). Elle connaît les chenaux : +2 à tous les tests d'orientation de l'expédition.</li><li><b>À pied par les digues</b> : +2 fatigue et <span class="t">Test Agilité ND 8</span>. Échec : tu glisses dans la vase, perds 2 PV. Coche 1 case du compte à rebours, c'est plus long.</li></ul></div><p class="hint">Ouvre la double page.</p><div class="folio">Face 1</div></article></div></section>
+<section class="view two" data-pack="gn" data-sheet="Jour 1 · double page" data-faces="4" data-cur="2-3" data-label="Jour 1 · faces 2–3"><div class="leaves"><article class="page "><p class="day">Jour 1 · <span class="dark">◌ Brume</span></p><div class="p"><b class="n">2</b><h3>La Brume tombe</h3><p>À mi-chemin, la Brume tombe d'un coup. <span class="t">Test Esprit ND 8</span> pour garder le cap. Échec : +2 fatigue, tu tournes en rond pendant des heures.</p></div><div class="folio">Face 2</div></article><article class="page "><div class="p"><b class="n">3</b><h3>Des lueurs</h3><p>Des lueurs dansent à gauche, entre les roseaux. On dirait des lanternes.</p><ul><li><b>Les suivre</b> : <span class="t">Test Agilité ND 8</span> pour ne pas t'enliser. Réussite : au bout, un sac de sel abandonné et 3 or. Échec : perds 3 PV.</li><li><b>Les ignorer</b> et éteindre ta torche : rien ne se passe. Pour l'instant.</li></ul></div><p class="hint">Retourne la feuille ce soir.</p><div class="folio">Face 3</div></article></div></section>
+<section class="view one" data-pack="gn" data-sheet="Jour 1 · double page" data-faces="4" data-cur="4" data-label="Jour 1 · face 4"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Au soir</h3><p>Si tu as suivi les lueurs, ce n'étaient pas des lanternes. Une forme pâle t'a regardé repartir. Coche <span class="k">Vu par les feux</span>. Si tu les as ignorées et que tu as <b>Bénédiction d'Aubeline</b> (Salicorne), tu comprends ce que Mère Aubeline voulait dire : la lumière attire ce qui vit dans le marais.</p></div><div class="p"><b class="n">4</b><h3>Le bivouac</h3><p>Tu bivouaques sur une butte sèche. Au loin, une fumée : le camp.</p></div><div class="moon"><strong>☾ Fin du jour 1</strong><span>Feu autorisé cette nuit</span></div><div class="nl" data-kind="gn" data-p="gn_" data-n="1"></div><div class="folio">Face 4</div></article></div></section>
+<section class="view one" data-pack="gn" data-sheet="Jours 2–3 · double page" data-faces="4" data-cur="1" data-label="Jours 2–3 · face 1"><div class="leaves"><article class="page "><p class="day">Jour 2 · L'approche <span class="dz">0 PV : encart ◌</span></p><h2>Le Gué-Noir</h2><div class="p"><b class="n">5</b><h3>Reconnaître le camp</h3><p>Six huttes sur pilotis autour d'une cage, reliées par des passerelles. Choisis <b>une</b> façon de reconnaître le camp :</p><ul><li><b>Observer</b> depuis les roseaux : <span class="t">Test Esprit ND 8</span>. Réussite : coche <span class="k">Relève de la garde</span>.</li><li><b>Capturer une sentinelle</b> : combat. Victoire : coche <span class="k">Mot de passe</span>.</li><li><b>Contourner par les roseaux</b> : +2 fatigue, coche <span class="k">Chemin des roseaux</span>.</li></ul></div><div class="enemy"><h3>Sentinelle</h3><div>PV <div class="hp" data-id="gn_sen" data-n="5"></div></div><div><b>Ton attaque :</b> 2d6 + Force ≥ 7 inflige 2 dégâts.</div><table><tbody><tr><td>1d6</td><td><b>Son intention</b>, à lancer après ton action</td></tr><tr><td>1–2</td><td>Elle crie. Au deuxième cri, coche <span class="k">Camp alerté</span>.</td></tr><tr><td>3–4</td><td>Coup de gourdin : tu perds 2 PV.</td></tr><tr><td>5–6</td><td>Elle recule et ne fait rien.</td></tr></tbody></table></div><div class="moon"><strong>☾ Fin du jour 2</strong><span>Pas de feu près du camp</span></div><div class="nl" data-kind="gn" data-p="gn_" data-n="2"></div><div class="folio">Face 1</div></article></div></section>
+<section class="view two" data-pack="gn" data-sheet="Jours 2–3 · double page" data-faces="4" data-cur="2-3" data-label="Jours 2–3 · faces 2–3"><div class="leaves"><article class="page "><p class="day">Jour 3 <span class="dz">0 PV : encart ◌</span></p><div class="csq"><h3>↻ Hier</h3><p>Si tu as capturé la sentinelle, ses camarades la cherchent : lance 1d6, sur 1–2 coche <span class="k">Camp alerté</span>. Si tu as <b>Message de la Pie</b> (Salicorne), un bandit maigre, Gaspard, t'attend au bord de l'eau, mains ouvertes : « Elle veut te parler. Demain, si tu viens seul. » Coche <span class="k">Invitation</span>.</p></div><div class="folio">Face 2</div></article><article class="page "><div class="p"><b class="n">6</b><h3>Une journée pour te préparer</h3><p>Choisis <b>une</b> action :</p><ul><li><b>Poser des pièges</b> sur les passerelles (il faut une corde) : coche <span class="k">Pièges posés</span>.</li><li><b>Te reposer</b> dans les roseaux : −3 fatigue, +2 PV.</li><li><b>Libérer l'otage isolé</b>, gardé dans une barque à l'écart : <span class="t">Test Agilité ND 9</span> (Chemin des roseaux : +2). Réussite : coche 1 otage « sauvé ». Échec : coche <span class="k">Camp alerté</span>.</li></ul></div><div class="moon"><strong>☾ Fin du jour 3</strong><span>Pas de feu près du camp</span></div><div class="nl" data-kind="gn" data-p="gn_" data-n="3"></div><p class="hint">Retourne la feuille au réveil.</p><div class="folio">Face 3</div></article></div></section>
+<section class="view one" data-pack="gn" data-sheet="Jours 2–3 · double page" data-faces="4" data-cur="4" data-label="Jours 2–3 · face 4"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Au réveil du jour 4</h3><p>Si tu as <span class="k">Camp alerté</span>, la garde est doublée : +1 au ND de tous les tests du jour 4, et l'assaut compte un bandit de plus. Si tu as <span class="k">Pièges posés</span>, un bandit est tombé dans la vase pendant la nuit : le premier groupe d'ennemis commence avec 3 PV de moins.</p></div><div class="folio">Face 4</div></article></div></section>
+<section class="view one" data-pack="gn" data-sheet="Jour 4 · simple page" data-faces="2" data-cur="1" data-label="Jour 4 · recto"><div class="leaves"><article class="page "><p class="day">Jour 4 · Le camp <span class="dz">0 PV : encart ✕</span></p><h2>L'assaut</h2><div class="p"><b class="n">7</b><h3>Choisis ton approche</h3><ul><li><b>La discrétion</b> : <span class="t">Test Agilité ND 9</span> (Relève de la garde : −2 au ND, Chemin des roseaux : +2). Chaque échec barre 1 otage ; tu peux recommencer jusqu'à deux fois. Réussite : ouvre la cage, coche tous les otages restants « sauvés ».</li><li><b>La force</b> : combat contre les bandits. Avec <b>Estime du Guet</b> (Salicorne), deux gardes t'accompagnent : chaque bandit commence avec 3 PV de moins. Victoire : ouvre la cage.</li><li><b>Le mot de passe</b> (<span class="k">Mot de passe</span>) : tu entres comme un des leurs. Aucun test, mais la Pie t'attend dans sa hutte.</li><li><b>L'invitation</b> (<span class="k">Invitation</span>) : Gaspard te mène à la Pie. Pas de combat aujourd'hui.</li></ul></div><div class="enemy"><h3>Bandits (2, ou 3 avec Camp alerté)</h3><div>PV <div class="hp" data-id="gn_ban" data-n="15"></div></div><p class="tag">Lance l'intention une fois par bandit encore debout.</p><div><b>Ton attaque :</b> 2d6 + Force ≥ 7 inflige 2 dégâts à un bandit. Chaque bandit a 5 PV : une ligne de 5 cases par bandit.</div><table><tbody><tr><td>1d6</td><td><b>Son intention</b>, à lancer après ton action</td></tr><tr><td>1–2</td><td>Il hésite.</td></tr><tr><td>3–5</td><td>Coup de coutelas : tu perds 2 PV.</td></tr><tr><td>6</td><td>Il se sert d'un otage comme bouclier : barre 1 otage s'il n'est pas déjà sauvé.</td></tr></tbody></table></div><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="gn" data-sheet="Jour 4 · simple page" data-faces="2" data-cur="2" data-label="Jour 4 · verso"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Après l'assaut</h3><p>Quelle que soit ton approche, la Pie a filé vers sa hutte sur l'île du gué avec le sel de la Guilde. Les otages que tu n'as pas sauvés sont avec elle. Si tu as <span class="k">Vu par les feux</span>, des lueurs pâles entourent l'île : toute torche allumée au jour 5 attire un feu follet (lance 1d6 par tour de combat, sur 1 perds 2 PV).</p></div><div class="moon"><strong>☾ Fin du jour 4</strong><span>Pas de feu près du camp</span></div><div class="nl" data-kind="gn" data-p="gn_" data-n="4"></div><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="gn" data-sheet="Jour 5 · simple page" data-faces="2" data-cur="1" data-label="Jour 5 · recto"><div class="leaves"><article class="page "><p class="day">Jour 5 <span class="dz">0 PV : encart ✕</span></p><h2>La Pie</h2><div class="p"><b class="n">8</b><h3>Sur la passerelle</h3><p>La Pie t'attend, dague à la main, les derniers otages derrière elle. « La Guilde a coupé les salaires de moitié. Ces hommes travaillaient pour rien. Moi, je leur rends leur part. »</p><ul><li><b>Parler</b> (seulement avec <b>Message de la Pie</b> (Salicorne) ou <span class="k">Invitation</span>) : <span class="t">Test Esprit ND 9</span>, +2 si tu as <b>La mine : fermée</b> (Le chant sous Creuxval), car elle vient de Creuxval et a tout perdu avec la mine. Réussite : elle libère les otages restants et rejoint les Vasières. Échec : combat.</li><li><b>Combattre</b>.</li></ul></div><div class="enemy"><h3>La Pie</h3><div>PV <div class="hp" data-id="gn_pie" data-n="12"></div></div><div><b>Ton attaque :</b> 2d6 + Force ≥ 8 inflige 2 dégâts.</div><table><tbody><tr><td>1d6</td><td><b>Son intention</b>, à lancer après ton action</td></tr><tr><td>1</td><td>Plume : une dague lancée, tu perds 2 PV.</td></tr><tr><td>2–3</td><td>Feinte : ta prochaine attaque prend −1.</td></tr><tr><td>4–5</td><td>Coup double : tu perds 3 PV.</td></tr><tr><td>6</td><td>Si elle a 6 PV ou moins, elle saute dans la Brume : le combat s'arrête, elle est en fuite. Sinon, elle recule.</td></tr></tbody></table></div><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="gn" data-sheet="Jour 5 · simple page" data-faces="2" data-cur="2" data-label="Jour 5 · verso"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Après la rencontre</h3><p>Si tu l'as tuée, ses hommes jettent leurs armes. Dans sa hutte, des comptes tenus au propre : chaque sac volé a été redistribué aux familles des sauniers. Si elle a fui, une plume noire flotte sur l'eau : « On se reverra. » Si tu l'as ralliée, elle te rend le sel de la Guilde « pour cette fois ».</p></div><div class="moon"><strong>☾ Fin de l'expédition</strong><span>Ouvre la face 3 de la chemise.</span></div><div class="folio">Verso</div></article></div></section>
+<section class="view one chem" data-pack="gn" data-sheet="Chemise du Gué-Noir" data-faces="4" data-cur="3" data-label="Chemise · bilan"><div class="leaves"><article class="page "><p class="tag">Face 3 · visible une fois l'expédition finie</p><h2>Les comptes du gué</h2><div class="p"><b class="n">9</b><h3>Épilogue</h3><ul><li>Si les quatre otages sont rentrés, les familles des sauniers t'attendront au port.</li><li>Si la Pie est ralliée, les convois ne seront plus attaqués, mais la Guilde a perdu sa cargaison et le sait.</li><li>Si elle est en fuite, la plume noire reviendra un jour.</li></ul></div><div class="p"><b class="n">10</b><h3>Récompenses</h3><ul><li>Mado verse 3 or par otage ramené.</li><li>La prime du Guet donne 10 or si au moins 3 otages sont rentrés.</li><li>+1 à la caractéristique de ton choix si la Pie est vaincue ou ralliée.</li><li>Coche tes échos au dos de cette chemise, puis ouvre la feuille Retour à Salicorne.</li></ul></div><p><button type="button" class="mini" data-goto="gn-r1">Ouvrir le retour à Salicorne</button></p><div class="folio">Face 3</div></article></div></section>
+<section class="view one" data-pack="gn" data-sheet="Retour à Salicorne · double page" data-faces="4" data-cur="1" data-label="Retour · l'arrivée" data-vid="gn-r1"><div class="leaves"><article class="page "><p class="day">Retour à Salicorne · 2 jours <span class="dz">0 PV : encart ■</span></p><h2>Le port</h2><div class="p"><b class="n">R1</b><h3>L'arrivée</h3><p>Selon les otages ramenés : 4, le port t'acclame et Mado pleure dans ta chemise ; 1 à 3, les familles se partagent la joie et le deuil ; 0, le port se tait à ton passage.</p><p>Au dos de la chemise de Salicorne, coche « Otages du Gué-Noir : libérés » (au moins 1 rentré) ou « perdus », et « Convois du sel : sécurisés » si la Pie est morte ou ralliée.</p></div><p class="hint">Tu as 2 jours en ville, 2 visites par jour. Ouvre la double page.</p><div class="folio">Face 1</div></article></div></section>
+<section class="view two" data-pack="gn" data-sheet="Retour à Salicorne · double page" data-faces="4" data-cur="2-3" data-label="Retour · les lieux changés"><div class="leaves"><article class="page "><h3 class="eh">Les lieux qui ont changé</h3><p class="tag">Lis ces encarts au lieu du verso habituel du lieu.</p><ul><li><b>Port</b> : si au moins 3 otages sont rentrés, le travail paie 3 or au lieu de 2, et Ombline te passera gratuitement pour toujours.</li><li><b>Caserne du Guet</b> : la prime t'attend. Si la Pie est ralliée, Brune Haussard refuse de te serrer la main : coche « Le Guet : méfiance » aux échos de Salicorne.</li><li><b>Marché</b> : si les convois sont sécurisés, les prix reviennent à la normale.</li><li><b>Vasières</b> : si la Pie est ralliée, ses gens y tiennent la rue. Plus de test d'Agilité, plus de vol la nuit, et Pied-Mouillé te fait −1 or sur tout.</li><li><b>Guilde des Sauniers</b> (au port) : si tu as rendu le sel, elle t'offre 5 or ; coche « La Guilde : alliée ». Si la Pie est ralliée, coche « La Guilde : hostile ».</li></ul><div class="folio">Face 2</div></article><article class="page "><h3 class="eh">La première nuit</h3><p>Si la Pie est en fuite, une plume noire est plantée dans ta porte. <span class="t">Test Esprit ND 8</span> : réussite, tu trouves dessous un mot qui dit où elle se cache (note-le, une prochaine aventure s'en servira). Échec : on t'a volé 3 or.</p><div class="moon"><strong>☾ Nuit du retour, jour 1</strong><span>Coche ce que tu fais cette nuit</span></div><div class="nl" data-kind="ville" data-p="gn_r" data-n="1"></div><div class="moon"><strong>☾ Nuit du retour, jour 2</strong><span>Coche ce que tu fais cette nuit</span></div><div class="nl" data-kind="ville" data-p="gn_r" data-n="2"></div><div class="folio">Face 3</div></article></div></section>
+<section class="view one" data-pack="gn" data-sheet="Retour à Salicorne · double page" data-faces="4" data-cur="4" data-label="Retour · le départ"><div class="leaves"><article class="page "><div class="p"><b class="n">R2</b><h3>Le tableau du Guet</h3><p>Les expéditions encore ouvertes :</p><ul><li><b>La crypte des Varlet</b> (Expédition 2), si tu ne l'as pas faite. C'est alors la seconde expédition : ses ennemis ont +2 PV. Les lanternes du quartier bas sont toujours éteintes : coche « Lanternes : éteintes » au dos de la chemise de Salicorne.</li><li><b>Plus loin</b> : si les deux expéditions sont faites, une caravane de la Guilde part vers le nord. C'est le prochain hub de la campagne.</li></ul><div class="opts"><button type="button" class="mini" data-pack-go="va">Partir pour la crypte des Varlet</button></div></div><div class="folio">Face 4</div></article></div></section>
+<section class="view one chem" data-pack="gn" data-sheet="Chemise du Gué-Noir" data-faces="4" data-cur="4" data-label="Chemise · dos"><div class="leaves"><article class="page "><p class="tag">Face 4 · dos</p><h2>Les otages du Gué-Noir</h2><h3 class="eh">Échos</h3><p class="tag">« Si tu as La Pie : ralliée (Les otages du Gué-Noir)… »</p><div class="row"><span>Otages du Gué-Noir</span><span class="opts"><label class="ck"><input type="checkbox" data-s="gn_eo0">tous</label><label class="ck"><input type="checkbox" data-s="gn_eo1">certains</label><label class="ck"><input type="checkbox" data-s="gn_eo2">aucun</label></span></div><div class="row"><span>La Pie</span><span class="opts"><label class="ck"><input type="checkbox" data-s="gn_ep0">morte</label><label class="ck"><input type="checkbox" data-s="gn_ep1">en fuite</label><label class="ck"><input type="checkbox" data-s="gn_ep2">ralliée</label></span></div><h3 class="eh">Journal</h3><textarea data-s="gn_journal" placeholder="Ce qui s'est passé au gué…"></textarea><div class="pocket"><div class="sheet"><b>Feuille de quêtes · Gué-Noir</b>Otages, compte à rebours de la Pie et repères.</div><div class="front"><b>Pochette</b><br>Pendant la partie, la feuille de quêtes vit dans le rabat droit. Une fois le pack fini, glisse-la ici.</div></div><div class="folio">Face 4</div></article></div></section>
+
+<!-- ===== VARLET ===== -->
+<section class="view one chem" data-pack="va" data-sheet="Chemise des Varlet" data-faces="4" data-cur="1" data-label="Chemise · couverture"><div class="leaves"><article class="page cov"><p class="tag">Face 1 · couverture</p><p class="packn">Expédition 2</p><h2>La crypte des Varlet</h2><svg class="ill" viewBox="0 0 400 170" role="img" aria-label="Une chapelle basse sur un îlot de sel, des niches avec des corps blanchis, une seule lanterne"><rect width="400" height="170" fill="#1d2229"/><path d="M0 130 C120 118 260 138 400 126 V170 H0Z" fill="#e8e4da" opacity=".85"/><path d="M150 130V74l50-30 50 30v56z" fill="#3a414b"/><path d="M186 130v-34h28v34z" fill="#0b0d10"/><g fill="#e8e4da"><ellipse cx="60" cy="104" rx="22" ry="7"/><ellipse cx="330" cy="100" rx="22" ry="7"/></g><g fill="#3a414b"><rect x="34" y="88" width="52" height="12" rx="6"/><rect x="304" y="84" width="52" height="12" rx="6"/></g><circle cx="200" cy="64" r="7" fill="#ffd56b"/><circle cx="200" cy="64" r="16" fill="#ffd56b" opacity=".18"/></svg><p class="syn">Les Varlet ne mettent pas leurs morts en terre. Ils les salent, et ils les gardent.</p><p class="meta">5 jours + retour · nouvelle règle : les Salés</p><div class="folio">Face 1</div></article></div></section>
+<section class="view one chem" data-pack="va" data-sheet="Chemise des Varlet" data-faces="4" data-cur="2" data-label="Chemise · défaite"><div class="leaves"><article class="page "><p class="tag">Face 2 · revers de la couverture</p><h2>Si tu tombes</h2><div class="enc"><h3><span class="sym">◐</span>Dans la crypte (jours 1 à 4)</h3><p>Fulbert, le vieux saunier, te traîne jusqu'à la chapelle. Perds la moitié de ton or et coche 1 case d'Éveil de l'aïeul.</p><p>Reprends le lendemain avec la moitié de tes PV max.</p></div><div class="enc"><h3><span class="sym">■</span>Face à l'aïeul (jour 5)</h3><p>Tu te réveilles dehors, à marée basse. Derrière toi, la crypte est ouverte et Bastien n'est pas ressorti.</p><p>Coche les échos « Bastien : perdu » et « La crypte : ouverte », puis passe au retour.</p></div><div class="rules"><p><b>◐ Obscur</b> dans toute la crypte, comme à Creuxval.</p><p><b>Les Salés</b> : contre eux, une attaque à la torche barre 1 charge et inflige +2 dégâts. Une poignée de sel béni jetée à la place d'une attaque leur fait perdre 3 PV, et ils passent leur prochaine intention.</p><p><b>L'Éveil de l'aïeul</b> : 3 cases. Chaque charge de torche brûlée en combat dans la crypte en coche 1. Plus il est éveillé, plus le combat final est dur.</p><p><b>Ordre libre</b> : si tu as déjà fini une expédition depuis Salicorne, chaque ennemi a +2 PV.</p></div><div class="folio">Face 2 · les feuilles du pack se glissent ici</div></article></div></section>
+<section class="view one" data-pack="va" data-sheet="Jour 1 · simple page" data-faces="2" data-cur="1" data-label="Jour 1 · recto"><div class="leaves"><article class="page "><p class="day">Jour 1 · L'île aux Salants <span class="dz">0 PV : encart ◐</span></p><h2>La marée basse</h2><div class="p"><b class="n">1</b><h3>Deux chemins</h3><p>La crypte des Varlet s'ouvre sous une chapelle, sur un îlot qu'on ne rejoint qu'à marée basse.</p><ul><li><b>Par les vasières à l'aube</b> : +1 fatigue, <span class="t">Test Agilité ND 7</span> pour traverser avant que la mer ne remonte. Échec : tu nages les derniers mètres, perds 2 PV et ta torche est trempée (remets ses charges à 0).</li><li><b>Par le boyau des salines</b> (<b>Passage des Vasières</b> (Salicorne)) <span class="dark">◐ Obscur</span> : aucun test. Tu arrives directement sous la chapelle, derrière la première porte.</li></ul></div><p class="hint">Retourne la page ce soir.</p><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="va" data-sheet="Jour 1 · simple page" data-faces="2" data-cur="2" data-label="Jour 1 · verso"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Le soir</h3><p>Des traces de bottes fines dans le sel : Bastien est passé par là. La porte de la crypte porte les armes des Varlet, une lanterne et une salière. Si tu as <b>Promesse à Ysolde</b> (Salicorne), elle t'a confié la clé : tu ouvres. Sinon, et si tu n'es pas passé par le boyau, force-la : +2 fatigue et <span class="t">Test Force ND 8</span>, ou perds 2 PV.</p></div><div class="p"><b class="n">2</b><h3>La chapelle</h3><p>Tu dors dans la chapelle, sous la dernière lanterne.</p></div><div class="moon"><strong>☾ Fin du jour 1</strong><span>Coche ce que tu fais cette nuit</span></div><div class="nl" data-kind="va" data-p="va_" data-n="1"></div><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="va" data-sheet="Jours 2–3 · double page" data-faces="4" data-cur="1" data-label="Jours 2–3 · face 1"><div class="leaves"><article class="page "><p class="day">Jour 2 · <span class="dark">◐ Obscur</span> <span class="dz">0 PV : encart ◐</span></p><h2>Les galeries salines</h2><div class="p"><b class="n">3</b><h3>La galerie des ancêtres</h3><p>Des niches creusées dans le sel, et dans chacune un corps blanchi, les mains croisées sur une salière. L'un d'eux tourne la tête vers toi.</p></div><div class="enemy"><h3>Salé</h3><div>PV <div class="hp" data-id="va_s1" data-n="6"></div></div><div><b>Ton attaque :</b> 2d6 + Force ≥ 7 inflige 2 dégâts (+2 à la torche, coche 1 Éveil).</div><table><tbody><tr><td>1d6</td><td><b>Son intention</b>, à lancer après ton action</td></tr><tr><td>1–2</td><td>Il reste figé.</td></tr><tr><td>3–4</td><td>Griffe : tu perds 2 PV.</td></tr><tr><td>5–6</td><td>Souffle de sel : +2 fatigue.</td></tr></tbody></table></div><div class="moon"><strong>☾ Fin du jour 2</strong><span>Coche ce que tu fais cette nuit</span></div><div class="nl" data-kind="va" data-p="va_" data-n="2"></div><div class="folio">Face 1</div></article></div></section>
+<section class="view two" data-pack="va" data-sheet="Jours 2–3 · double page" data-faces="4" data-cur="2-3" data-label="Jours 2–3 · faces 2–3"><div class="leaves"><article class="page "><p class="day">Jour 3 · <span class="dark">◐ Obscur</span> <span class="dz">0 PV : encart ◐</span></p><div class="csq"><h3>↻ Hier</h3><p>Si tu as brûlé le Salé, l'odeur de sel grillé flotte encore dans la galerie, et quelque chose, plus bas, l'a sentie. Si tu as <b>Rumeur : les Salés</b> (Salicorne), tu sais qu'ils craignent la prière autant que le sel : chaque poignée de sel béni leur fait perdre 4 PV au lieu de 3.</p></div><div class="p"><b class="n">4</b><h3>Le scriptorium</h3><p>Des registres couverts de sel. <span class="t">Test Esprit ND 8</span>. Réussite : coche <span class="k">Pacte du sel</span>. Tu apprends qu'Aymar, le fondateur de la famille, a fait de ses morts les gardiens des salines, en échange du monopole du sel. Depuis que la Guilde l'a repris, Bastien veut réveiller Aymar pour rendre leur pouvoir aux Varlet.</p></div><div class="folio">Face 2</div></article><article class="page "><div class="p"><b class="n">5</b><h3>Le plancher pourri</h3><p>Plus bas, un plancher de planches rongées par la saumure. <span class="t">Test Agilité ND 8</span> (Sens de la roche : +2, corde : +2). Échec : chute, perds 3 PV.</p></div><div class="moon"><strong>☾ Fin du jour 3</strong><span>Coche ce que tu fais cette nuit</span></div><div class="nl" data-kind="va" data-p="va_" data-n="3"></div><p class="hint">Retourne la feuille au réveil.</p><div class="folio">Face 3</div></article></div></section>
+<section class="view one" data-pack="va" data-sheet="Jours 2–3 · double page" data-faces="4" data-cur="4" data-label="Jours 2–3 · face 4"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Au réveil du jour 4</h3><p>Si au moins 2 cases d'Éveil sont cochées, les lanternes des Vasières se sont encore éteintes cette nuit : coche « Lanternes : éteintes » au dos de la chemise de Salicorne. Si aucune n'est cochée, le silence de la crypte est total. Tu entends Bastien chanter, quelque part devant toi.</p></div><div class="folio">Face 4</div></article></div></section>
+<section class="view one" data-pack="va" data-sheet="Jour 4 · simple page" data-faces="2" data-cur="1" data-label="Jour 4 · recto"><div class="leaves"><article class="page "><p class="day">Jour 4 · <span class="dark">◐ Obscur</span> <span class="dz">0 PV : encart ◐</span></p><h2>Le bassin de saumure</h2><div class="p"><b class="n">6</b><h3>Bastien</h3><p>Bastien se tient au bord d'un bassin d'eau salée, un registre ouvert, et récite le nom d'Aymar. Il ne s'arrête pas quand tu entres.</p><ul><li><b>Le convaincre</b> : <span class="t">Test Esprit ND 9</span>, +2 avec <span class="k">Pacte du sel</span>, +2 avec <b>Promesse à Ysolde</b> (Salicorne), car tu lui rapportes les mots de sa mère. Réussite : il se tait et te suit. Coche <span class="k">Bastien à tes côtés</span>.</li><li><b>L'arracher au bassin</b> : combat contre deux Salés qui se dressent pour le protéger. Victoire : Bastien s'enfuit vers la tombe. Coche 1 case d'Éveil.</li></ul></div><div class="enemy"><h3>Deux Salés</h3><div>PV <div class="hp" data-id="va_s2" data-n="12"></div></div><p class="tag">Seulement si tu ne l'as pas convaincu. Une intention par Salé debout.</p><div><b>Ton attaque :</b> 2d6 + Force ≥ 7 inflige 2 dégâts à un Salé (+2 à la torche, coche 1 Éveil). Chaque Salé a 6 PV.</div><table><tbody><tr><td>1d6</td><td><b>Son intention</b>, à lancer après ton action</td></tr><tr><td>1–2</td><td>Il reste figé.</td></tr><tr><td>3–4</td><td>Griffe : tu perds 2 PV.</td></tr><tr><td>5–6</td><td>Souffle de sel : +2 fatigue.</td></tr></tbody></table></div><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="va" data-sheet="Jour 4 · simple page" data-faces="2" data-cur="2" data-label="Jour 4 · verso"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Au réveil du jour 5</h3><p>La tombe d'Aymar s'est fendue. Selon les cases d'Éveil cochées :</p><table class="shop"><thead><tr><th>Éveil</th><th>Aymar au combat</th></tr></thead><tbody><tr><td>0 à 1</td><td>À moitié endormi : 14 PV (coche d'office 8 cases de sa jauge)</td></tr><tr><td>2</td><td>Éveillé : 18 PV (coche d'office 4 cases)</td></tr><tr><td>3</td><td>Furieux : 22 PV, il commence en Rage</td></tr></tbody></table></div><div class="moon"><strong>☾ Fin du jour 4</strong><span>Coche ce que tu fais cette nuit</span></div><div class="nl" data-kind="va" data-p="va_" data-n="4"></div><div class="folio">Verso</div></article></div></section>
+<section class="view one" data-pack="va" data-sheet="Jour 5 · simple page" data-faces="2" data-cur="1" data-label="Jour 5 · recto"><div class="leaves"><article class="page "><p class="day">Jour 5 · <span class="dark">◐ Obscur</span> <span class="dz">0 PV : encart ■</span></p><h2>Le Premier Salant</h2><div class="p"><b class="n">7</b><h3>Aymar se lève</h3><p>Aymar Varlet se lève de sa tombe, haut comme deux hommes, la peau craquelée de sel, les yeux tournés vers la moindre lumière. Trois façons d'en finir :</p><ul><li><b>Le détruire</b> : réduis ses PV à 0. La crypte sera purifiée.</li><li><b>Le sceller</b> : à la place d'une attaque, jette 1 poignée de sel béni et fais un <span class="t">Test Esprit ND 9</span>. Deux réussites et il se recouche : la crypte sera scellée. Il faut donc au moins 2 poignées.</li><li>Avec <span class="k">Bastien à tes côtés</span>, il récite le registre à l'envers : +1 à tous tes tests d'Esprit pendant le combat.</li></ul></div><div class="enemy"><h3>Aymar, le Premier Salant</h3><div>PV <div class="hp" data-id="va_boss" data-n="22"></div></div><div>Sceau : <span class="hp" data-id="va_seal" data-n="2"></span> · Salé relevé : <span class="hp" data-id="va_sr" data-n="4"></span></div><div><b>Ton attaque :</b> 2d6 + Force ≥ 8 inflige 2 dégâts (+2 à la torche, mais sa prochaine attaque inflige +1).</div><table><tbody><tr><td>1d6</td><td><b>Son intention</b>, à lancer après ton action</td></tr><tr><td>1</td><td>Cri du sel : tu perds 1 PV et prends +1 fatigue.</td></tr><tr><td>2–3</td><td>Poigne : tu perds 3 PV.</td></tr><tr><td>4–5</td><td>Vague de saumure : tu perds 2 PV, ta prochaine attaque prend −1.</td></tr><tr><td>6</td><td>Il relève un Salé (4 PV) qui combat à ses côtés.</td></tr><tr><td>Rage</td><td>À la moitié de ses PV ou moins, chacune de ses attaques inflige +1.</td></tr></tbody></table></div><div class="folio">Recto</div></article></div></section>
+<section class="view one" data-pack="va" data-sheet="Jour 5 · simple page" data-faces="2" data-cur="2" data-label="Jour 5 · verso"><div class="leaves"><article class="page "><div class="csq"><h3>↻ Après le combat</h3><p><b>Si tu l'as détruit</b>, il s'effondre en un tas de sel gris, et tous les Salés de la crypte avec lui. Coche « La crypte : purifiée ». <b>Si tu l'as scellé</b>, il se recouche en grondant et la tombe se referme sous le sel béni. Coche « La crypte : scellée ».</p><p>Si Bastien était à tes côtés, coche « Bastien : sauvé ». Sinon, tu le retrouves recroquevillé au pied de la tombe : <span class="t">Test Esprit ND 8</span> pour le ramener à lui. Échec : « Bastien : perdu », il reste avec ses ancêtres.</p></div><div class="moon"><strong>☾ Fin de l'expédition</strong><span>Ouvre la face 3 de la chemise.</span></div><div class="folio">Verso</div></article></div></section>
+<section class="view one chem" data-pack="va" data-sheet="Chemise des Varlet" data-faces="4" data-cur="3" data-label="Chemise · bilan"><div class="leaves"><article class="page "><p class="tag">Face 3 · visible une fois l'expédition finie</p><h2>Le sel et le sang</h2><div class="p"><b class="n">8</b><h3>Épilogue</h3><ul><li>Si la crypte est scellée, les Varlet gardent leurs morts, et leur rang.</li><li>Si elle est purifiée, les salines des Varlet n'ont plus de gardiens : quelqu'un les prendra.</li><li>Si elle est ouverte, les lanternes du quartier bas ne suffiront plus.</li></ul></div><div class="p"><b class="n">9</b><h3>Récompenses</h3><ul><li>Ysolde paie 15 or si Bastien est sauvé, 8 or sinon, moins l'avance déjà versée.</li><li>+1 à la caractéristique de ton choix si l'aïeul est détruit ou rendormi.</li><li>Coche tes échos au dos de cette chemise, puis ouvre la feuille Retour à Salicorne.</li></ul></div><p><button type="button" class="mini" data-goto="va-r1">Ouvrir le retour à Salicorne</button></p><div class="folio">Face 3</div></article></div></section>
+<section class="view one" data-pack="va" data-sheet="Retour à Salicorne · double page" data-faces="4" data-cur="1" data-label="Retour · l'arrivée" data-vid="va-r1"><div class="leaves"><article class="page "><p class="day">Retour à Salicorne · 2 jours <span class="dz">0 PV : encart ■</span></p><h2>Le ponton</h2><div class="p"><b class="n">R1</b><h3>L'arrivée</h3><p>Si Bastien est sauvé, Ysolde descend elle-même jusqu'au ponton. Sinon, la maison Varlet tend ses fenêtres de noir.</p><p>Au dos de la chemise de Salicorne, coche « Crypte des Varlet » selon ton écho, et « Lanternes : rallumées » si la crypte est scellée ou purifiée.</p></div><p class="hint">Tu as 2 jours en ville, 2 visites par jour. Ouvre la double page.</p><div class="folio">Face 1</div></article></div></section>
+<section class="view two" data-pack="va" data-sheet="Retour à Salicorne · double page" data-faces="4" data-cur="2-3" data-label="Retour · les lieux changés"><div class="leaves"><article class="page "><h3 class="eh">Les lieux qui ont changé</h3><p class="tag">Lis ces encarts au lieu du verso habituel du lieu.</p><ul><li><b>Maison Varlet</b> : la récompense t'attend. Si la crypte est scellée et Bastien sauvé, Ysolde te jure une dette : écris « Dette des Varlet » dans tes notes.</li><li><b>Prieuré des Lanternes</b> : si les lanternes sont rallumées, Mère Aubeline soigne gratuitement pendant ces 2 jours. Si la crypte est ouverte, les soins coûtent 2 or pour 2 PV.</li><li><b>Vasières</b> : si la crypte est purifiée, les familles du quartier bas récupèrent les salines abandonnées des Varlet. Coche « Le quartier bas : ami » aux échos de Salicorne.</li><li><b>Marché</b> : le sel béni tombe à 2 or si la crypte est purifiée ou scellée ; il monte à 5 or si elle est ouverte.</li><li><b>Guilde des Sauniers</b> (au port) : si la crypte est purifiée, la Guilde rachète les droits des Varlet et te remercie de 5 or.</li></ul><div class="folio">Face 2</div></article><article class="page "><h3 class="eh">La première nuit</h3><p>Si la crypte est ouverte, des Salés errent dans les Vasières. Combat contre un Salé (6 PV, même carte qu'au jour 2), ou dors au Prieuré pour l'éviter.</p><div>Salé errant : <span class="hp" data-id="va_se" data-n="6"></span></div><div class="moon"><strong>☾ Nuit du retour, jour 1</strong><span>Coche ce que tu fais cette nuit</span></div><div class="nl" data-kind="ville" data-p="va_r" data-n="1"></div><div class="moon"><strong>☾ Nuit du retour, jour 2</strong><span>Coche ce que tu fais cette nuit</span></div><div class="nl" data-kind="ville" data-p="va_r" data-n="2"></div><div class="folio">Face 3</div></article></div></section>
+<section class="view one" data-pack="va" data-sheet="Retour à Salicorne · double page" data-faces="4" data-cur="4" data-label="Retour · le départ"><div class="leaves"><article class="page "><div class="p"><b class="n">R2</b><h3>Le tableau du Guet</h3><p>Les expéditions encore ouvertes :</p><ul><li><b>Les otages du Gué-Noir</b> (Expédition 1), si tu ne l'as pas faite. Pendant ton absence, la rançon n'a pas été payée : avant de commencer, coche 2 cases du compte à rebours de la Pie. Ses ennemis ont +2 PV.</li><li><b>Plus loin</b> : si les deux expéditions sont faites, une caravane de la Guilde part vers le nord. C'est le prochain hub de la campagne.</li></ul><div class="opts"><button type="button" class="mini" data-pack-go="gn">Partir pour le Gué-Noir</button></div></div><div class="folio">Face 4</div></article></div></section>
+<section class="view one chem" data-pack="va" data-sheet="Chemise des Varlet" data-faces="4" data-cur="4" data-label="Chemise · dos"><div class="leaves"><article class="page "><p class="tag">Face 4 · dos</p><h2>La crypte des Varlet</h2><h3 class="eh">Échos</h3><p class="tag">« Si tu as Bastien : sauvé (La crypte des Varlet)… »</p><div class="row"><span>Bastien</span><span class="opts"><label class="ck"><input type="checkbox" data-s="va_eb0">sauvé</label><label class="ck"><input type="checkbox" data-s="va_eb1">perdu</label></span></div><div class="row"><span>La crypte</span><span class="opts"><label class="ck"><input type="checkbox" data-s="va_ec0">scellée</label><label class="ck"><input type="checkbox" data-s="va_ec1">purifiée</label><label class="ck"><input type="checkbox" data-s="va_ec2">ouverte</label></span></div><h3 class="eh">Journal</h3><textarea data-s="va_journal" placeholder="Ce qui s'est passé sous l'île…"></textarea><div class="pocket"><div class="sheet"><b>Feuille de quêtes · Varlet</b>Éveil de l'aïeul et repères.</div><div class="front"><b>Pochette</b><br>Pendant la partie, la feuille de quêtes vit dans le rabat droit. Une fois le pack fini, glisse-la ici.</div></div><div class="folio">Face 4</div></article></div></section>
+<style>
+.nav{display:flex;gap:8px;align-items:center;margin:12px 0 0;flex-wrap:wrap}
+.nav button{background:#f2efe8;color:#1d1b19;border:0}
+.nav select{flex:1;min-height:44px;border-radius:8px;border:0;padding:0 10px;font-size:16px;background:#f2efe8;color:#1d1b19}
+</style>
+<nav class="nav" aria-label="Pages du classeur">
+  <button id="prev" aria-label="Face précédente">←</button>
+  <select id="jump" aria-label="Aller à n'importe quelle face"></select>
+  <button id="nextb" aria-label="Face suivante">→</button>
+</nav>
+</div>
+</main>
+
+<aside class="flap r" id="flapR" aria-label="Rabat quêtes">
+  <button class="x" data-close>Fermer</button>
+  <h2>Quêtes</h2>
+<div class="qp" data-pack="cx">
+  <p class="tag">Feuille de quêtes du pack 1, glissée dans le rabat. Elle sera rangée dans la pochette de la chemise à la fin.</p>
+  <div class="row"><span>Jour en cours</span><span class="ctr" data-s="jour"></span></div>
+  <h3>Le silence de Creuxval</h3>
+  <label class="ck"><input type="checkbox" data-s="q1">Entrer dans la mine</label>
+  <label class="ck"><input type="checkbox" data-s="q2">Atteindre le fond</label>
+  <label class="ck"><input type="checkbox" data-s="q3">Trouver l'origine du chant</label>
+  <label class="ck"><input type="checkbox" data-s="q4">Vaincre la créature</label>
+  <h3>La lanterne de Joris</h3>
+  <label class="ck"><input type="checkbox" data-s="qj">Quête acceptée</label>
+  <p class="tag">Chaque soir, le compte à rebours se coche dans la liste de la nuit. Aux jours 2 à 4 : fouillé (+2 fatigue, 1 case) ou pas fouillé (2 cases). S'il se remplit avant le jour 5, tu auras manqué à ta parole.</p>
+  <div>Compte à rebours, 1 case par nuit :</div>
+  <div class="hp cd" data-id="cd" data-n="5"></div>
+  <h3>Les noms des disparus</h3>
+  <div class="row"><span>Plaques retrouvées (sur 3)</span><span class="ctr" data-s="pla"></span></div>
+  <h3>Objets du pack</h3>
+  <p class="tag">À vendre ou à laisser à la fin du pack (§19).</p>
+  <div class="row"><span>Éclats de cristal</span><span class="ctr" data-s="ecl"></span></div>
+  <label class="ck"><input type="checkbox" data-s="poudre">Poudre noire</label>
+  <h3>Repères du pack</h3>
+  <div id="kws"></div>
+</div>
+<div class="qp" data-pack="sa"><p class="tag">Feuille de quêtes de Salicorne. Les expéditions la consultent : garde-la à jour.</p><div class="row"><span>Jour du séjour</span><span class="ctr" data-s="sa_jour"></span></div><h3>Quêtes ouvertes</h3><label class="ck"><input type="checkbox" data-s="sa_q1">Le convoi du Gué-Noir</label><label class="ck"><input type="checkbox" data-s="sa_q2">Les morts du quartier bas</label><h3>Repères du hub</h3><label class="ck"><input type="checkbox" data-s="sa_k0"><span>Contact au port<small>Passeur gratuit, +2 en orientation (Gué-Noir).</small></span></label><label class="ck"><input type="checkbox" data-s="sa_k1"><span>Estime du Guet<small>Deux gardes à l'assaut (Gué-Noir).</small></span></label><label class="ck"><input type="checkbox" data-s="sa_k2"><span>Ami des Vasières<small>Plus de test en arrivant aux Vasières.</small></span></label><label class="ck"><input type="checkbox" data-s="sa_k3"><span>Passage des Vasières<small>Boyau direct vers la crypte (Varlet).</small></span></label><label class="ck"><input type="checkbox" data-s="sa_k4"><span>Bénédiction d'Aubeline</span></label><label class="ck"><input type="checkbox" data-s="sa_k5"><span>Promesse à Ysolde<small>Clé de la crypte, +2 pour convaincre Bastien.</small></span></label><label class="ck"><input type="checkbox" data-s="sa_k6"><span>Rumeur : la Pie</span></label><label class="ck"><input type="checkbox" data-s="sa_k7"><span>Rumeur : les Salés<small>Sel béni plus efficace (Varlet).</small></span></label><label class="ck"><input type="checkbox" data-s="sa_k8"><span>Message de la Pie<small>Invitation et dialogue avec la Pie.</small></span></label><h3>Objets de la ville</h3><div class="row"><span>Sel béni (poignées)</span><span class="ctr" data-s="sa_sel"></span></div><div class="row"><span>Huile de lanterne</span><span class="ctr" data-s="sa_huile"></span></div></div><div class="qp" data-pack="gn"><p class="tag">Feuille de quêtes du Gué-Noir.</p><div class="row"><span>Jour de l'expédition</span><span class="ctr" data-s="gn_jour"></span></div><h3>Les otages</h3><div class="row"><span>Sauvés</span><div class="hp" data-id="gn_os" data-n="4"></div></div><div class="row"><span>Perdus</span><div class="hp cd" data-id="gn_ol" data-n="4"></div></div><h3>Compte à rebours de la Pie</h3><div class="hp cd" data-id="gn_cd" data-n="4"></div><p class="tag">1 case par nuit. Plein avant le jour 4 : barre 2 otages.</p><h3>Repères du pack</h3><label class="ck"><input type="checkbox" data-s="gn_k0"><span>Vu par les feux</span></label><label class="ck"><input type="checkbox" data-s="gn_k1"><span>Relève de la garde<small>Discrétion : −2 au ND.</small></span></label><label class="ck"><input type="checkbox" data-s="gn_k2"><span>Mot de passe<small>Entrée sans test.</small></span></label><label class="ck"><input type="checkbox" data-s="gn_k3"><span>Chemin des roseaux<small>+2 à la discrétion et à l'otage isolé.</small></span></label><label class="ck"><input type="checkbox" data-s="gn_k4"><span>Camp alerté<small>+1 au ND du jour 4, un bandit de plus.</small></span></label><label class="ck"><input type="checkbox" data-s="gn_k5"><span>Invitation<small>Dialogue avec la Pie.</small></span></label><label class="ck"><input type="checkbox" data-s="gn_k6"><span>Pièges posés<small>Premier groupe : −3 PV.</small></span></label><h3>Sel béni</h3><div class="row"><span>Poignées (de Salicorne)</span><span class="ctr" data-s="sa_sel"></span></div></div><div class="qp" data-pack="va"><p class="tag">Feuille de quêtes des Varlet.</p><div class="row"><span>Jour de l'expédition</span><span class="ctr" data-s="va_jour"></span></div><h3>Éveil de l'aïeul</h3><div class="hp cd" data-id="va_ev" data-n="3"></div><p class="tag">1 case par charge de torche brûlée en combat.</p><h3>Repères du pack</h3><label class="ck"><input type="checkbox" data-s="va_k0"><span>Pacte du sel<small>+2 pour convaincre Bastien.</small></span></label><label class="ck"><input type="checkbox" data-s="va_k1"><span>Bastien à tes côtés<small>+1 aux tests d'Esprit contre Aymar.</small></span></label><h3>Sel béni</h3><div class="row"><span>Poignées (de Salicorne)</span><span class="ctr" data-s="sa_sel"></span></div><p class="tag">Contre un Salé : −3 PV. Contre Aymar : sert à le sceller.</p></div>
+</aside>
+</div>
+
+<style>
+.dice{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--paper);border-top:2px solid var(--ink);padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.dice select,.dice input{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 8px;font-size:16px}
+.dice input{width:4.2em}
+.dice label{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:4px}
+.dice>button{background:var(--ink);color:var(--paper);border:0;font-weight:700}
+.res{display:flex;gap:6px;align-items:center;min-width:150px;font-weight:700}
+.die{display:inline-grid;place-items:center;width:34px;height:34px;border:2px solid var(--ink);border-radius:7px;font-size:18px;background:var(--card)}
+.ok{color:var(--ore)}.ko{color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;max-width:92vw;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+#toast.on{opacity:1}
+</style>
+<div class="dice" aria-label="Plateau de dés">
+  <label>Carac. <select id="dc"><option value="">Aucune</option><option value="f">Force</option><option value="a">Agilité</option><option value="e">Esprit</option></select></label>
+  <label>Mod. <input id="dm" type="number" value="0" inputmode="numeric"></label>
+  <label>ND <input id="dn" type="number" placeholder="—" inputmode="numeric"></label>
+  <button data-roll="1">1d6</button>
+  <button data-roll="2">2d6</button>
+  <div class="res" id="res" aria-live="polite"></div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const KW=["Ami d'Aubin","Carte de la mine","Rumeur : lumière","Rumeur : pompe","Rumeur : chant","Pompe réparée","Lanterne de Joris","Chemin du sanctuaire","Charge posée","Point faible","Nid alerté","Rampeur rôdeur","Ver furieux","Berceuse"];
+const TRAITS={vision:{n:"Vision nocturne",d:"Dans l'Obscur : aucune pénalité, et aucune charge de torche à barrer en journée.",s:{e:2}},militaire:{n:"Entraînement militaire",d:"Tes attaques infligent +1 dégât.",s:{f:2,pvmax:12}},roche:{n:"Sens de la roche",d:"+2 aux tests contre les éboulements et les pièges.",s:{a:2}}};
+const D={sa_jour:1,gn_jour:1,va_jour:1,fat:0,mange:true,pv:10,pvmax:10,f:1,a:1,e:1,or:8,rat:2,tor:1,ch:3,band:0,ecl:0,pla:0,jour:1,view:0,maxv:0,pioche:true};
+const KEY='creuxval-v1';
+let S;
+try{S=Object.assign({},D,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},D)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
+const V=$$('.view');V.forEach(v=>{v.dataset.pack=v.dataset.pack||'cx'});
+const PK=()=>S.pack||'cx';const PV=()=>V.filter(v=>v.dataset.pack===PK());
+S.vw=Object.assign({cx:S.view||0},S.vw);const CI=()=>Math.min(S.vw[PK()]||0,PV().length-1);
+
+const KWD={1:'Sans elle : ND +1 aux tests des jours 2 à 4.',7:'Pas de test au boyau effondré (§12).',8:'5 dégâts au Ver avant le combat.',9:'Contre le Ver : touche sur 7+, +1 dégât.'};
+$('#kws').innerHTML=KW.map((k,i)=>i===6?'':`<label class="ck"><input type="checkbox" data-s="kw${i}"><span>${k}${KWD[i]?`<small>${KWD[i]}</small>`:''}</span></label>`).join('');
+$$('.hp').forEach(h=>{h.innerHTML=Array.from({length:+h.dataset.n},(_,i)=>`<input type="checkbox" aria-label="Case ${i+1}" data-s="${h.dataset.id}${i}">`).join('')});
+$$('.ctr').forEach(c=>{c.innerHTML='<button type="button" aria-label="Retirer 1">−</button><output></output><button type="button" aria-label="Ajouter 1">+</button>'});
+
+V.forEach((v,i)=>{
+  const LS=V.filter(x=>x.dataset.pack===v.dataset.pack),li=LS.indexOf(v);
+  const n=+v.dataset.faces,cur=v.dataset.cur.split('-').map(Number);
+  const box=f=>`<span class="${cur.includes(f)?'cur':f>Math.max(...cur)?'lock':''}">${n===2?(f===1?'R':'V'):f}</span>`;
+  const faces=n===2?box(1)+box(2):box(1)+`<span class="pair">${box(2)+box(3)}</span>`+box(4);
+  const s=document.createElement('div');s.className='strip';
+  s.innerHTML=`<b>${v.dataset.sheet}</b><span class="faces" aria-hidden="true">${faces}</span><span>${n===2?'simple page, 2 faces':'4 faces'}</span>`;
+  v.prepend(s);
+  const nx=LS[li+1];if(!nx)return;
+  const same=nx.dataset.sheet===v.dataset.sheet;
+  const lab=!same?'Feuille suivante':(n===4&&cur[0]===1?'Ouvrir la double page':cur.includes(3)?'Retourner la feuille':'Retourner la page');
+  const t=document.createElement('div');t.className='turn';t.innerHTML=`<button type="button" data-next>${lab} →</button>`;v.append(t);
+});
+
+const clamp=(k,v)=>Math.max(0,Math.min(k==='pv'?S.pvmax:99,v));
+function render(){
+  $$('.ctr').forEach(c=>{c.querySelector('output').textContent=S[c.dataset.s]??0});
+  $$('input[type=checkbox][data-s]').forEach(i=>{i.checked=!!S[i.dataset.s]});
+  $$('input[type=radio][data-s]').forEach(i=>{i.checked=S[i.dataset.s]===i.value});
+  const t=TRAITS[S.trait];
+  $('#traitBox').innerHTML=t?`<b>${t.n}</b><br>${t.d}`:"Aucun trait choisi : commence par la feuille de création.";
+  $('#pvBar').style.width=(S.pvmax?100*S.pv/S.pvmax:0)+'%';$('#fatBar').style.width=10*(S.fat||0)+'%';
+  const L=PV(),ci=CI();
+  V.forEach(v=>v.classList.toggle('on',v===L[ci]));
+  $('#jump').innerHTML=L.map((v,i)=>`<option value="${i}" ${i===ci?'selected':''}>${v.dataset.label}</option>`).join('');
+  if(PK()!=='cx'&&S.tab==='map')S.tab='book';
+  $('#mapTab').hidden=PK()!=='cx';
+  $('#book').hidden=S.tab==='map';$('#map').hidden=S.tab!=='map';
+  $$('.tabs button[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===(S.tab||'book')));
+  $$('.tabs.packs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.packGo===PK()));
+  $$('.qp').forEach(q=>q.hidden=q.dataset.pack!==PK());
+  $('#prev').disabled=ci===0;
+  $$('textarea[data-s]').forEach(ta=>{if(document.activeElement!==ta)ta.value=S[ta.dataset.s]||''});
+}
+
+let tt;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+function go(i){if(i<0||i>=PV().length)return;S.vw=Object.assign({},S.vw,{[PK()]:i});if(PK()==='cx')S.view=i;save();render();$('main').scrollIntoView({block:'start',behavior:'smooth'})}
+function goVid(id){const v=V.find(x=>x.dataset.vid===id);if(!v)return;S.pack=v.dataset.pack;S.tab='book';go(PV().indexOf(v))}
+function setPack(p){S.pack=p;S.tab='book';save();render();$('main').scrollIntoView({block:'start',behavior:'smooth'})}
+
+function addFat(n){let v=(S.fat||0)+n;if(v>10){S.pv=clamp('pv',S.pv-(v-10));v=10}S.fat=Math.max(0,v)}
+function tick(id='cd',n=5){for(let i=0;i<n;i++){if(!S[id+i]){S[id+i]=true;return i+1}}return n}
+function untick(id='cd',n=5){for(let i=n-1;i>=0;i--){if(S[id+i]){S[id+i]=false;return}}}
+const ckN=(p,n,k,t,r,g,grp)=>`<label class="ck nr"><input type="checkbox" data-nk="${k}" data-s="${p}n${n}${k}"${grp?` data-grp="${grp}"`:''}><span>${t} <small class="req ${g==='obligatoire'?'ob':g==='optionnelle'?'op':'ou'}">${g}</small></span><em>${r}</em></label>`;
+const OU="l'un ou l'autre";
+$$('.nl').forEach(el=>{const n=+el.dataset.n,p=el.dataset.p||'',kind=el.dataset.kind||'cx',c=(...a)=>ckN(p,n,...a);
+  const base=c('j','Journée','+2 fatigue','obligatoire')+c('r','Ration','+1 PV','optionnelle');
+  if(kind==='cx'){let q='';
+    if(n===1)q=c('q1','1 case','compte à rebours','obligatoire');
+    if(n>=2&&n<=4)q=`<div class="pair">${c('qf','Fouillé','+2 fatigue, 1 case',OU,'q')}${c('qn','Pas fouillé','2 cases',OU,'q')}</div>`;
+    el.innerHTML=base+c('f','Torche','−3 fatigue','optionnelle')+(q?`<div class="qh">Si quête de Joris :</div>${q}`:'');}
+  else if(kind==='ville')el.innerHTML=base+`<div class="qh">Où dors-tu ?</div><div class="pair">${c('a','Auberge (2 or)','−3 fatigue, +1 PV',OU,'l')}${c('d','Dortoir du Prieuré','−2 fatigue',OU,'l')}${c('o','Dehors, aux Vasières','−1 fatigue, 1d6 : sur 1, −2 or',OU,'l')}</div>`;
+  else if(kind==='gn')el.innerHTML=base+(n===1?c('f','Torche','−3 fatigue','optionnelle'):c('fc','Feu de camp','−3 fatigue, coche Camp alerté','optionnelle'))+c('pc','Compte à rebours de la Pie','1 case','obligatoire');
+  else el.innerHTML=base+c('f','Torche','−3 fatigue','optionnelle');
+});
+function nightFx(k,c,box){
+  const sk=box.dataset.s;
+  if(k==='j'){if(c){const b=S.pv;addFat(2);S[sk+'_dp']=b-S.pv}else{S.fat=Math.max(0,(S.fat||0)-2);S.pv=clamp('pv',S.pv+(S[sk+'_dp']||0))}return}
+  if(k==='pc'){c?tick('gn_cd',4):untick('gn_cd',4);return}
+  if(k==='q1'){c?tick():untick();return}
+  if(k==='qf'){addFat(c?2:-2);c?tick():untick();return}
+  if(k==='qn'){if(c){tick();tick()}else{untick();untick()}return}
+  const R={r:{cost:'rat',n:1,fat:0,pv:1},f:{cost:'ch',n:1,fat:3,pv:0},fc:{cost:'ch',n:1,fat:3,pv:0},a:{cost:'or',n:2,fat:3,pv:1},d:{fat:2,pv:0},o:{fat:1,pv:0}}[k];
+  if(!R)return;
+  if(c){
+    if(R.cost&&(S[R.cost]||0)<R.n){S[sk]=false;toast({rat:'Plus de ration.',ch:'Plus de charge de torche.',or:'Pas assez d\'or.'}[R.cost]);return}
+    if(R.cost)S[R.cost]-=R.n;
+    const f0=S.fat||0,p0=S.pv;S.fat=Math.max(0,f0-R.fat);S.pv=clamp('pv',S.pv+R.pv);
+    S[sk+'_df']=f0-S.fat;S[sk+'_dp']=S.pv-p0;
+    if(k==='fc')S.gn_k4=true;
+  }else{
+    if(R.cost)S[R.cost]=(S[R.cost]||0)+R.n;
+    S.fat=(S.fat||0)+(S[sk+'_df']||0);S.pv=clamp('pv',S.pv-(S[sk+'_dp']||0));
+    delete S[sk+'_df'];delete S[sk+'_dp'];
+  }
+}
+function nightGroup(box){const g=box.dataset.grp;if(!g||!box.checked)return;
+  box.closest('.nl').querySelectorAll(`input[data-grp="${g}"]`).forEach(o=>{if(o!==box&&S[o.dataset.s]){S[o.dataset.s]=false;nightFx(o.dataset.nk,false,o)}})}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const c=b.closest('.ctr');
+  if(c){const k=c.dataset.s,d=b===c.firstElementChild?-1:1;if(k==='fat')addFat(d);else S[k]=clamp(k,(S[k]||0)+d);if(k==='pvmax')S.pv=Math.min(S.pv,S.pvmax);save();render();return}
+  if(b.hasAttribute('data-next')){go(CI()+1);return}
+  if(b.dataset.packGo){setPack(b.dataset.packGo);return}
+  if(b.dataset.goto){goVid(b.dataset.goto);return}
+  if(b.dataset.go!==undefined){const L=PV(),i=b.dataset.go==='defaite'?L.findIndex(v=>/défaite/.test(v.dataset.label)):+b.dataset.go;if(i>=0)go(i);document.body.classList.remove('oL','oR');return}
+  if(b.dataset.roll){roll(+b.dataset.roll);return}
+  if(b.hasAttribute('data-close')){document.body.classList.remove('oL','oR');return}
+});
+$('#prev').onclick=()=>go(CI()-1);
+$('#nextb').onclick=()=>go(CI()+1);
+$$('.tabs button[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;save();render()});
+
+const COLS=[[0,'Création','Choix du trait',0],[1,'Jour 1',"L'entrée barrée",4],[2,'Jour 1','Bertille',5],[3,'Jour 1','Le magasin',5],[4,'Jour 1',"L'auberge",5],[5,'Jour 1','Le seuil (face 4)',6],
+[6,'Jour 2','La rampe',7],[7,'Jour 3',"L'eau noire",8],[8,'Jour 4','Les griffures',8],[9,'Jour 4','Plus bas (face 4)',9],
+[10,'Jour 5','La barricade',10],[11,'Jour 5','Le répit (recto et verso)',10],
+[12,'Jour 6','Le boyau',12],[13,'Jour 6','Les fresques',13],[14,'Jour 6','Le cristal',13],[15,'Jour 6','La porte (face 4)',14],
+[16,'Jour 7','Le Ver-Chantre',15],[17,'Bilan','Épilogue et récompenses',17]];
+const ROWS=[
+['Tests et combats'],
+['Test de Force',{1:'ND 8'}],
+["Test d'Agilité",{6:'ND 8',7:'ND 7',12:'ND 9'}],
+["Test d'Esprit",{7:'ND 9',13:'ND 8',16:'ND 9'}],
+['Jet de 1d6',{4:'rumeur',10:'Joris',11:'poudre',14:'×3'}],
+['Combat',{8:'c:Rampeur',16:'c:Ver'}],
+['Ressources'],
+['Or',{1:'c',3:'c',4:'c',9:'g',10:'g',17:'g'}],
+['Rations',{3:'g',5:'g',7:'g',10:'g'}],
+['Fatigue',{1:'f:+1',6:'f:+2 à +4',7:'f:+2 à +4',8:'f:+2',11:'f:−3',14:'f:+1 ×3'}],
+['Charges de torche',{3:'g',6:'c',7:'c',8:'c',9:'c',12:'c'}],
+['Bandages',{3:'g'}],
+['Plaques',{6:'g',7:'g',9:'g',10:'c',17:'c'}],
+['Éclats de cristal',{14:'g',17:'c'}],
+['Objets'],
+['Pioche',{0:'g',14:'r'}],
+['Corde',{3:'g',7:'g',12:'r'}],
+['Poudre noire',{3:'g',11:'c',15:'c',17:'c'}],
+['Lanterne de Joris',{10:'g',16:'r'}],
+['Quêtes'],
+['Compte à rebours de Joris',{2:'g',6:'c',7:'c',8:'c',10:'r'}],
+['Étapes du silence de Creuxval',{5:'g',9:'g',13:'g',16:'g'}],
+['Repères du pack'],
+["Ami d'Aubin",{1:'g',5:'r',10:'r',17:'r'}],
+['Carte de la mine',{1:'g',5:'g',6:'r',7:'r',8:'r'}],
+['Rumeur : lumière',{4:'g',8:'r'}],
+['Rumeur : pompe',{4:'g',7:'r'}],
+['Rumeur : chant',{4:'g',11:'g',13:'r'}],
+['Conseil des cristaux',{5:'g',15:'r'}],
+['Nid alerté',{7:'g',8:'r'}],
+['Pompe réparée',{7:'g',9:'r',11:'r',17:'r'}],
+['Rampeur rôdeur',{9:'g',12:'r'}],
+['Chemin du sanctuaire',{11:'g',12:'r'}],
+['Charge posée',{11:'gc',15:'g',16:'c'}],
+['Berceuse',{11:'g',16:'r'}],
+['Point faible',{13:'g',16:'r'}],
+['Ver furieux',{15:'g',16:'r'}],
+['Échos (dos de la chemise)'],
+['Joris : sauvé, perdu ou abandonné',{2:'r',10:'r',17:'g'}],
+['Le Ver-Chantre : tué, bercé ou rendormi',{16:'r',17:'g'}],
+['Creuxval : ami, indifférent ou méfiant',{1:'r',10:'r',17:'g'}],
+['La mine : rouverte, noyée ou fermée',{7:'r',16:'r',17:'g'}]];
+{
+  const days=[];COLS.forEach(c=>{const l=days[days.length-1];if(l&&l.d===c[1])l.n++;else days.push({d:c[1],n:1})});
+  const starts=new Set(COLS.filter((c,i)=>i&&COLS[i-1][1]!==c[1]).map(c=>c[0]));
+  const mark=v=>{
+    if(v==='g')return'<i class="mk g" title="obtenu">+</i>';
+    if(v==='c')return'<i class="mk c" title="consommé">−</i>';
+    if(v==='r')return'<i class="mk r" title="requis, non consommé">si</i>';
+    if(v==='gc')return'<i class="mk b" title="obtenu puis peut-être perdu">±</i>';
+    if(v.startsWith('f:'))return`<i class="chip f">${v.slice(2)}</i>`;
+    if(v.startsWith('c:'))return`<i class="chip c">${v.slice(2)}</i>`;
+    return`<i class="chip">${v}</i>`;
+  };
+  let h=`<thead><tr class="dayh"><th class="rl"></th>${days.map(d=>`<th colspan="${d.n}">${d.d}</th>`).join('')}</tr>`;
+  h+=`<tr class="ph"><th class="rl">Étape</th>${COLS.map(c=>`<th class="${starts.has(c[0])?'dstart':''}"><button type="button" data-view="${c[3]}" title="§${c[0]} · ${c[2]}">§${c[0]}</button></th>`).join('')}</tr></thead><tbody>`;
+  let g=-1;
+  ROWS.forEach(r=>{
+    if(r.length===1){g++;h+=`<tr class="grp"><th colspan="${COLS.length+1}"><button type="button" class="gt" data-g="${g}" aria-expanded="true"><span class="car">▾</span>${r[0]}</button></th></tr>`;return}
+    const ks=Object.keys(r[1]).map(Number),lo=Math.min(...ks),hi=Math.max(...ks);
+    h+=`<tr data-g="${g}"><th class="rl">${r[0]}</th>`+COLS.map(c=>{
+      const p=c[0],v=r[1][p],cl=[];
+      if(starts.has(p))cl.push('dstart');
+      if(hi>lo&&p>=lo&&p<=hi){cl.push('ln');if(p===lo)cl.push('first');if(p===hi)cl.push('last')}
+      return`<td class="${cl.join(' ')}">${v?mark(v):''}</td>`}).join('')+'</tr>';
+  });
+  $('#mx').innerHTML=h+'</tbody>';
+  const fold=()=>{const c=S.fold||{};
+    $$('#mx .gt').forEach(b=>{const shut=!!c[b.dataset.g];b.setAttribute('aria-expanded',String(!shut));b.querySelector('.car').textContent=shut?'▸':'▾'});
+    $$('#mx tr[data-g]').forEach(tr=>{tr.hidden=!!c[tr.dataset.g]})};
+  $('#mx').addEventListener('click',e=>{
+    const t=e.target.closest('.gt');if(t){S.fold=Object.assign({},S.fold);S.fold[t.dataset.g]=!S.fold[t.dataset.g];save();fold();return}
+    const b=e.target.closest('[data-view]');if(!b)return;S.tab='book';S.pack='cx';go(+b.dataset.view)});
+  fold();
+}
+$('#jump').onchange=e=>go(+e.target.value);
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if(e.key==='ArrowLeft')go(CI()-1);if(e.key==='ArrowRight')go(CI()+1)});
+
+document.addEventListener('change',e=>{
+  const i=e.target;if(!i.dataset||!i.dataset.s)return;
+  if(i.type==='checkbox'){S[i.dataset.s]=i.checked;if(i.dataset.s==='fouille')addFat(i.checked?2:-2);if(i.dataset.nk){nightGroup(i);nightFx(i.dataset.nk,i.checked,i)}}
+  else if(i.type==='radio'){S.trait=i.value;const t=TRAITS[i.value];Object.assign(S,{f:1,a:1,e:1,pvmax:10},t.s);S.pv=S.pvmax;toast(t.n+' choisi. Ajoute ton point libre sur le rabat de gauche.')}
+  save();render();
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.dataset.s){S[t.dataset.s]=t.value;save()}});
+
+function roll(n){
+  const ds=Array.from({length:n},()=>1+Math.floor(Math.random()*6));
+  const k=$('#dc').value,m=+$('#dm').value||0,nd=$('#dn').value;
+  const bonus=(k?S[k]:0)+m,tot=ds.reduce((a,b)=>a+b,0)+bonus;
+  let h=ds.map(d=>`<span class="die">${d}</span>`).join('');
+  if(bonus||n>1)h+=` = ${tot}`;
+  if(nd!=='')h+=tot>=+nd?' <span class="ok">Réussite</span>':' <span class="ko">Échec</span>';
+  $('#res').innerHTML=h;
+}
+
+const wide=matchMedia('(min-width:1180px)');
+function flaps(){
+  document.body.classList.toggle('hL',!!S.hL);document.body.classList.toggle('hR',!!S.hR);
+  const w=wide.matches;
+  $('#bL').setAttribute('aria-pressed',w?String(!S.hL):'false');$('#bR').setAttribute('aria-pressed',w?String(!S.hR):'false');
+  $('#bL').title=w?(S.hL?'Afficher le rabat personnage':'Masquer le rabat personnage'):'Ouvrir le rabat personnage';
+  $('#bR').title=w?(S.hR?'Afficher le rabat quêtes':'Masquer le rabat quêtes'):'Ouvrir le rabat quêtes';
+}
+$('#bL').onclick=()=>{if(wide.matches){S.hL=!S.hL;save();flaps()}else document.body.classList.add('oL')};
+$('#bR').onclick=()=>{if(wide.matches){S.hR=!S.hR;save();flaps()}else document.body.classList.add('oR')};
+wide.addEventListener('change',flaps);flaps();
+$('#scrim').onclick=()=>document.body.classList.remove('oL','oR');
+const rs=$('#reset');let armed=false;
+rs.onclick=()=>{if(!armed){armed=true;rs.textContent='Confirmer ?';setTimeout(()=>{armed=false;rs.textContent='Recommencer'},3000);return}
+  S=Object.assign({},D,{vw:{}});save();render();armed=false;rs.textContent='Recommencer';toast('Nouvelle partie.')};
+
+render();
+}
+</script>
+</body>
+</html>
