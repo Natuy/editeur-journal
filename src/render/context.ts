@@ -37,6 +37,8 @@ export interface PackSheet {
   techSheet: string;
   /** Number of days of the pack, computed (Piste de cases « une case par jour »). */
   days: number;
+  /** Short name of the hub an expedition leaves from: « Retour à Salicorne ». */
+  hubName?: string;
 }
 
 /** How an image path of the pack is displayed. */
@@ -73,8 +75,11 @@ export interface RenderContextValue {
   goto?: (sheetId: string, faceIndex: number) => void;
 }
 
-/** The face being drawn: the En-tête de lieu and the Mention de verrou read its sheet and side. */
-export const FaceContext = createContext<{ sheet?: Sheet; faceIndex: number }>({ faceIndex: 0 });
+/**
+ * The face being drawn: the En-tête de lieu and the Mention de verrou read its
+ * sheet and side; `freeOrderIn`: the rules box that ends with the « ordre libre ».
+ */
+export const FaceContext = createContext<{ sheet?: Sheet; faceIndex: number; freeOrderIn?: string }>({ faceIndex: 0 });
 export const useFace = () => useContext(FaceContext);
 
 export const RenderContext = createContext<RenderContextValue>({
@@ -103,5 +108,17 @@ export function numberLabel(pack: Pack, campaign?: CampaignIndex): string {
 
 /** The pack sheet as the chemise components read it. */
 export function packSheetOf(pack: Pack, campaign?: CampaignIndex): PackSheet {
-  return { number: pack.number, numberLabel: numberLabel(pack, campaign), title: pack.title, freeOrder: pack.freeOrder, synopsis: pack.synopsis, techSheet: technicalSheetText(pack), days: technicalSheet(pack).days };
+  const hub = pack.links.hub;
+  const open = hub ? campaign?.packs.get(hub.pack) : undefined;
+  const hubName = hub ? open?.shortTitle.trim() || open?.title || hub.shortTitle?.trim() || hub.title : undefined;
+  return {
+    number: pack.number,
+    numberLabel: numberLabel(pack, campaign),
+    title: pack.title,
+    freeOrder: pack.freeOrder,
+    synopsis: pack.synopsis,
+    techSheet: technicalSheetText(pack),
+    days: technicalSheet(pack).days,
+    ...(hubName ? { hubName } : {}),
+  };
 }

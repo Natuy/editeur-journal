@@ -127,8 +127,8 @@ export function Toolbar() {
           <Item onClick={() => void fileActions.openExample()} title="Le pack 1 complet, repris du prototype">
             Exemple : Creuxval
           </Item>
-          <Item onClick={() => void fileActions.openExampleCampaign()} title="Creuxval puis le hub de Salicorne, qui renvoie à ses échos">
-            Exemple : campagne Creuxval et Salicorne
+          <Item onClick={() => void fileActions.openExampleCampaign()} title="Creuxval, le hub de Salicorne et ses deux expéditions, retours compris">
+            Exemple : campagne La route du sel
           </Item>
         </Menu>
         <Menu label="Exporter">

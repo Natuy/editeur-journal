@@ -14,7 +14,7 @@
  */
 import { CATALOG, type Field } from './catalog';
 import { DATA_SECTIONS } from './data';
-import { dayNumbers, stepNumbers } from './pack';
+import { dayNumbers, returnSteps, stepNumbers } from './pack';
 import { normalize, REF_TOKEN as TOKEN } from './richtext';
 export { showRefs } from './richtext';
 export { dayNumbers } from './pack';
@@ -37,7 +37,9 @@ export interface RefIndex {
 
 export function refIndex(pack: Pack): RefIndex {
   const steps = new Map<number, string>();
-  for (const [id, n] of stepNumbers(pack)) steps.set(n, id);
+  // « §3 » written in a text is a step of the pack, not R3 of its return sheet.
+  const apart = returnSteps(pack);
+  for (const [id, n] of stepNumbers(pack)) if (!apart.has(id)) steps.set(n, id);
   const days = new Map<number, string>();
   for (const [id, n] of dayNumbers(pack)) if (!days.has(n)) days.set(n, id);
   return { steps, days };

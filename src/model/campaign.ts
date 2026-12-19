@@ -145,8 +145,12 @@ function refreshValue<T>(value: T, index: CampaignIndex): T {
 const titleIn = (index: CampaignIndex, pack: string, old: string) => otherPack(index, pack)?.title ?? old;
 
 function refreshLinks(links: PackLinks, index: CampaignIndex): PackLinks {
-  const hub = links.hub && titleIn(index, links.hub.pack, links.hub.title) !== links.hub.title ? { ...links.hub, title: titleIn(index, links.hub.pack, links.hub.title) } : links.hub;
-  return hub === links.hub ? links : { hub };
+  if (!links.hub) return links;
+  const other = otherPack(index, links.hub.pack);
+  if (!other) return links;
+  const shortTitle = other.shortTitle.trim();
+  if (other.title === links.hub.title && shortTitle === (links.hub.shortTitle ?? '')) return links;
+  return { hub: { ...links.hub, title: other.title, shortTitle } };
 }
 
 /** The hub's expeditions with the current titles of their packs. */

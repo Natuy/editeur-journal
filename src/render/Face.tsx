@@ -28,17 +28,19 @@ export function Face({ sheet, faceIndex, side }: FaceProps) {
   const footer = folio(sheet, faceIndex);
   // « Ordre libre » of the pack, set in the pack sheet: printed at the end of the defeat face, as a line of rules.
   const freeOrder = useRender().pack.freeOrder.trim();
+  // When the defeat face has its own rules box, the « ordre libre » closes the last one.
+  const freeOrderIn = role === 'defeat' && freeOrder ? [...face.blocks].reverse().find((b) => b.type === 'rulesBox')?.id : undefined;
   return (
     <article class={classes.join(' ')} data-face-id={face.id} data-size={template.size}>
       <div class="face-content">
         <div class="face-flow">
           {template.title && <h2 class="flap-title">{template.title}</h2>}
-          <FaceContext.Provider value={{ sheet, faceIndex }}>
+          <FaceContext.Provider value={{ sheet, faceIndex, freeOrderIn }}>
             {face.blocks.map((b) => (
               <BlockView key={b.id} block={b} />
             ))}
           </FaceContext.Provider>
-          {role === 'defeat' && freeOrder && (
+          {role === 'defeat' && freeOrder && !freeOrderIn && (
             <div class="rules-box free-order">
               <p>
                 <b>Ordre libre</b> : {freeOrder}

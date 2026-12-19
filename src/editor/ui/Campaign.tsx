@@ -37,7 +37,7 @@ export function CampaignTree() {
                 title={current ? 'Pack affiché' : `Afficher « ${p.title} »`}
                 onClick={() => showCampaignPack(i)}
               >
-                <small>Pack {p.number}</small> {p.shortTitle.trim() || p.title || 'Sans titre'}
+                <small>{p.type === 'expedition' ? 'Expédition' : 'Pack'} {p.number}</small> {p.shortTitle.trim() || p.title || 'Sans titre'}
                 {e.dirty && <span class="dot dot--dirty" title="Non enregistré" aria-label="non enregistré" />}
               </button>
             </li>
@@ -67,7 +67,7 @@ export function CampaignTree() {
 
 function linkOf(index: CampaignIndex | undefined, id: string): PackLink | null {
   const other = index?.packs.get(id);
-  return other ? { pack: other.id, title: other.title } : null;
+  return other ? { pack: other.id, title: other.title, shortTitle: other.shortTitle.trim() } : null;
 }
 
 /** Choice of another pack of the campaign; a pack absent from it stays listed under its stored title. */

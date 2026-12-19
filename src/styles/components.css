@@ -28,6 +28,8 @@
  *   Créneaux du jour .day-slots · Calendrier .calendar · Choix d'expédition .expedition-choice
  *   Liste numérotée .numbered-list · Renvoi vers une face .face-link · Mention de verrou .lock-notice
  *   Bouton de renvoi .mini-button (printed form .link-print) · Boutique avec effets .shop--effects (.shop-note)
+ *   Expéditions: Table de paliers .tier-table · Encart de lieu modifié .location-change
+ *   Groupe d'ennemis .enemy-note · Rappel d'ennemi déclaré .enemy-reminder · Pistes annexes .enemy-side
  *   Rabats .face--flap (rabat quêtes A5 paysage .face--quest, titre généré .flap-title) · Titre de rubrique .section-title
  *   Saut de colonne .column-break · Compteur .counter (.counter-value) · Case à cocher .check (.check-box)
  *   Inline: Balise de test .test-tag · Mot-clé .keyword
@@ -718,6 +720,24 @@ button.mini-button {
   border-radius: 3pt;
   padding: 3pt 7.5pt;
   margin: 0 0 7.5pt;
+}
+
+/* ---- Expéditions et retours ---- */
+.enemy .track + .track {
+  margin-top: 0;
+}
+.enemy .enemy-note {
+  margin: 3pt 0;
+}
+.enemy-reminder {
+  margin: 6pt 0;
+}
+.location-change ul {
+  margin: 4.5pt 0;
+  padding-inline-start: 15pt;
+}
+.location-change li {
+  margin: 4.5pt 0;
 }
 
 /* ---- Spread (double page shown open), screen only ---- */

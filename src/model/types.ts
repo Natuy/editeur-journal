@@ -86,6 +86,22 @@ export interface ShopItem {
 export const SERVICE_LIMITS = ['', 'visit', 'day', 'stay'] as const;
 export type ServiceLimit = (typeof SERVICE_LIMITS)[number];
 
+export interface TierRow {
+  range: string;
+  effect: RichText;
+}
+
+/** Entry of an Encart de lieu modifié. */
+export interface LocationChangeEntry {
+  /** Location of the hub, « @<hub pack>/<location id> »; '' for a place that is not a declared location. */
+  location: string;
+  /** Name in bold; '' : the location's short name. */
+  label: string;
+  /** Optional condition, written before the text (« si au moins 3 otages sont rentrés »). */
+  condition: string;
+  text: RichText;
+}
+
 /** Item of a Liste numérotée (and step of a Choix d'expédition): optional bold start, then the text. */
 export interface NumberedItem {
   lead: string;
@@ -216,6 +232,16 @@ export interface BlockParams {
     combat: EnemyCombat | null;
     /** Shows the pack's « ordre libre » rule (what changes when the pack is played second). */
     freeOrder?: boolean;
+    /** Renvoi to an enemy of the pack data: its card (name, PV, attack, intents) comes from there. */
+    enemy?: string;
+    /** Group: number of enemies (one PV track each), more under a condition (« 2, ou 3 avec Camp alerté »). */
+    count?: number;
+    countMax?: number;
+    countCondition?: string;
+    /** Under the PV of a group: « Une intention par Salé debout. » */
+    groupNote?: string;
+    /** Short reminder of a declared enemy: its name and PV, « même carte qu'au jour 2 ». */
+    compact?: boolean;
   };
   sectionTitle: { text: string };
   /** Saut de colonne: what follows starts at the top of the next column (faces in columns: the flaps). */
@@ -268,6 +294,16 @@ export interface BlockParams {
   faceLink: { target: string; label: string };
   /** Mention de verrou: '' takes the access condition of the sheet's location. */
   lockNotice: { text: string };
+
+  // ---- Expéditions et retours (lot 9) ----
+  /**
+   * Table de paliers: a tracked value (a track or a resource of the pack
+   * data) and what each tier of it does. `label`: header of the first
+   * column ('' : the value's name); `header`: of the second.
+   */
+  tierTable: { value: string; label: string; header: string; tiers: TierRow[] };
+  /** Encart de lieu modifié: the hub's locations as a return changes them. */
+  locationChange: { title: string; note: string; entries: LocationChangeEntry[] };
 
   // ---- Rabat personnage ----
   /** Encart de trait: filled by the player's choice; `placeholder` until then. */
@@ -509,6 +545,8 @@ export interface Sheet {
 export interface PackLink {
   pack: string;
   title: string;
+  /** Short title of the pack (« Salicorne »): « Retour à Salicorne ». */
+  shortTitle?: string;
 }
 
 /**
