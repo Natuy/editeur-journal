@@ -10,9 +10,14 @@ export function RichText({ value }: { value: RichTextValue }) {
     <>
       {value.map((item: Inline, key): ComponentChildren => {
         if (item.type !== 'text') {
-          const { cls, text, strong } = resolveInline(item, { ...ctx, packTitle: ctx.pack.title });
+          const { cls, text, strong, missing } = resolveInline(item, { ...ctx, packTitle: ctx.pack.title });
           return (
-            <span key={key} class={cls}>
+            <span
+              key={key}
+              class={cls}
+              data-missing={ctx.markRefs ? missing : undefined}
+              title={ctx.markRefs && missing ? (missing === 'pack' ? 'Pack absent : ouvre la campagne pour vérifier ce renvoi' : 'Élément absent du pack visé') : undefined}
+            >
               {strong ? (
                 <>
                   <b>{text.slice(0, strong)}</b>

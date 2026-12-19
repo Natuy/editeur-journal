@@ -33,6 +33,11 @@ function store(game: Game): void {
   }
 }
 
+/** Takes the game file of an opened campaign as the current game. Call before showing its packs. */
+export function adoptGame(game: Game): void {
+  store(game);
+}
+
 /** Saves the character flap each time the pack's copy of it changes. */
 export function startGameSave(): void {
   let last = pack().characterFlap;

@@ -2,6 +2,7 @@ import { TEMPLATES, type Template } from '../config/formats';
 import { folio } from '../model/pack';
 import type { Sheet } from '../model/types';
 import { BlockView } from './Blocks';
+import { useRender } from './context';
 
 export interface FaceProps {
   sheet: Sheet;
@@ -25,6 +26,8 @@ export function Face({ sheet, faceIndex, side }: FaceProps) {
   const role = template.faceRoles?.[faceIndex];
   if (role) classes.push(`face--${role}`);
   const footer = folio(sheet, faceIndex);
+  // « Ordre libre » of the pack, set in the pack sheet: printed at the end of the defeat face, as a line of rules.
+  const freeOrder = useRender().pack.freeOrder.trim();
   return (
     <article class={classes.join(' ')} data-face-id={face.id} data-size={template.size}>
       <div class="face-content">
@@ -33,6 +36,13 @@ export function Face({ sheet, faceIndex, side }: FaceProps) {
           {face.blocks.map((b) => (
             <BlockView key={b.id} block={b} />
           ))}
+          {role === 'defeat' && freeOrder && (
+            <div class="rules-box free-order">
+              <p>
+                <b>Ordre libre</b> : {freeOrder}
+              </p>
+            </div>
+          )}
         </div>
       </div>
       {footer && <div class="folio">{footer}</div>}

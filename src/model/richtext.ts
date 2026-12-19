@@ -1,3 +1,4 @@
+import { resolveCrossEcho, resolveCrossKeyword, type CampaignIndex } from './campaign';
 import { refName } from './data';
 import type { DataRef, DefeatSymbol, Inline, Mark, PackData, RichText } from './types';
 
@@ -8,6 +9,8 @@ export function text(value: string, marks?: Mark[]): RichText {
 
 export const bold = (value: string): Inline => ({ type: 'text', text: value, marks: ['bold'] });
 export const keyword = (label: string, ref?: DataRef): Inline => (ref ? { type: 'keyword', label, ref } : { type: 'keyword', label });
+/** Mot-clé pointing to an element of another pack of the campaign. */
+export const crossKeyword = (label: string, ref: DataRef & { pack: string }, origin: string): Inline => ({ type: 'keyword', label, ref, origin });
 export const testTag = (stat: string, nd: number): Inline => ({ type: 'test', stat, nd });
 export const envBadge = (ref: string): Inline => ({ type: 'env', ref });
 export const defeatBadge = (symbol: DefeatSymbol): Inline => ({ type: 'defeat', symbol });
@@ -17,6 +20,9 @@ export const dayRef = (ref: string): Inline => ({ type: 'dayRef', ref });
 /** Renvoi d'écho to an echo of this pack (`ref`) or of a published pack (`pack`). */
 export const echoRef = (subject: string, outcome: string, pack = '', ref?: string): Inline =>
   ref ? { type: 'echoRef', subject, outcome, pack, ref } : { type: 'echoRef', subject, outcome, pack };
+/** Renvoi d'écho to an echo of another pack of the campaign (`packId`, `ref`); `pack` is its title. */
+export const crossEchoRef = (subject: string, outcome: string, pack: string, packId: string, ref: string): Inline =>
+  ({ type: 'echoRef', subject, outcome, pack, ref, packId });
 
 /** Renvoi in a plain text: « {§:id} » (step) or « {jour:id} » (day header). See refs.ts. */
 export const REF_TOKEN = /\{(§|jour):([^{}]+)\}/g;
@@ -37,19 +43,30 @@ export interface InlineContext {
   numbers: Map<string, number>;
   /** Title of the pack, for a Renvoi d'écho to one of its own echoes. */
   packTitle?: string;
+  /** The other packs of the campaign, for references to them; undefined: the pack is opened alone. */
+  campaign?: CampaignIndex;
 }
 
 /**
  * CSS class of each inline component (the charter), and the text it shows.
  * `strong`: length of the leading part of `text` shown in bold.
+ * `missing`: a reference to another pack that is absent, or that no longer
+ * declares the target (the editor marks it; the text stays printable).
  */
 export function resolveInline(
   item: Exclude<Inline, { type: 'text' }>,
   ctx?: InlineContext,
-): { cls: string; text: string; strong?: number } {
+): { cls: string; text: string; strong?: number; missing?: 'pack' | 'target' } {
   switch (item.type) {
-    case 'keyword':
+    case 'keyword': {
+      if (item.ref?.pack) {
+        // « Contact au port (Salicorne) »: as a Renvoi d'écho, name in bold then the pack's short title.
+        const r = resolveCrossKeyword(item, ctx?.campaign);
+        const missing = r.status === 'missingPack' ? 'pack' : r.status === 'missingTarget' ? 'target' : undefined;
+        return { cls: 'cross-ref', text: r.origin ? `${r.name} (${r.origin})` : r.name, strong: r.name.length, ...(missing ? { missing } : {}) };
+      }
       return { cls: 'keyword', text: (item.ref && ctx && refName(ctx.data, item.ref)) || item.label };
+    }
     case 'test':
       return { cls: 'test-tag', text: `Test ${item.stat} ND ${item.nd}` };
     case 'env': {
@@ -65,6 +82,12 @@ export function resolveInline(
     case 'dayRef':
       return { cls: 'day-ref', text: String(ctx?.numbers.get(item.ref) ?? '?') };
     case 'echoRef': {
+      if (item.packId) {
+        const r = resolveCrossEcho(item, ctx?.campaign);
+        const head = `${r.name} : ${item.outcome}`;
+        const missing = r.status === 'missingPack' ? 'pack' : r.status === 'missingTarget' ? 'target' : undefined;
+        return { cls: 'echo-ref', text: r.origin ? `${head} (${r.origin})` : head, strong: head.length, ...(missing ? { missing } : {}) };
+      }
       const own = item.ref ? ctx?.data.echoes.find((e) => e.id === item.ref) : undefined;
       const head = `${own?.subject ?? item.subject} : ${item.outcome}`;
       const pack = own ? (ctx?.packTitle ?? item.pack) : item.pack;

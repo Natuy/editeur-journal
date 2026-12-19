@@ -7,7 +7,7 @@ import { packFormat } from '../../model/pack';
 import * as actions from '../actions';
 import * as fileActions from '../fileActions';
 import { canUseFolders } from '../files';
-import { pack, useStore } from '../store';
+import { anyDirty, pack, useStore } from '../store';
 
 /** Imports the chosen files, then clears the input so the same files can be chosen again. */
 function importAndReset(input: HTMLInputElement): void {
@@ -75,8 +75,9 @@ export function Toolbar() {
   const zoom = useStore((s) => s.zoom);
   const canUndo = useStore((s) => s.history.past.length > 0);
   const canRedo = useStore((s) => s.history.future.length > 0);
-  const dirty = useStore((s) => s.dirty);
-  const folder = useStore((s) => s.folder);
+  const dirty = useStore((s) => anyDirty(s));
+  const campaign = useStore((s) => s.campaign);
+  const folder = useStore((s) => s.campaign?.folder ?? s.folder);
   const title = useStore((s) => s.history.present.title);
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
@@ -87,10 +88,11 @@ export function Toolbar() {
       <h1 title={title || 'Sans titre'}>
         <span class="toolbar-title">{title || 'Sans titre'}</span>
         <small
-          title={`${folder ? `Dossier « ${folder.name} »` : 'Pas encore enregistré dans un dossier'} · ${
+          title={`${campaign ? `Campagne « ${campaign.title} » · ` : ''}${folder ? `Dossier « ${folder.name} »` : 'Pas encore enregistré dans un dossier'} · ${
             dirty ? 'modifications non enregistrées' : 'enregistré'
           } · la copie de travail est sauvegardée automatiquement dans le navigateur`}
         >
+          {campaign ? 'Campagne · ' : ''}
           {folder ? `« ${folder.name} »` : 'Hors dossier'} · {dirty ? 'non enregistré' : 'enregistré'} · copie auto
         </small>
       </h1>
@@ -100,19 +102,25 @@ export function Toolbar() {
         </button>
         <Menu label="Importer">
           {folders && (
-            <Item onClick={() => void fileActions.openFolder()} title="Ouvrir le dossier d'un pack et y enregistrer ensuite">
-              Ouvrir un dossier de pack…
+            <Item
+              onClick={() => void fileActions.openFolder()}
+              title="Ouvrir le dossier d'un pack, ou d'une campagne (fichier du jeu et un sous-dossier par pack), et y enregistrer ensuite"
+            >
+              Ouvrir un dossier (pack ou campagne)…
             </Item>
           )}
-          <Item onClick={() => folderInput.current?.click()} title="Importer un dossier de pack (pack.json et images)">
+          <Item onClick={() => folderInput.current?.click()} title="Importer un dossier de pack (pack.json et images) ou de campagne">
             Importer un dossier…
           </Item>
-          <Item onClick={() => fileInput.current?.click()} title="Importer un pack.json">
+          <Item onClick={() => fileInput.current?.click()} title="Importer un pack.json ou un fichier de campagne">
             Importer un fichier…
           </Item>
           <hr />
           <Item onClick={() => void fileActions.openExample()} title="Le pack 1 complet, repris du prototype">
             Exemple : Creuxval
+          </Item>
+          <Item onClick={() => void fileActions.openExampleCampaign()} title="Creuxval puis le hub de Salicorne, qui renvoie à ses échos">
+            Exemple : campagne Creuxval et Salicorne
           </Item>
         </Menu>
         <Menu label="Exporter">
@@ -120,9 +128,20 @@ export function Toolbar() {
             Enregistrer
           </Item>
           {folders && <Item onClick={() => void fileActions.save(true)}>Enregistrer sous…</Item>}
-          <Item onClick={() => void fileActions.exportFile()} title="Télécharger un pack.json autonome, images comprises">
-            Fichier autonome (.json)
-          </Item>
+          {campaign ? (
+            <>
+              <Item onClick={() => void fileActions.exportCampaign()} title="Télécharger toute la campagne en un seul fichier : fichier du jeu et packs, images comprises">
+                Campagne autonome (.json)
+              </Item>
+              <Item onClick={() => void fileActions.exportPackFile()} title="Télécharger le pack affiché seul, images comprises">
+                Ce pack seul (.json)
+              </Item>
+            </>
+          ) : (
+            <Item onClick={() => void fileActions.exportFile()} title="Télécharger un pack.json autonome, images comprises">
+              Fichier autonome (.json)
+            </Item>
+          )}
           <hr />
           <Item onClick={exportPdf} title="Une face par page, au format du pack. Bloqué tant que les contrôles signalent une erreur.">
             {pdfExporter.label}

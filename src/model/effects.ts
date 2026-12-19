@@ -72,7 +72,8 @@ export function proposedEffects(block: Block): Effect[] {
   for (const use of keywordUses(block)) {
     if (use.ref.kind === 'quest' || has(use.ref) || seen.has(use.ref.id)) continue;
     seen.add(use.ref.id);
-    out.push({ verb: use.verb, target: { kind: use.ref.kind, id: use.ref.id }, quantity: '', certainty: 'possible' });
+    const target: Effect['target'] = use.ref.pack ? { kind: use.ref.kind, id: use.ref.id, pack: use.ref.pack } : { kind: use.ref.kind, id: use.ref.id };
+    out.push({ verb: use.verb, target, quantity: '', certainty: 'possible' });
   }
   return out;
 }

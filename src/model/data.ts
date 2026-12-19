@@ -3,6 +3,7 @@
  * Field schemas for the data panel, lookups and labels.
  */
 import type { Field } from './catalog';
+import { otherPack, type CampaignIndex } from './campaign';
 import { DEFEAT_SYMBOLS, type DataRef, type Effect, type EffectTargetKind, type Pack, type PackData } from './types';
 import { newId } from './ids';
 
@@ -72,8 +73,9 @@ export const DATA_SECTIONS: DataSection[] = [
       { kind: 'number', key: 'start', label: 'Quantité de départ', min: 0 },
       { kind: 'text', key: 'resale', label: 'Prix de revente (facultatif)', placeholder: '3 or' },
       { kind: 'boolean', key: 'object', label: 'Objet (rangé avec les objets sur la carte des étapes)' },
+      { kind: 'boolean', key: 'shared', label: 'Partagée avec les expéditions (leur rabat quêtes peut la montrer)' },
     ],
-    newItem: () => ({ id: newId(), name: 'Nouvelle ressource', start: 0, resale: '', object: false }),
+    newItem: () => ({ id: newId(), name: 'Nouvelle ressource', start: 0, resale: '', object: false, shared: false }),
   },
   {
     kind: 'environments',
@@ -188,8 +190,37 @@ export const EFFECT_TARGET_LABELS: Record<EffectTargetKind, string> = {
   echo: 'Écho',
 };
 
-/** Elements an effect may point to, grouped by kind. */
-export function effectTargets(pack: Pack): { kind: EffectTargetKind; id: string; name: string; outcome?: string }[] {
+export interface EffectTarget {
+  kind: EffectTargetKind;
+  id: string;
+  name: string;
+  outcome?: string;
+  /** Another pack of the campaign. */
+  pack?: string;
+}
+
+/**
+ * Elements of the other packs of the campaign an effect may point to: their
+ * landmarks and echoes (requis dans une expédition), and their shared
+ * resources. Named with the pack's short title.
+ */
+function campaignTargets(pack: Pack, campaign: CampaignIndex): EffectTarget[] {
+  const out: EffectTarget[] = [];
+  for (const other of campaign.packs.values()) {
+    if (other.id === pack.id) continue;
+    const of = (name: string) => `${name} (${other.shortTitle})`;
+    for (const l of other.data.landmarks) out.push({ kind: 'landmark', id: l.id, name: of(l.name), pack: other.id });
+    for (const r of other.data.resources) if (r.shared) out.push({ kind: 'resource', id: r.id, name: of(r.name), pack: other.id });
+    for (const e of other.data.echoes) {
+      out.push({ kind: 'echo', id: e.id, name: `${e.subject} (toute issue) (${other.title})`, pack: other.id });
+      for (const o of e.outcomes) out.push({ kind: 'echo', id: e.id, name: `${e.subject} : ${o} (${other.title})`, outcome: o, pack: other.id });
+    }
+  }
+  return out;
+}
+
+/** Elements an effect may point to, grouped by kind: this pack's, then those of the other packs of the campaign. */
+export function effectTargets(pack: Pack, campaign?: CampaignIndex): EffectTarget[] {
   const d = pack.data;
   return [
     ...d.landmarks.map((l) => ({ kind: 'landmark' as const, id: l.id, name: l.name })),
@@ -200,12 +231,19 @@ export function effectTargets(pack: Pack): { kind: EffectTargetKind; id: string;
       { kind: 'echo' as const, id: e.id, name: `${e.subject} (toute issue)` },
       ...e.outcomes.map((o) => ({ kind: 'echo' as const, id: e.id, name: `${e.subject} : ${o}`, outcome: o })),
     ]),
+    ...(campaign ? campaignTargets(pack, campaign) : []),
   ];
 }
 
-export function effectTargetName(pack: Pack, target: Effect['target']): string | undefined {
-  return effectTargets(pack).find(
-    (t) => t.kind === target.kind && t.id === target.id && t.outcome === target.outcome,
+/**
+ * Name of the element an effect points to; undefined when it no longer
+ * exists. An element of another pack that is absent from the campaign keeps
+ * a generic name: the checks report the absent pack.
+ */
+export function effectTargetName(pack: Pack, target: Effect['target'], campaign?: CampaignIndex): string | undefined {
+  if (target.pack && !otherPack(campaign, target.pack)) return `${EFFECT_TARGET_LABELS[target.kind]} d'un pack absent`;
+  return effectTargets(pack, campaign).find(
+    (t) => t.kind === target.kind && t.id === target.id && t.outcome === target.outcome && t.pack === target.pack,
   )?.name;
 }
 

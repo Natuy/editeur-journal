@@ -11,6 +11,7 @@ import { LIBRARY_TYPES } from '../../model/library';
 import { getGame } from '../../model/game';
 import { useStore } from '../store';
 import { EffectsEditor } from './Effects';
+import { PackCampaignFields } from './Campaign';
 import { FieldEditor, ListField, NumberField, RefTextField, TextField, visibleFields } from './Fields';
 import { useRef, useState } from 'preact/hooks';
 import { describe } from '../../layout/overflow';
@@ -380,6 +381,7 @@ function PackPanel({ pack }: { pack: Pack }) {
         min={0}
         onChange={(v) => actions.updatePack({ firstStepNumber: v }, 'firstStepNumber')}
       />
+      <PackCampaignFields pack={pack} />
       <ListField
         field={{
           kind: 'list',

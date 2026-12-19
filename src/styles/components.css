@@ -29,6 +29,7 @@
  *   Inline: Balise de test .test-tag · Mot-clé .keyword
  *   Badge d'environnement .env-badge · Badge de défaite .defeat-badge
  *   Symbole d'encart .box-symbol · Renvoi d'étape .step-ref · Renvoi d'écho .echo-ref
+ *   Mot-clé visant un autre pack .cross-ref
  * Generated views: Carte des étapes .step-map (.map-table, .map-mark, .map-chip)
  * Test mode and web export: ticked boxes [role=checkbox], .counter-play (.play-step), .play-text
  */
@@ -183,7 +184,8 @@
   color: var(--ore);
   white-space: nowrap;
 }
-.echo-ref b {
+.echo-ref b,
+.cross-ref b {
   font-weight: 700;
 }
 .keyword {

@@ -1,10 +1,16 @@
-/** File menu actions: new, open, save, import, export, example. */
+/** File menu actions: new, open, save, import, export, examples — for a pack opened alone or a campaign. */
 import { webExporter } from '../export/web';
+import { refreshCrossRefs } from '../model/campaign';
+import { FILE_VERSION } from '../model/file';
+import { getGame } from '../model/game';
 import { createPack } from '../model/pack';
 import { loadExample } from '../samples/creuxval';
+import { loadExampleCampaign } from '../samples/campaign';
 import { loadPack, notify } from './actions';
+import { loadCampaign, markCampaignSaved } from './campaign';
 import * as files from './files';
-import { getState, pack, setState } from './store';
+import { adoptGame } from './game';
+import { anyDirty, campaignEntries, campaignIndexOf, getState, pack, setState } from './store';
 
 function report(error: unknown): void {
   if (error instanceof DOMException && error.name === 'AbortError') return; // picker closed
@@ -12,7 +18,26 @@ function report(error: unknown): void {
 }
 
 function confirmDiscard(): boolean {
-  return !getState().dirty || confirm('Les modifications non enregistrées seront perdues. Continuer ?');
+  return !anyDirty() || confirm('Les modifications non enregistrées seront perdues. Continuer ?');
+}
+
+/** Reported once, when a pack made by an older version is opened: it is saved in the new format from then on. */
+function migrationNotice(versions: (number | undefined)[]): string {
+  const old = versions.filter((v): v is number => v !== undefined);
+  if (!old.length) return '';
+  const n = old.length;
+  return ` ${n > 1 ? `${n} packs venaient` : 'Ce pack venait'} d'une version précédente de l'éditeur (format ${Math.min(...old)}) : ${
+    n > 1 ? 'ils ont été mis' : 'il a été mis'
+  } à jour au format ${FILE_VERSION}, sans rien changer à ${n > 1 ? 'leur' : 'son'} contenu. Enregistre pour garder le nouveau format.`;
+}
+
+function openCampaign(c: files.LoadedCampaign, folder?: FileSystemDirectoryHandle, from = ''): void {
+  if (c.game) adoptGame(c.game);
+  loadCampaign(c.title, c.packs, folder);
+  const migrated = migrationNotice(c.packs.map((p) => p.migratedFrom));
+  notify(`Campagne « ${c.title} » ouverte${from} : ${c.packs.length} pack${c.packs.length > 1 ? 's' : ''}.${migrated}`);
+  // A migrated pack is not yet saved in the new format.
+  if (migrated) setState({ dirty: true });
 }
 
 export function newPack(): void {
@@ -28,23 +53,60 @@ export async function openExample(): Promise<void> {
   notify('Exemple ouvert : « Le chant sous Creuxval ».');
 }
 
+export async function openExampleCampaign(): Promise<void> {
+  if (!confirmDiscard()) return;
+  const c = await loadExampleCampaign();
+  loadCampaign(c.title, c.packs);
+  notify(`Exemple ouvert : la campagne « ${c.title} » (Creuxval, puis le hub de Salicorne, encore presque vide).`);
+}
+
 export async function openFolder(): Promise<void> {
   if (!confirmDiscard()) return;
   try {
-    const { pack: p, assets, folder } = await files.openFolder();
-    loadPack(p, assets, folder);
-    notify(`Pack ouvert depuis le dossier « ${folder.name} ».`);
+    const opened = await files.openFolder();
+    if (opened.kind === 'campaign') {
+      openCampaign(opened, opened.folder, ` depuis le dossier « ${opened.folder.name} »`);
+      return;
+    }
+    loadPack(opened.pack, opened.assets, opened.folder);
+    notify(`Pack ouvert depuis le dossier « ${opened.folder.name} ».${migrationNotice([opened.migratedFrom])}`);
+    if (opened.migratedFrom) setState({ dirty: true });
   } catch (e) {
     report(e);
   }
 }
 
+/**
+ * The packs of the open campaign as they will be saved: the names of their
+ * references to the other packs brought up to date. The editor keeps these
+ * versions (no undo step: nothing the author typed changes).
+ */
+function campaignToSave(): { dir: string; pack: ReturnType<typeof pack>; assets: ReturnType<typeof getState>['assets'] }[] {
+  const s = getState();
+  const index = campaignIndexOf(s)!;
+  const entries = campaignEntries(s).map((e) => {
+    const present = refreshCrossRefs(e.history.present, index);
+    return present === e.history.present ? e : { ...e, history: { ...e.history, present } };
+  });
+  const c = s.campaign!;
+  setState({ campaign: { ...c, entries }, history: entries[c.current].history });
+  return entries.map((e) => ({ dir: e.dir, pack: e.history.present, assets: e.assets }));
+}
+
 export async function save(chooseAnother = false): Promise<void> {
+  const campaign = getState().campaign;
   if (!files.canUseFolders()) {
     await exportFile();
     return;
   }
   try {
+    if (campaign) {
+      const folder = (chooseAnother ? undefined : campaign.folder) ?? (await files.chooseFolder());
+      await files.saveCampaignToFolder(folder, campaignToSave(), getGame());
+      markCampaignSaved(folder);
+      notify(`Campagne enregistrée dans le dossier « ${folder.name} » (fichier du jeu et un sous-dossier par pack).`);
+      return;
+    }
     let folder = chooseAnother ? undefined : getState().folder;
     folder ??= await files.chooseFolder();
     await files.saveToFolder(folder, pack(), getState().assets);
@@ -58,15 +120,26 @@ export async function save(chooseAnother = false): Promise<void> {
 export async function importFiles(list: FileList | null): Promise<void> {
   if (!list?.length || !confirmDiscard()) return;
   try {
-    const { pack: p, assets } = await files.importFiles(list);
-    loadPack(p, assets);
-    notify('Pack importé.');
+    const imported = await files.importAny(list);
+    if (imported.kind === 'campaign') {
+      openCampaign(imported, undefined, ' par import');
+      return;
+    }
+    loadPack(imported.pack, imported.assets);
+    notify(`Pack importé.${migrationNotice([imported.migratedFrom])}`);
+    if (imported.migratedFrom) setState({ dirty: true });
   } catch (e) {
     report(e);
   }
 }
 
+/** Downloads the pack shown as a self-contained file (images embedded). */
 export async function exportFile(): Promise<void> {
+  const campaign = getState().campaign;
+  if (campaign) {
+    await exportCampaign();
+    return;
+  }
   try {
     const blob = await files.exportSelfContained(pack(), getState().assets);
     files.download(blob, files.exportName(pack()));
@@ -77,6 +150,29 @@ export async function exportFile(): Promise<void> {
   }
 }
 
+/** Downloads only the pack shown, even inside a campaign. */
+export async function exportPackFile(): Promise<void> {
+  try {
+    files.download(await files.exportSelfContained(pack(), getState().assets), files.exportName(pack()));
+    notify('Pack exporté seul (fichier autonome, images comprises).');
+  } catch (e) {
+    report(e);
+  }
+}
+
+/** Downloads the whole campaign as one self-contained file: game file and every pack, images embedded. */
+export async function exportCampaign(): Promise<void> {
+  const campaign = getState().campaign;
+  if (!campaign) return;
+  try {
+    const blob = await files.exportCampaignFile(campaign.title, campaignToSave(), getGame());
+    files.download(blob, files.campaignExportName(campaign.title));
+    if (!files.canUseFolders()) markCampaignSaved();
+    notify('Campagne exportée (un seul fichier : fichier du jeu et tous les packs, images comprises).');
+  } catch (e) {
+    report(e);
+  }
+}
 
 /** Version web jouable: one standalone HTML file. */
 export async function exportWeb(): Promise<void> {

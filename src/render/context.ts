@@ -1,5 +1,6 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
+import type { CampaignIndex } from '../model/campaign';
 import { emptyData } from '../model/data';
 import { technicalSheet, technicalSheetText } from '../model/pack';
 import type { Block, NightRow, Pack, PackData } from '../model/types';
@@ -26,6 +27,8 @@ export interface PlayState {
 export interface PackSheet {
   number: number;
   title: string;
+  /** « Ordre libre »: what changes when the pack is played second; shown on the defeat face and the enemies that ask for it. */
+  freeOrder: string;
   synopsis: string;
   /** Text of the Fiche technique, computed. */
   techSheet: string;
@@ -53,6 +56,10 @@ export interface RenderContextValue {
   resolveAsset: (path: string) => ResolvedAsset | undefined;
   /** Editor only: the selected block gets a marker attribute (no effect on layout). */
   selectedId?: string;
+  /** The other packs of the campaign, read by references to them; undefined: the pack is opened alone. */
+  campaign?: CampaignIndex;
+  /** Editor only: references to an absent pack, or to an element it no longer declares, are marked (no effect on layout). */
+  markRefs?: boolean;
   /** Editor canvas only: texts can be edited in place. */
   edit?: InlineEditing;
   /** Test mode and web export: boxes, counters and free texts can be played. */
@@ -63,7 +70,7 @@ export const RenderContext = createContext<RenderContextValue>({
   numbers: new Map(),
   data: emptyData(),
   nightRows: [],
-  pack: { number: 1, title: '', synopsis: '', techSheet: '', days: 0 },
+  pack: { number: 1, title: '', freeOrder: '', synopsis: '', techSheet: '', days: 0 },
   resolveAsset: () => undefined,
 });
 
@@ -71,5 +78,5 @@ export const useRender = () => useContext(RenderContext);
 
 /** The pack sheet as the chemise components read it. */
 export function packSheetOf(pack: Pack): PackSheet {
-  return { number: pack.number, title: pack.title, synopsis: pack.synopsis, techSheet: technicalSheetText(pack), days: technicalSheet(pack).days };
+  return { number: pack.number, title: pack.title, freeOrder: pack.freeOrder, synopsis: pack.synopsis, techSheet: technicalSheetText(pack), days: technicalSheet(pack).days };
 }

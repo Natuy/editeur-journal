@@ -1504,3 +1504,58 @@ button.primary {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---- Campaign (lot 6) ---- */
+.tree-campaign {
+  border-bottom: 1px solid var(--ui-line-dark);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.tree-campaign-head small {
+  display: block;
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+.tree-campaign-head span {
+  font: 700 1rem 'Alegreya SC', Georgia, serif;
+}
+.tree-campaign-packs {
+  list-style: none;
+  margin: 0.3rem 0;
+  padding: 0;
+}
+.tree-campaign-pack {
+  width: 100%;
+  text-align: start;
+}
+.tree-campaign-pack small {
+  opacity: 0.75;
+}
+.tree .dot--dirty {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-inline-start: 0.4rem;
+  border-radius: 50%;
+  background: var(--ui-focus);
+}
+.tree-campaign-start {
+  margin-bottom: 0.5rem;
+}
+.pack-campaign {
+  border-top: 1px solid var(--ui-line);
+  margin-top: 0.8rem;
+  padding-top: 0.4rem;
+}
+.pack-expedition {
+  border-left: 3px solid var(--ui-line);
+  padding-inline-start: 0.5rem;
+  margin: 0.3rem 0;
+}
+/* A reference to an absent pack, or to an element it no longer declares: marked in the editor only (no effect on layout). */
+.canvas [data-missing] {
+  outline: 1.5px dashed var(--ui-bad-ink);
+  outline-offset: 1px;
+  background: color-mix(in srgb, var(--ui-bad) 18%, transparent);
+  cursor: help;
+}

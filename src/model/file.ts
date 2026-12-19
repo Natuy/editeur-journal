@@ -16,11 +16,14 @@ import type { Block, Pack, RichText } from './types';
 
 export const FILE_KIND = 'editeur-journal/pack';
 /**
+ * Schema version of the pack format.
  * 2: pack data, inline components linked to it, effects, quest flap (lot 2).
  * 3: chemise, list items with sub-items (lot 3). The character flap is not
  * part of the pack: it belongs to the game file.
+ * 4: campaign (lot 6): short title, dependencies between packs, « ordre
+ * libre », references to other packs, shared resources.
  */
-export const FILE_VERSION = 3;
+export const FILE_VERSION = 4;
 export const PACK_FILE_NAME = 'pack.json';
 export const IMAGES_DIR = 'images';
 
@@ -34,6 +37,9 @@ export interface PackFile {
   /** Self-contained variant only: image path → data URL. */
   assets?: Record<string, string>;
 }
+
+/** A parsed pack file; `migratedFrom`: the older schema version it was migrated from (reported once to the author). */
+export type ParsedPack = PackFile & { migratedFrom?: number };
 
 export function toFile(pack: Pack, assets?: Record<string, string>): Omit<PackFile, 'pack'> & { pack: SavedPack } {
   const { characterFlap: _common, ...saved } = pack;
@@ -56,7 +62,7 @@ function checkBlock(block: Block, where: string): void {
 }
 
 /** Parses and checks a pack file. Throws PackFileError with a message for the author. */
-export function parse(json: string): PackFile {
+export function parse(json: string): ParsedPack {
   let data: PackFile;
   try {
     data = JSON.parse(json);
@@ -72,6 +78,8 @@ export function parse(json: string): PackFile {
   if ((data.version ?? 1) < 2) migrateV1(pack);
   if ((data.version ?? 1) < 3) migrateV2(pack);
   pack.firstStepNumber ??= 0;
+  migrateV3(pack); // idempotent: also completes a format 4 file written by hand
+  pack.links.expeditions ??= [];
   if (!(typeof pack.format === 'string' && pack.format in FORMATS)) pack.format = DEFAULT_FORMAT;
   pack.data = { ...emptyData(), ...pack.data };
   pack.nightRows ??= defaultNightRows();
@@ -83,9 +91,10 @@ export function parse(json: string): PackFile {
     if (!Array.isArray(sheet.faces)) throw new PackFileError(`Feuille ${s + 1} sans faces.`);
     sheet.faces.forEach((face, f) => face.blocks.forEach((b, i) => checkBlock(b, `feuille ${s + 1}, face ${f + 1}, bloc ${i + 1}`)));
   });
+  const from = data.version ?? 1;
   data.version = FILE_VERSION;
   // Renvois written as text (« §12 », « jour 3 ») become real renvois.
-  return { ...data, pack: linkPack(pack) };
+  return { ...data, pack: linkPack(pack), ...(from < FILE_VERSION ? { migratedFrom: from } : {}) };
 }
 
 /**
@@ -126,6 +135,19 @@ function migrateV2(pack: Pack): void {
     b.children?.forEach(visit);
   };
   [...pack.sheets, pack.questFlap].forEach((s) => s?.faces?.forEach((f) => f.blocks?.forEach(visit)));
+}
+
+/**
+ * Format 3 → 4 (lot 6): a pack made before campaigns stands alone. Nothing
+ * of what it shows changes: no short title (the title is used), no
+ * dependency, no « ordre libre », no shared resource. Its id is kept: the
+ * packs of a campaign refer to it by that id.
+ */
+function migrateV3(pack: Pack): void {
+  pack.id ||= newId();
+  pack.shortTitle ??= '';
+  pack.links ??= { hub: null, expeditions: [] };
+  pack.freeOrder ??= '';
 }
 
 /**

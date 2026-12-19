@@ -14,6 +14,7 @@ import Document from '@tiptap/extension-document';
 import Italic from '@tiptap/extension-italic';
 import Paragraph from '@tiptap/extension-paragraph';
 import Text from '@tiptap/extension-text';
+import { refName } from '../model/data';
 import { normalize, resolveInline, toPlain, type InlineContext } from '../model/richtext';
 import type { DataRefKind, DefeatSymbol, Inline, Mark, RichText } from '../model/types';
 import { SuggestExtension } from './suggest';
@@ -45,8 +46,12 @@ function inlineNode(name: string, attrs: Record<string, unknown>, toInline: (a: 
   });
 }
 
-const refOf = (a: Record<string, unknown>) =>
-  a.refKind && a.refId ? { ref: { kind: a.refKind as DataRefKind, id: String(a.refId) } } : {};
+/** Data reference of a Mot-clé node; `refPack`: another pack of the campaign, whose short title is kept in `origin`. */
+const refOf = (a: Record<string, unknown>) => {
+  if (!a.refKind || !a.refId) return {};
+  if (!a.refPack) return { ref: { kind: a.refKind as DataRefKind, id: String(a.refId) } };
+  return { ref: { kind: a.refKind as DataRefKind, id: String(a.refId), pack: String(a.refPack) }, origin: String(a.origin ?? '') };
+};
 
 const echoOf = (a: Record<string, unknown>): Extract<Inline, { type: 'echoRef' }> => {
   const item: Extract<Inline, { type: 'echoRef' }> = {
@@ -56,25 +61,29 @@ const echoOf = (a: Record<string, unknown>): Extract<Inline, { type: 'echoRef' }
     pack: String(a.pack ?? ''),
   };
   if (a.ref) item.ref = String(a.ref);
+  if (a.packId) item.packId = String(a.packId);
   return item;
 };
 
 const NODES = [
-  inlineNode('keyword', { label: '', refKind: null, refId: null }, (a) => ({ type: 'keyword', label: String(a.label), ...refOf(a) })),
+  inlineNode('keyword', { label: '', refKind: null, refId: null, refPack: null, origin: null }, (a) => ({ type: 'keyword', label: String(a.label), ...refOf(a) })),
   inlineNode('testTag', { stat: 'Force', nd: 8 }, (a) => ({ type: 'test', stat: String(a.stat), nd: Number(a.nd) })),
   inlineNode('envBadge', { ref: '' }, (a) => ({ type: 'env', ref: String(a.ref) })),
   inlineNode('defeatBadge', { symbol: '●' }, (a) => ({ type: 'defeat', symbol: a.symbol as DefeatSymbol })),
   inlineNode('boxSymbol', { symbol: '●' }, (a) => ({ type: 'symbol', symbol: a.symbol as DefeatSymbol })),
   inlineNode('stepRef', { ref: '' }, (a) => ({ type: 'stepRef', ref: String(a.ref) })),
   inlineNode('dayRef', { ref: '' }, (a) => ({ type: 'dayRef', ref: String(a.ref) })),
-  inlineNode('echoRef', { subject: '', outcome: '', pack: '', ref: null }, (a) => echoOf(a)),
+  inlineNode('echoRef', { subject: '', outcome: '', pack: '', ref: null, packId: null }, (a) => echoOf(a)),
 ];
 
 /** Editor node for an inline component of the pack. */
 export function inlineToNode(item: Exclude<Inline, { type: 'text' }>): JSONContent {
   switch (item.type) {
     case 'keyword':
-      return { type: 'keyword', attrs: { label: item.label, refKind: item.ref?.kind ?? null, refId: item.ref?.id ?? null } };
+      return {
+        type: 'keyword',
+        attrs: { label: item.label, refKind: item.ref?.kind ?? null, refId: item.ref?.id ?? null, refPack: item.ref?.pack ?? null, origin: item.origin ?? null },
+      };
     case 'test':
       return { type: 'testTag', attrs: { stat: item.stat, nd: item.nd } };
     case 'env':
@@ -88,7 +97,7 @@ export function inlineToNode(item: Exclude<Inline, { type: 'text' }>): JSONConte
     case 'dayRef':
       return { type: 'dayRef', attrs: { ref: item.ref } };
     case 'echoRef':
-      return { type: 'echoRef', attrs: { subject: item.subject, outcome: item.outcome, pack: item.pack, ref: item.ref ?? null } };
+      return { type: 'echoRef', attrs: { subject: item.subject, outcome: item.outcome, pack: item.pack, ref: item.ref ?? null, packId: item.packId ?? null } };
   }
 }
 
@@ -119,8 +128,13 @@ export function fromDoc(doc: JSONContent): RichText {
       }
       case 'keyword': {
         // Keep the current name of a linked keyword as its fallback label.
-        const item: Inline = { type: 'keyword', label: String(a.label ?? ''), ...refOf(a) };
-        if (item.ref) item.label = resolveInline(item, context).text;
+        const item: Extract<Inline, { type: 'keyword' }> = { type: 'keyword', label: String(a.label ?? ''), ...refOf(a) };
+        if (item.ref?.pack) {
+          // Another pack: keep its current name and short title, when it is open.
+          const pack = context?.campaign?.packs.get(item.ref.pack);
+          const name = pack && refName(pack.data, item.ref);
+          if (pack && name) Object.assign(item, { label: name, origin: pack.shortTitle });
+        } else if (item.ref) item.label = resolveInline(item, context).text;
         out.push(item);
         break;
       }
@@ -145,7 +159,11 @@ export function fromDoc(doc: JSONContent): RichText {
       case 'echoRef': {
         // Keep the current subject of an echo of this pack as its fallback.
         const item = echoOf(a);
-        if (item.ref) {
+        if (item.packId) {
+          const pack = context?.campaign?.packs.get(item.packId);
+          const echo = pack?.data.echoes.find((e) => e.id === item.ref);
+          if (pack && echo) Object.assign(item, { subject: echo.subject, pack: pack.title });
+        } else if (item.ref) {
           const own = context?.data.echoes.find((e) => e.id === item.ref);
           if (own) item.subject = own.subject;
         }

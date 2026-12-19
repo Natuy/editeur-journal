@@ -7,12 +7,35 @@ import { CATALOG, FAMILIES } from '../model/catalog';
 import { canInsert, createLandmark, endInlineEdit, insert } from './actions';
 import { publishedEchoes } from './game';
 import { inlineToNode } from './richtext-editor';
-import { getState, pack } from './store';
+import { campaignIndexOf, getState, pack } from './store';
 import { filterRank, type SuggestItem } from './suggest';
 
 export const STATS = ['Force', 'Agilité', 'Esprit'];
 
 const node = (item: Exclude<Inline, { type: 'text' }>) => inlineToNode(item);
+
+/** Landmarks, quests and echoes of the other packs of the open campaign: references named with their pack. */
+function campaignItems(prefix: string): SuggestItem[] {
+  const p = pack();
+  const index = campaignIndexOf();
+  if (!index) return [];
+  return [...index.packs.values()]
+    .filter((o) => o.id !== p.id)
+    .flatMap((o) => [
+      ...refTargets(o.data).map((t) => ({
+        label: `${t.name} (${o.shortTitle})`,
+        detail: `${prefix}${t.detail} · ${o.shortTitle}`,
+        insert: node({ type: 'keyword', label: t.name, ref: { ...t.ref, pack: o.id }, origin: o.shortTitle }),
+      })),
+      ...o.data.echoes.flatMap((e) =>
+        e.outcomes.map((out) => ({
+          label: `${e.subject} : ${out} (${o.title})`,
+          detail: `Renvoi d'écho · ${o.title}`,
+          insert: node({ type: 'echoRef', subject: e.subject, outcome: out, pack: o.title, ref: e.id, packId: o.id }),
+        })),
+      ),
+    ]);
+}
 
 function dataItems(withKind: boolean): SuggestItem[] {
   const p = pack();
@@ -33,7 +56,11 @@ function dataItems(withKind: boolean): SuggestItem[] {
         insert: node({ type: 'echoRef', subject: e.subject, outcome: o, pack: '', ref: e.id }),
       })),
     ),
-    ...publishedEchoes().flatMap((e) =>
+    ...campaignItems(prefix),
+    ...publishedEchoes()
+      // An echo of a pack of the open campaign is offered by that pack (verified reference), not by the library.
+      .filter((e) => ![...(campaignIndexOf()?.packs.values() ?? [])].some((o) => o.title === e.pack))
+      .flatMap((e) =>
       e.outcomes.map((o) => ({
         label: `${e.subject} : ${o}`,
         detail: `Renvoi d'écho · ${e.pack}`,

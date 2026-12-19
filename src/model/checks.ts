@@ -6,6 +6,7 @@
 import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
 import { amounts, enemyOf, listTests } from './balance';
+import { blockCrossRefs, otherPack, type CampaignIndex } from './campaign';
 import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
 import { richTexts } from './effects';
@@ -67,7 +68,11 @@ function readingSheets(pack: Pack): Sheet[] {
 }
 
 
-export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResult> = new Map()): Issue[] {
+/**
+ * `campaign`: the packs of the open campaign; undefined when the pack is
+ * opened alone (its references to other packs are then only signalled).
+ */
+export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResult> = new Map(), campaign?: CampaignIndex): Issue[] {
   const issues: Issue[] = [];
   const numbers = stepNumbers(pack);
   const data = pack.data;
@@ -99,9 +104,9 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     for (const rt of richTexts({ ...block, children: undefined } as Block)) {
       for (const item of rt) {
         if (item.type === 'stepRef' && !numbers.has(item.ref)) err("Un renvoi d'étape vise une étape supprimée.");
-        if (item.type === 'keyword' && item.ref && refName(data, item.ref) === undefined)
+        if (item.type === 'keyword' && item.ref && !item.ref.pack && refName(data, item.ref) === undefined)
           err(`Le mot-clé « ${item.label} » renvoie à un élément supprimé des données du pack.`);
-        if (item.type === 'echoRef' && item.ref && !echoIds.has(item.ref)) err(`Le renvoi d'écho « ${item.subject} » vise un écho supprimé.`);
+        if (item.type === 'echoRef' && item.ref && !item.packId && !echoIds.has(item.ref)) err(`Le renvoi d'écho « ${item.subject} » vise un écho supprimé.`);
         if (item.type === 'env' && !data.environments.some((e) => e.id === item.ref)) err("Un badge d'environnement vise un environnement supprimé.");
       }
     }
@@ -113,11 +118,44 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     if (block.type === 'dayHeader' && p.environment && !data.environments.some((e) => e.id === p.environment))
       err("L'en-tête de jour vise un environnement supprimé.");
     if (block.type === 'track' && block.params.track && !data.tracks.some((t) => t.id === block.params.track)) err('La piste vise une piste supprimée.');
-    if (block.type === 'counter' && block.params.resource && !findResource(data, block.params.resource)) err('Le compteur vise une ressource supprimée.');
+    if (block.type === 'counter' && block.params.resource && !block.params.resource.startsWith('@') && !findResource(data, block.params.resource))
+      err('Le compteur vise une ressource supprimée.');
     for (const effect of block.effects ?? []) {
+      if (effect.target.pack) continue; // checked with the references to other packs
       if (effectTargetName(pack, effect.target) === undefined) err('Un effet vise un élément supprimé des données du pack.');
       else if (effect.target.kind === 'echo' && effect.target.outcome && !data.echoes.find((e) => e.id === effect.target.id)?.outcomes.includes(effect.target.outcome))
         err(`Un effet vise l'issue « ${effect.target.outcome} », qui n'existe plus.`);
+    }
+  }
+
+  // ---- Une référence vise un pack, un repère, un écho ou une ressource absent de la campagne ----
+  // Error when the pack is in the campaign but no longer declares the
+  // target; warning when the pack is not open (pack opened alone, or pack
+  // missing from the campaign folder): it cannot be checked.
+  const packName = (id: string, fallback: string) => otherPack(campaign, id)?.title ?? fallback;
+  for (const { sheet, faceIndex, top, block } of places) {
+    for (const ref of blockCrossRefs(block, richTexts({ ...block, children: undefined } as Block))) {
+      const other = otherPack(campaign, ref.pack);
+      if (!other) add('warning', `${ref.what} renvoie à un pack absent${campaign ? ' de la campagne' : ' : ouvre la campagne pour le vérifier'}.`, sheet, faceIndex, top, block);
+      else if (ref.missingTarget(other)) add('error', `${ref.what} vise un élément qui n'existe plus dans « ${other.title} ».`, sheet, faceIndex, top, block);
+    }
+  }
+  const linkIssue = (level: IssueLevel, message: string) =>
+    issues.push({ level, message, where: 'Fiche du pack · dépendances', data: true, sheetId: pack.sheets[0]?.id ?? '', faceIndex: 0 });
+  const links = [...(pack.links.hub ? [{ ...pack.links.hub, role: 'Le hub' }] : []), ...pack.links.expeditions.map((e) => ({ ...e, role: "L'expédition" }))];
+  for (const link of links) {
+    if (link.pack === pack.id) linkIssue('error', `${link.role} déclaré est ce pack lui-même.`);
+    else if (!otherPack(campaign, link.pack))
+      linkIssue('warning', `${link.role} « ${packName(link.pack, link.title)} » est absent${campaign ? ' de la campagne' : ' : ouvre la campagne pour le vérifier'}.`);
+  }
+  if (campaign) {
+    // Each side of a dependency is declared by its own pack: they must agree.
+    const hub = pack.links.hub && otherPack(campaign, pack.links.hub.pack);
+    if (hub && !hub.links.expeditions.some((e) => e.pack === pack.id))
+      linkIssue('warning', `Ce pack part du hub « ${hub.title} », qui ne le déclare pas parmi ses expéditions.`);
+    for (const e of pack.links.expeditions) {
+      const exp = otherPack(campaign, e.pack);
+      if (exp && exp.links.hub?.pack !== pack.id) linkIssue('warning', `L'expédition « ${exp.title} » ne déclare pas ce pack comme son hub.`);
     }
   }
 
