@@ -6,6 +6,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
+import { findCrossResource } from '../model/campaign';
 import { NIGHT_STATUS_LABELS } from '../model/catalog';
 import { findResource, refName, refReminder } from '../model/data';
 import { isEmpty, resolveInline, showRefs } from '../model/richtext';
@@ -526,7 +527,8 @@ function SideTrack({ block }: Props<'track'>) {
 }
 
 function Enemy({ block }: Props<'enemy'>) {
-  const { name, hp, preparation, attack, intentDie, intentNote, intents } = block.params;
+  const { name, hp, preparation, attack, intentDie, intentNote, intents, freeOrder } = block.params;
+  const { pack } = useRender();
   return (
     <div class="enemy" {...useBlockAttrs(block)}>
       <h3>
@@ -550,6 +552,11 @@ function Enemy({ block }: Props<'enemy'>) {
           <RichText value={attack} />
         </Editable>
       </div>
+      {freeOrder && pack.freeOrder.trim() && (
+        <div>
+          <b>Ordre libre :</b> {pack.freeOrder.trim()}
+        </div>
+      )}
       {block.children?.map((c) => (c.type === 'track' ? <SideTrack key={c.id} block={c} /> : <BlockView key={c.id} block={c} />))}
       <table>
         <tbody>
@@ -592,9 +599,10 @@ function SectionTitle({ block }: Props<'sectionTitle'>) {
 }
 
 function Counter({ block }: Props<'counter'>) {
-  const { data, play } = useRender();
+  const { data, play, campaign } = useRender();
   const { resource, label, start, max } = block.params;
-  const linked = resource ? findResource(data, resource) : undefined;
+  // A shared resource of the hub (« @pack/id ») shows with the same name and starting value.
+  const linked = resource ? (findResource(data, resource) ?? findCrossResource(campaign, resource)) : undefined;
   const value = start ?? linked?.start;
   const k = `res:${resource || block.id}`;
   const count = useCount(k, value ?? 0);

@@ -14,6 +14,8 @@ export type DataRefKind = 'landmark' | 'quest' | 'questStep';
 export interface DataRef {
   kind: DataRefKind;
   id: string;
+  /** Another pack of the campaign (its id), when the target is declared there; absent: this pack. */
+  pack?: string;
 }
 
 /**
@@ -23,8 +25,12 @@ export interface DataRef {
  */
 export type Inline =
   | { type: 'text'; text: string; marks?: Mark[] }
-  /** Mot-clé: `label` is the text of a free keyword, and the fallback when the target is gone. */
-  | { type: 'keyword'; label: string; ref?: DataRef }
+  /**
+   * Mot-clé: `label` is the text of a free keyword, and the fallback when the
+   * target is gone. A keyword pointing to another pack (`ref.pack`) keeps that
+   * pack's short title in `origin`, shown when the pack is absent.
+   */
+  | { type: 'keyword'; label: string; ref?: DataRef; origin?: string }
   | { type: 'test'; stat: string; nd: number }
   /** Badge d'environnement. */
   | { type: 'env'; ref: string }
@@ -39,9 +45,11 @@ export type Inline =
   /**
    * Renvoi d'écho: « Sujet : issue (Titre du pack) ». `ref` points to an echo
    * of this pack (its subject is then read from the data and `pack` is left
-   * empty); an echo of a published pack keeps its subject and pack title.
+   * empty), or, with `packId`, to an echo of another pack of the campaign
+   * (subject and title are then read from that pack, and kept here for when
+   * it is absent). An echo of a published pack keeps its subject and pack title.
    */
-  | { type: 'echoRef'; subject: string; outcome: string; pack: string; ref?: string };
+  | { type: 'echoRef'; subject: string; outcome: string; pack: string; ref?: string; packId?: string };
 
 /** One paragraph of rich text. */
 export type RichText = Inline[];
@@ -181,6 +189,8 @@ export interface BlockParams {
     intents: ResultRow[];
     /** The fight, declared (« Effets » tab); null until declared. */
     combat: EnemyCombat | null;
+    /** Shows the pack's « ordre libre » rule (what changes when the pack is played second). */
+    freeOrder?: boolean;
   };
   sectionTitle: { text: string };
   /** Saut de colonne: what follows starts at the top of the next column (faces in columns: the flaps). */
@@ -251,7 +261,14 @@ export type EffectCondition =
 
 export interface Effect {
   verb: EffectVerb;
-  target: { kind: EffectTargetKind; id: string; /** Echo outcome. */ outcome?: string };
+  target: {
+    kind: EffectTargetKind;
+    id: string;
+    /** Echo outcome. */
+    outcome?: string;
+    /** Another pack of the campaign (its id), when the element is declared there. */
+    pack?: string;
+  };
   /** Number or range (« +2 à +4 »); optional for a landmark. */
   quantity: string;
   /** An effect with a condition is « possible ». */
@@ -300,6 +317,8 @@ export interface Resource {
   resale: string;
   /** An object (Pioche, Lanterne) rather than a resource: listed with the objects on the step map. */
   object?: boolean;
+  /** Shared with the expeditions that depend on this pack: their quest flaps show it, with the same value. */
+  shared?: boolean;
 }
 
 export interface Environment {
@@ -354,14 +373,37 @@ export interface Sheet {
   faces: Face[];
 }
 
+/** A pack of the campaign another pack points to; `title` is kept for when it is absent. */
+export interface PackLink {
+  pack: string;
+  title: string;
+}
+
+/**
+ * Dependencies between the packs of a campaign: an expedition declares the
+ * hub it starts from; a hub declares its expeditions and the day that
+ * unlocks each.
+ */
+export interface PackLinks {
+  hub: PackLink | null;
+  expeditions: (PackLink & { day: number })[];
+}
+
 export interface Pack {
+  /** Stable id: the other packs of the campaign refer to the pack by it. */
   id: string;
   /** Page format of the pack (id of a format in config/formats.ts). */
   format: string;
   number: number;
   title: string;
+  /** Short title, added after a reference from another pack: « Contact au port (Salicorne) ». Empty: the title. */
+  shortTitle: string;
   synopsis: string;
   newRule: string;
+  /** Packs this one depends on, and those that depend on it. */
+  links: PackLinks;
+  /** « Ordre libre »: what changes when the pack is played second (« chaque ennemi a +2 PV »). Empty: nothing. */
+  freeOrder: string;
   /** Number of the first step of the pack (§0 in Creuxval, on the creation sheet). */
   firstStepNumber: number;
   /** Night rows printed at the top of every night list that asks for them. */

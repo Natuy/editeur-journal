@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DataSource, Field } from '../../model/catalog';
 import { columnWidthMm, PRINT, TEMPLATES, type Template } from '../../config/formats';
 import { checkResolution, type ResolutionCheck } from '../../layout/resolution';
+import { crossKey, parseCrossKey, sharedResources, type CampaignIndex } from '../../model/campaign';
 import { GAME_RESOURCES, refTargets } from '../../model/data';
 import { findBlock, packFormat } from '../../model/pack';
 import { linkText, refIndex, refNumbers, showRefs } from '../../model/refs';
@@ -14,7 +15,7 @@ import type { DataRef, Pack, RichText } from '../../model/types';
 import { ACCEPTED_IMAGES, assetPath, makeAsset } from '../assets';
 import { createRichTextEditor, insertKeyword, insertTest, setEditorContext, startSuggestion, syncEditor } from '../richtext-editor';
 import { STATS } from '../suggestions';
-import { getState, pack, setState, useStore } from '../store';
+import { campaignIndexOf, getState, pack, setState, useStore } from '../store';
 import { notify } from '../actions';
 import { typeset } from '../typing';
 
@@ -96,7 +97,8 @@ function BooleanField(props: { label: string; value: boolean; onChange: (v: bool
 function useEditorContext(): void {
   const p = useStore((st) => st.history.present);
   const numbers = useMemo(() => refNumbers(p), [p]);
-  setEditorContext({ data: p.data, numbers, packTitle: p.title });
+  const campaign = useStore((st) => campaignIndexOf(st));
+  setEditorContext({ data: p.data, numbers, packTitle: p.title, campaign });
 }
 
 /** One paragraph of rich text, with bold, italic, Mot-clé and Balise de test. */
@@ -287,7 +289,7 @@ function OptNumberField(props: { label: string; value: number | null; onChange: 
 
 const refKey = (r: DataRef | null | undefined) => (r ? `${r.kind}:${r.id}` : '');
 
-function dataOptions(p: Pack, source: DataSource): { value: string; label: string; group?: string }[] {
+function dataOptions(p: Pack, source: DataSource, campaign?: CampaignIndex): { value: string; label: string; group?: string }[] {
   switch (source) {
     case 'environments':
       return p.data.environments.map((e) => ({ value: e.id, label: [e.icon, e.name].filter(Boolean).join(' ') }));
@@ -297,6 +299,8 @@ function dataOptions(p: Pack, source: DataSource): { value: string; label: strin
       return [
         ...p.data.resources.map((r) => ({ value: r.id, label: r.name, group: 'Pack' })),
         ...GAME_RESOURCES.map((r) => ({ value: r.id, label: r.name, group: 'Jeu' })),
+        // Shared by the hub this pack starts from: same name, same value.
+        ...sharedResources(campaign, p).map((x) => ({ value: crossKey(x.pack.id, x.resource.id), label: `${x.resource.name} (partagée)`, group: x.pack.shortTitle })),
       ];
     case 'defeats':
       return p.data.defeats.map((d) => ({ value: d.id, label: `${d.symbol} ${d.title}` }));
@@ -310,9 +314,10 @@ function dataOptions(p: Pack, source: DataSource): { value: string; label: strin
 /** Choice of an element declared in the pack data. */
 function DataField(props: { field: Extract<Field, { kind: 'data' }>; value: unknown; onChange: (v: unknown) => void }) {
   const p = useStore((st) => st.history.present);
+  const campaign = useStore((st) => campaignIndexOf(st));
   const id = useId();
   const { field } = props;
-  const options = dataOptions(p, field.source);
+  const options = dataOptions(p, field.source, campaign);
   const isRef = field.source === 'checkTarget';
   const current = isRef ? refKey(props.value as DataRef | null) : String(props.value ?? '');
   const missing = current && !options.some((o) => o.value === current);
@@ -338,7 +343,7 @@ function DataField(props: { field: Extract<Field, { kind: 'data' }>; value: unkn
             {o.group ? `${o.group} · ${o.label}` : o.label}
           </option>
         ))}
-        {missing && <option value={current}>Élément supprimé</option>}
+        {missing && <option value={current}>{parseCrossKey(current) ? "Ressource d'un pack absent" : 'Élément supprimé'}</option>}
       </select>
       {options.length === 0 && <p class="muted small">Rien de déclaré : ajoute-le dans « Données du pack ».</p>}
     </div>

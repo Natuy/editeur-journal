@@ -66,11 +66,14 @@ function fixSelection(): void {
   if (Object.keys(patch).length) setState(patch);
 }
 
-/** Replaces the whole pack (new, opened, imported): starts a new history. */
+/** Replaces the whole pack (new, opened, imported), opened alone: starts a new history and closes the campaign. */
 export function loadPack(next: Pack, assets: AssetMap, folder?: FileSystemDirectoryHandle): void {
   revokeAll(getState().assets);
+  const c = getState().campaign;
+  c?.entries.forEach((e, i) => i !== c.current && revokeAll(e.assets));
   const first = next.sheets[0];
   setState({
+    campaign: undefined,
     externalRevision: getState().externalRevision + 1,
     history: initHistory(next),
     assets,

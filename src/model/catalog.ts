@@ -323,6 +323,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
         ],
         newItem: () => ({ range: '', text: [] }),
       },
+      { kind: 'boolean', key: 'freeOrder', label: "Rappeler l'« ordre libre » du pack (fiche du pack)" },
     ],
     defaults: () => ({
       name: 'Ennemi',
@@ -337,6 +338,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
         { range: '5–6', text: text('Tu perds 3 PV.'), effect: { damage: 3, heal: 0, nextAttack: 0 } },
       ],
       combat: { stat: 'Force', threshold: 7, damage: 2, variant: null, preparation: null },
+      freeOrder: false,
     }),
     accepts: ['track'],
   },

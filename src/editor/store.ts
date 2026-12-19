@@ -3,6 +3,7 @@
  * history; everything else (selection, format, measures) is view state.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { campaignIndex, type CampaignIndex } from '../model/campaign';
 import { initHistory, type History } from '../model/history';
 import { createPack } from '../model/pack';
 import type { Pack } from '../model/types';
@@ -21,8 +22,33 @@ export interface Notice {
   id: number;
 }
 
+/** A pack of the open campaign, as it was left when another pack was shown. */
+export interface CampaignEntry {
+  /** Its sub-folder in the campaign folder. */
+  dir: string;
+  history: History<Pack>;
+  assets: AssetMap;
+  dirty: boolean;
+}
+
+/**
+ * The open campaign: every pack of the campaign folder. The pack being
+ * edited lives in the editor state (history, assets, dirty); its entry is
+ * brought up to date when another pack is shown or the campaign is saved.
+ */
+export interface CampaignState {
+  /** Name of the campaign: its folder. */
+  title: string;
+  folder?: FileSystemDirectoryHandle;
+  entries: CampaignEntry[];
+  /** Index in `entries` of the pack being edited. */
+  current: number;
+}
+
 export interface EditorState {
   history: History<Pack>;
+  /** Open campaign; undefined: a pack opened alone. */
+  campaign?: CampaignState;
   assets: AssetMap;
   /** Shown in the centre; undefined shows the pack sheet. */
   view?: ViewRef;
@@ -129,6 +155,34 @@ export function subscribe(listener: () => void): () => void {
 }
 
 export const pack = (): Pack => state.history.present;
+
+/** The open campaign's entries with the pack being edited as it is now. */
+export function campaignEntries(s: EditorState = state): CampaignEntry[] {
+  const c = s.campaign;
+  if (!c) return [];
+  return c.entries.map((e, i) => (i === c.current ? { ...e, history: s.history, assets: s.assets, dirty: s.dirty } : e));
+}
+
+let indexCache: { campaign: CampaignState; present: Pack; index: CampaignIndex } | undefined;
+
+/**
+ * The packs of the open campaign as references read them, the pack being
+ * edited included as it is now; undefined when the pack is opened alone.
+ */
+export function campaignIndexOf(s: EditorState = state): CampaignIndex | undefined {
+  const c = s.campaign;
+  if (!c) return undefined;
+  if (indexCache?.campaign === c && indexCache.present === s.history.present) return indexCache.index;
+  const index = campaignIndex(
+    c.title,
+    c.entries.map((e, i) => (i === c.current ? s.history.present : e.history.present)),
+  );
+  indexCache = { campaign: c, present: s.history.present, index };
+  return index;
+}
+
+/** Something of the pack, or of another pack of the campaign, is not saved to a file yet. */
+export const anyDirty = (s: EditorState = state): boolean => s.dirty || (s.campaign?.entries.some((e, i) => i !== s.campaign!.current && e.dirty) ?? false);
 
 /** Subscribes a component to a slice of the state. */
 export function useStore<T>(select: (s: EditorState) => T): T {

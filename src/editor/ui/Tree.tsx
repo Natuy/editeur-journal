@@ -5,6 +5,7 @@ import { formatDays } from '../../model/pack';
 import type { Sheet } from '../../model/types';
 import * as actions from '../actions';
 import { useStore } from '../store';
+import { CampaignTree } from './Campaign';
 
 /** Buttons of a sheet's views (faces, or open spreads). */
 function ViewButtons({ sheet }: { sheet: Sheet }) {
@@ -73,6 +74,7 @@ export function Tree() {
 
   return (
     <nav class="tree" aria-label="Arborescence du pack">
+      <CampaignTree />
       <button type="button" class={`tree-pack${view || dataPanel || page ? '' : ' current'}`} onClick={actions.showPack}>
         <small>Pack {pack.number}</small>
         {pack.title || 'Sans titre'}

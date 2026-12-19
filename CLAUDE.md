@@ -5,9 +5,11 @@ Ce dépôt contient l'éditeur qui permet aux auteurs de créer des **packs** d'
 ## Sources de vérité
 
 - `docs/cahier-des-charges.md` : catalogue des 41 composants, cahier des charges, décisions, questions ouvertes et lots. **À lire avant toute tâche.** En cas de doute, ce document l'emporte sur ce fichier.
+- `docs/cahier-des-charges-hub-expeditions.md` : évolutions hub, expéditions et campagne (lots 6 à 10, catalogue porté à 51 composants). Complète le premier cahier des charges sans rien en retirer.
 - `docs/prototype/creuxval.html` : prototype jouable du pack 1, « Le chant sous Creuxval ». C'est la **référence visuelle** : polices, couleurs et styles des composants en sont repris. C'est aussi le **test de réception** : chaque lot se termine quand l'éditeur reproduit une partie plus grande de ce pack à l'identique.
+- `docs/prototype/campagne.html` : prototype jouable de la campagne (Creuxval, le hub de Salicorne, les expéditions du Gué-Noir et des Varlet). Référence visuelle et test de réception des lots 6 à 10.
 
-Ne modifie pas ces deux fichiers sauf si la tâche le demande. Si une décision prise pendant une tâche contredit le cahier des charges, signale-le dans la description de la PR.
+Ne modifie pas ces fichiers sauf si la tâche le demande. Si une décision prise pendant une tâche contredit le cahier des charges, signale-le dans la description de la PR.
 
 ## Vocabulaire
 

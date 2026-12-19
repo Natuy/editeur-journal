@@ -5,7 +5,7 @@
  */
 import { parse, serialize } from '../model/file';
 import { makeAsset, type Asset } from './assets';
-import { getState, subscribe, type EditorState } from './store';
+import { campaignEntries, getState, subscribe, type EditorState } from './store';
 import type { Pack } from '../model/types';
 
 const DB = 'editeur-journal';
@@ -13,11 +13,16 @@ const STORE = 'autosave';
 const KEY = 'current';
 const DELAY_MS = 800;
 
-interface Saved {
+interface SavedPack {
   json: string;
   assets: [string, Blob][];
-  folder?: FileSystemDirectoryHandle;
   dirty: boolean;
+}
+
+interface Saved extends SavedPack {
+  folder?: FileSystemDirectoryHandle;
+  /** Open campaign: every pack (the one shown is also the main entry). */
+  campaign?: { title: string; folder?: FileSystemDirectoryHandle; current: number; entries: (SavedPack & { dir: string })[] };
 }
 
 function open(): Promise<IDBDatabase> {
@@ -39,18 +44,48 @@ async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => I
 }
 
 async function write(s: EditorState): Promise<void> {
+  const c = s.campaign;
   const saved: Saved = {
     json: serialize(s.history.present),
     assets: [...s.assets].map(([path, a]) => [path, a.blob]),
     folder: s.folder,
     dirty: s.dirty,
+    ...(c
+      ? {
+          campaign: {
+            title: c.title,
+            folder: c.folder,
+            current: c.current,
+            entries: campaignEntries(s).map((e) => ({
+              dir: e.dir,
+              json: serialize(e.history.present),
+              assets: [...e.assets].map(([path, a]): [string, Blob] => [path, a.blob]),
+              dirty: e.dirty,
+            })),
+          },
+        }
+      : {}),
   };
   try {
     await run('readwrite', (store) => store.put(saved, KEY));
   } catch {
     // A folder handle may not be storable in some browsers: keep the content.
-    await run('readwrite', (store) => store.put({ ...saved, folder: undefined }, KEY));
+    const campaign = saved.campaign && { ...saved.campaign, folder: undefined };
+    await run('readwrite', (store) => store.put({ ...saved, folder: undefined, campaign }, KEY));
   }
+}
+
+async function assetsOf(list: [string, Blob][]): Promise<Map<string, Asset>> {
+  const assets = new Map<string, Asset>();
+  for (const [path, blob] of list) assets.set(path, await makeAsset(blob, path));
+  return assets;
+}
+
+export interface RestoredCampaign {
+  title: string;
+  folder?: FileSystemDirectoryHandle;
+  current: number;
+  entries: { dir: string; pack: Pack; assets: Map<string, Asset>; dirty: boolean }[];
 }
 
 export interface Restored {
@@ -58,15 +93,21 @@ export interface Restored {
   assets: Map<string, Asset>;
   folder?: FileSystemDirectoryHandle;
   dirty: boolean;
+  campaign?: RestoredCampaign;
 }
 
 export async function restore(): Promise<Restored | undefined> {
   try {
     const saved = await run<Saved | undefined>('readonly', (store) => store.get(KEY));
     if (!saved) return undefined;
-    const assets = new Map<string, Asset>();
-    for (const [path, blob] of saved.assets) assets.set(path, await makeAsset(blob, path));
-    return { pack: parse(saved.json).pack, assets, folder: saved.folder, dirty: saved.dirty };
+    const restored: Restored = { pack: parse(saved.json).pack, assets: await assetsOf(saved.assets), folder: saved.folder, dirty: saved.dirty };
+    const c = saved.campaign;
+    if (c?.entries.length) {
+      const entries = [];
+      for (const e of c.entries) entries.push({ dir: e.dir, pack: parse(e.json).pack, assets: await assetsOf(e.assets), dirty: e.dirty });
+      restored.campaign = { title: c.title, folder: c.folder, current: Math.min(c.current, entries.length - 1), entries };
+    }
+    return restored;
   } catch {
     return undefined;
   }
@@ -78,7 +119,14 @@ export function startAutosave(): void {
   let last = getState();
   subscribe(() => {
     const s = getState();
-    if (s.history.present === last.history.present && s.assets === last.assets && s.folder === last.folder && s.dirty === last.dirty) return;
+    if (
+      s.history.present === last.history.present &&
+      s.assets === last.assets &&
+      s.folder === last.folder &&
+      s.dirty === last.dirty &&
+      s.campaign === last.campaign
+    )
+      return;
     last = s;
     clearTimeout(timer);
     timer = setTimeout(() => void write(getState()), DELAY_MS);

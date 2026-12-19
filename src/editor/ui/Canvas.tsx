@@ -9,7 +9,7 @@ import { refNumbers } from '../../model/refs';
 import { packSheetOf, RenderContext, type RenderContextValue } from '../../render/context';
 import { Face } from '../../render/Face';
 import * as actions from '../actions';
-import { useStore } from '../store';
+import { campaignIndexOf, useStore } from '../store';
 import { InlineEditor } from './InlineEditor';
 import { ChecksPage, MapPage, PlayPage } from './Pages';
 import { Palette } from './Palette';
@@ -34,9 +34,19 @@ export function useRenderContext(selectedId?: string): RenderContextValue {
   const assets = useStore((s) => s.assets);
   const numbers = useMemo(() => refNumbers(pack), [pack]);
   const sheet = useMemo(() => packSheetOf(pack), [pack]);
+  const campaign = useStore((s) => campaignIndexOf(s));
   return useMemo(
-    () => ({ numbers, data: pack.data, nightRows: pack.nightRows, pack: sheet, resolveAsset: (p: string) => assets.get(p), selectedId }),
-    [numbers, pack.data, pack.nightRows, sheet, assets, selectedId],
+    () => ({
+      numbers,
+      data: pack.data,
+      nightRows: pack.nightRows,
+      pack: sheet,
+      resolveAsset: (p: string) => assets.get(p),
+      selectedId,
+      campaign,
+      markRefs: true,
+    }),
+    [numbers, pack.data, pack.nightRows, sheet, assets, selectedId, campaign],
   );
 }
 

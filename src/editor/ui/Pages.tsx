@@ -5,19 +5,20 @@ import { buildStepMap } from '../../model/stepmap';
 import { Player } from '../../player/Player';
 import { StepMap, StepMapKey } from '../../render/StepMap';
 import * as actions from '../actions';
-import { getState, useStore } from '../store';
+import { campaignIndexOf, getState, useStore } from '../store';
 
-/** Issues of the pack, recomputed when the pack or the overflow measures change. */
+/** Issues of the pack, recomputed when the pack, the other packs of the campaign or the overflow measures change. */
 export function useIssues(): Issue[] {
   const pack = useStore((s) => s.history.present);
   const overflow = useStore((s) => s.overflow);
-  return useMemo(() => runChecks(pack, overflow), [pack, overflow]);
+  const campaign = useStore((s) => campaignIndexOf(s));
+  return useMemo(() => runChecks(pack, overflow, campaign), [pack, overflow, campaign]);
 }
 
 /** Issues of the current state, outside components (export). */
 export function currentIssues(): Issue[] {
   const s = getState();
-  return runChecks(s.history.present, s.overflow);
+  return runChecks(s.history.present, s.overflow, campaignIndexOf(s));
 }
 
 export function MapPage() {

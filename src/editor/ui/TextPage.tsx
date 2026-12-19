@@ -21,7 +21,7 @@ import {
 } from '../../model/texts';
 import * as actions from '../actions';
 import { autoTypography, setAutoTypography } from '../typing';
-import { useStore } from '../store';
+import { campaignIndexOf, useStore } from '../store';
 
 /** Asks the search field of the page, when shown, to take the focus (Ctrl+Maj+F). */
 export function requestSearchFocus(): void {
@@ -96,7 +96,8 @@ export function TextPage() {
     return () => window.removeEventListener('editeur:search-focus', focus);
   }, []);
 
-  const ctx: InlineContext = useMemo(() => ({ data: pack.data, numbers: refNumbers(pack), packTitle: pack.title }), [pack]);
+  const campaign = useStore((s) => campaignIndexOf(s));
+  const ctx: InlineContext = useMemo(() => ({ data: pack.data, numbers: refNumbers(pack), packTitle: pack.title, campaign }), [pack, campaign]);
   const entries = useMemo(() => collectTexts(pack), [pack]);
   const found: Found[] = useMemo(
     () =>

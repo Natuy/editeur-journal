@@ -4,19 +4,31 @@ import { EFFECT_TARGET_LABELS, EFFECT_VERB_LABELS, EFFECT_VERB_SYMBOLS, effectTa
 import { proposedEffects, readChecks } from '../../model/effects';
 import { EFFECT_VERBS, type Block, type Effect, type EffectTargetKind, type Pack } from '../../model/types';
 import * as actions from '../actions';
+import { campaignIndexOf, useStore } from '../store';
 import { CombatEditor } from './CombatEditor';
 
-const targetKey = (t: Effect['target']) => `${t.kind}|${t.id}|${t.outcome ?? ''}`;
+const targetKey = (t: Effect['target']) => `${t.kind}|${t.id}|${t.outcome ?? ''}|${t.pack ?? ''}`;
 
 function parseTarget(key: string): Effect['target'] {
-  const [kind, id, outcome] = key.split('|');
-  return outcome ? { kind: kind as EffectTargetKind, id, outcome } : { kind: kind as EffectTargetKind, id };
+  const [kind, id, outcome, pack] = key.split('|');
+  const target: Effect['target'] = { kind: kind as EffectTargetKind, id };
+  if (outcome) target.outcome = outcome;
+  if (pack) target.pack = pack;
+  return target;
 }
 
 export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
   const effects = block.effects ?? [];
-  const targets = effectTargets(pack);
-  const groups = [...new Set(targets.map((t) => t.kind))];
+  const campaign = useStore((s) => campaignIndexOf(s));
+  const targets = effectTargets(pack, campaign);
+  // One group per kind, then one per kind and other pack of the campaign.
+  const groupOf = (t: { kind: EffectTargetKind; pack?: string }) => `${t.kind}|${t.pack ?? ''}`;
+  const groups = [...new Set(targets.map(groupOf))];
+  const groupLabel = (g: string) => {
+    const [kind, other] = g.split('|');
+    const label = EFFECT_TARGET_LABELS[kind as EffectTargetKind];
+    return other ? `${label} · ${campaign?.packs.get(other)?.shortTitle ?? 'autre pack'}` : label;
+  };
   const set = (next: Effect[], field: string) => actions.setEffects(block.id, next, field);
   const update = (i: number, patch: Partial<Effect>) => set(effects.map((e, j) => (j === i ? { ...e, ...patch } : e)), `${i}`);
   const choices = conditionChoices(pack, block.id);
@@ -53,11 +65,13 @@ export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
             ))}
           </select>
           <select aria-label="Élément" value={targetKey(e.target)} onChange={(ev) => update(i, { target: parseTarget(ev.currentTarget.value) })}>
-            {!effectTargetName(pack, e.target) && <option value={targetKey(e.target)}>Élément supprimé</option>}
+            {!targets.some((t) => targetKey(t) === targetKey(e.target)) && (
+              <option value={targetKey(e.target)}>{effectTargetName(pack, e.target, campaign) ?? 'Élément supprimé'}</option>
+            )}
             {groups.map((g) => (
-              <optgroup key={g} label={EFFECT_TARGET_LABELS[g]}>
+              <optgroup key={g} label={groupLabel(g)}>
                 {targets
-                  .filter((t) => t.kind === g)
+                  .filter((t) => groupOf(t) === g)
                   .map((t) => (
                     <option key={targetKey(t)} value={targetKey(t)}>
                       {t.name}
@@ -112,7 +126,7 @@ export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
           <h3>Mots-clés sans effet</h3>
           {proposals.map((p) => (
             <button type="button" class="small" key={targetKey(p.target)} onClick={() => set([...effects, p], 'add')}>
-              + {EFFECT_VERB_LABELS[p.verb]} : {effectTargetName(pack, p.target) ?? '?'}
+              + {EFFECT_VERB_LABELS[p.verb]} : {effectTargetName(pack, p.target, campaign) ?? '?'}
             </button>
           ))}
         </div>
@@ -129,6 +143,5 @@ export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
 
 /** Keeps only the fields of an effect target (the picker items carry a name). */
 function clean(e: Effect): Effect {
-  const { kind, id, outcome } = e.target;
-  return { ...e, target: outcome ? { kind, id, outcome } : { kind, id } };
+  return { ...e, target: parseTarget(targetKey(e.target)) };
 }
