@@ -147,6 +147,17 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
               </>
             )}
           </Row>
+          <label class="effect-approx" title="La déclaration ne représente pas complètement le combat (une piste annexe, une règle qu'elle ne sait pas décrire) : l'équilibrage le rappellera">
+            <input
+              type="checkbox"
+              checked={!!combat.approximate}
+              onChange={(e) => {
+                const { approximate: _a, ...rest } = combat;
+                setCombat(e.currentTarget.checked ? { ...rest, approximate: true } : rest, 'approx');
+              }}
+            />{' '}
+            Approximatif : le combat a des règles que cette déclaration ne décrit pas
+          </label>
           <button type="button" class="small danger" onClick={() => setCombat(null, 'remove')}>
             Retirer la déclaration
           </button>

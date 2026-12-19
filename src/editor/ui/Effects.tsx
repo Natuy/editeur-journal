@@ -82,6 +82,17 @@ export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
               </option>
             ))}
           </select>
+          <label class="effect-approx" title="L'effet ne représente pas complètement ce qui a lieu : l'équilibrage le rappellera partout où il compte">
+            <input
+              type="checkbox"
+              checked={!!e.approximate}
+              onChange={(ev) => {
+                const { approximate: _a, ...rest } = effects[i];
+                set(effects.map((x, j) => (j === i ? (ev.currentTarget.checked ? { ...rest, approximate: true } : rest) : x)), `${i}.approx`);
+              }}
+            />{' '}
+            Approximatif : ne dit pas tout ce qui a lieu
+          </label>
           <button type="button" class="icon" title="Supprimer l'effet" onClick={() => set(effects.filter((_, j) => j !== i), 'remove')}>
             ×
           </button>

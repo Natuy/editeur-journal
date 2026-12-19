@@ -57,6 +57,7 @@ Les tests et les combats se déclarent comme des **effets**, à part du texte im
 
 - **Conséquences d'un test ou d'un combat** : dans l'onglet *Effets* d'une étape, le menu *Certitude* propose, en plus de *Toujours* et *Possible*, « Si réussite », « Si échec » pour chaque Balise de test de l'étape et « Si victoire », « Si défaite » pour chaque Bloc ennemi. Un Encart de conséquences propose aussi ceux de l'étape précédente.
 - **Combat d'un Bloc ennemi** : son onglet *Effets* déclare l'attaque (2d6 + caractéristique ≥ seuil, dégâts), la variante liée à un repère, la préparation (cases cochées d'office si l'on a, ou n'a pas, un repère), et pour chaque ligne de la table d'intention les PV que tu perds, ceux qu'il regagne et le modificateur de ta prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. *Remplir d'après le texte* propose une déclaration à vérifier.
+- **Approximatif** : une case, sur chaque effet et sur le combat déclaré, dit que la déclaration ne représente pas complètement ce qui a lieu (« au bout de 3 réussites », une piste annexe…). La page *Équilibrage* liste ces déclarations en tête et marque d'un ≈ chaque chiffre qui en dépend.
 
 Les contrôles signalent un combat non déclaré, une intention sans effet et un test sans conséquence (avertissements). La carte des étapes laisse de côté les effets « Si échec » et « Si défaite », comme celle du prototype.
 

@@ -5,6 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import {
+  listApproximations,
   listEnemies,
   listTests,
   resourceCurve,
@@ -28,11 +29,20 @@ function effectsText(pack: Pack, effects: Effect[]): string {
       .map((e) => {
         const name = effectTargetName(pack, e.target) ?? '?';
         const q = e.quantity.trim().replace(/^[+−-]/, '');
-        return `${EFFECT_VERB_SYMBOLS[e.verb]}${q ? `${q} ` : ' '}${name}`;
+        return `${e.approximate ? '≈ ' : ''}${EFFECT_VERB_SYMBOLS[e.verb]}${q ? `${q} ` : ' '}${name}`;
       })
       .join(', ') || '—'
   );
 }
+/** Mark of an approximate declaration, with the reminder on hover. */
+function Approx({ what }: { what: string }) {
+  return (
+    <span class="bal-approx" title={`${what} : déclaration marquée approximative par l'auteur, le chiffre ne dit pas tout.`}>
+      ≈
+    </span>
+  );
+}
+
 const pct = (x: number) => `${Math.round(x * 100)} %`;
 const one = (x: number) => x.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 
@@ -137,6 +147,11 @@ function EnemyCard({ use, settings }: { use: EnemyUse; settings: Settings }) {
           <small>{use.where}</small>
         )}
       </h4>
+      {enemy.approximate && (
+        <p class="bal-approx-note">
+          ≈ Combat déclaré approximatif : la déclaration ne décrit pas toutes ses règles. Les chances ci-dessous ne disent pas tout.
+        </p>
+      )}
       <Reading enemy={enemy} />
       {enemy.attack ? (
         <table class="bal-table">
@@ -190,6 +205,7 @@ export function BalancePage() {
   const tests = useMemo(() => listTests(pack), [pack]);
   const enemies = useMemo(() => listEnemies(pack), [pack]);
   const curve = useMemo(() => resourceCurve(pack), [pack]);
+  const approximations = useMemo(() => listApproximations(pack), [pack]);
   const set = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }));
 
   return (
@@ -220,6 +236,26 @@ export function BalancePage() {
             onChange={(damageBonus) => set({ damageBonus })}
           />
         </div>
+
+        {approximations.length > 0 && (
+          <div class="bal-approx-list" role="note">
+            <strong>
+              ≈ {approximations.length} déclaration{approximations.length > 1 ? 's' : ''} marquée{approximations.length > 1 ? 's' : ''} approximative
+              {approximations.length > 1 ? 's' : ''}
+            </strong>{' '}
+            : les chiffres qui en dépendent (signalés par ≈) ne disent pas tout.
+            <ul>
+              {approximations.map((a, i) => (
+                <li key={i}>
+                  <button type="button" class="link" onClick={() => actions.selectBlock(a.blockId)}>
+                    {a.where}
+                  </button>{' '}
+                  · {a.what}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <h3>Tests</h3>
         {tests.length ? (
@@ -264,8 +300,8 @@ export function BalancePage() {
                     </td>
                   ) : (
                     <>
-                      <td class="bal-fx">{effectsText(pack, t.success)}</td>
-                      <td class="bal-fx">{effectsText(pack, t.failure ?? [])}</td>
+                      <td class={`bal-fx${t.success.some((e) => e.approximate) ? ' bal-fx--approx' : ''}`}>{effectsText(pack, t.success)}</td>
+                      <td class={`bal-fx${t.failure?.some((e) => e.approximate) ? ' bal-fx--approx' : ''}`}>{effectsText(pack, t.failure ?? [])}</td>
                     </>
                   )}
                 </tr>
@@ -312,6 +348,7 @@ export function BalancePage() {
                     {r.ranges.map((x, i) => (
                       <td key={i} class={x.low < 0 ? 'bal-negative' : undefined} title={x.low < 0 ? 'Peut passer sous zéro' : undefined}>
                         {x.low === x.high ? x.low : `${x.low} à ${x.high}`}
+                        {x.approximate && <Approx what={`${r.name}, ${curve.groups[i]}`} />}
                       </td>
                     ))}
                   </tr>

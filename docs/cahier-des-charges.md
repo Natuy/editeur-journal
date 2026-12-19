@@ -70,7 +70,7 @@ Un seul composant suffit pour tous les combats, du Rampeur au boss : le **Bloc e
 
 Paramètres saisis : nom, PV, lignes de préparation, seuil et dégâts, pistes annexes (libellé, cases), lignes d’intention. Exemples : Rampeur (§8), Le Ver-Chantre (§16).
 
-Le texte imprimé du Bloc ennemi reste libre. Ce que fait le combat se déclare à part, comme un effet, dans l’onglet « Effets » du bloc (voir Effets des étapes) : attaque (caractéristique, seuil, dégâts), variante liée à un repère (seuil, dégâts en plus), préparation (cases cochées d’office si le joueur a, ou n’a pas, un repère), et pour chaque ligne d’intention les PV que perd le joueur, ceux que regagne l’ennemi et le modificateur de la prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. L’éditeur peut proposer une déclaration lue dans le texte, que l’auteur vérifie.
+Le texte imprimé du Bloc ennemi reste libre. Ce que fait le combat se déclare à part, comme un effet, dans l’onglet « Effets » du bloc (voir Effets des étapes) : attaque (caractéristique, seuil, dégâts), variante liée à un repère (seuil, dégâts en plus), préparation (cases cochées d’office si le joueur a, ou n’a pas, un repère), et pour chaque ligne d’intention les PV que perd le joueur, ceux que regagne l’ennemi et le modificateur de la prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. L’éditeur peut proposer une déclaration lue dans le texte, que l’auteur vérifie. Une case « approximatif » signale que la déclaration ne décrit pas toutes les règles du combat (une piste annexe comme la Berceuse, une préparation de plus).
 
 ## Fin de journée
 
@@ -232,7 +232,7 @@ Les caractéristiques, ressources et objets de la fiche personnage sont déclar�
 
 L’auteur déclare pour chaque étape ce qu’elle donne, consomme ou requiert. Le texte reste libre ; ces effets sont une donnée à part, saisie dans un onglet « Effets » du panneau de paramètres.
 
-Une ligne d’effet comporte quatre champs, et une condition facultative :
+Une ligne d’effet comporte quatre champs, une condition facultative et une case « approximatif » :
 
 | Champ | Valeurs |
 | --- | --- |
@@ -241,6 +241,7 @@ Une ligne d’effet comporte quatre champs, et une condition facultative :
 | Quantité | Nombre ou fourchette (« +2 à +4 »), facultatif pour un repère |
 | Certitude | Toujours, ou Possible (dépend d’un choix, d’un test ou d’un dé) |
 | Condition | Facultative, rend l’effet possible : Si réussite ou Si échec d’une Balise de test de l’étape, Si victoire ou Si défaite contre un Bloc ennemi de l’étape |
+| Approximatif | Case cochée par l’auteur quand l’effet ne représente pas complètement ce qui a lieu (une règle que les champs ne savent pas dire, comme « au bout de 3 réussites ») |
 
 - La **présence** d’un test ou d’un combat est lue dans les Balises de test et les Blocs ennemis de l’étape. Ce qu’ils **produisent** se déclare : les conséquences d’un test ou d’un combat sont des effets avec une condition (« −1 PV, Si échec : Force ND 8 »), et le combat lui-même se déclare dans l’onglet « Effets » du Bloc ennemi (voir Combat). Un test est désigné par sa caractéristique et son ND dans l’étape.
 - Un Encart de conséquences peut aussi porter les conséquences des tests et combats de l’étape précédente (« Si tu as tué le rampeur »).
@@ -276,7 +277,7 @@ L’éditeur offre cinq vues de travail et deux exports. Tous sont générés de
 - **Aperçu classeur** : le pack affiché comme dans le prototype, avec les rabats, la navigation face par face et le respect de l’ordre recto puis verso.
 - **Mode test** : l’aperçu devient jouable (compteurs, cases, dés, liste de nuit interactive) pour tester une partie sans imprimer.
 - **Carte des étapes** : générée à partir des données, avec ce que chaque étape demande, donne ou consomme, pour l’équilibrage.
-- **Équilibrage** : calculé à partir des déclarations. Il donne la chance de chaque test (2d6 + caractéristique ≥ ND, pour une caractéristique de 1 à 3) avec ses conséquences déclarées. Chaque combat déclaré est simulé (part des combats gagnés, durée, PV perdus). Pour chaque ressource, il donne la valeur la plus basse et la plus haute possibles à la fin de chaque journée, nuits et combats compris. On y règle les PV de départ, un modificateur des jets et un bonus aux dégâts.
+- **Équilibrage** : calculé à partir des déclarations. Il donne la chance de chaque test (2d6 + caractéristique ≥ ND, pour une caractéristique de 1 à 3) avec ses conséquences déclarées. Chaque combat déclaré est simulé (part des combats gagnés, durée, PV perdus). Pour chaque ressource, il donne la valeur la plus basse et la plus haute possibles à la fin de chaque journée, nuits et combats compris. On y règle les PV de départ, un modificateur des jets et un bonus aux dégâts. Les effets et combats marqués approximatifs y sont listés en tête, et chaque chiffre qui en dépend porte la marque ≈ : conséquences d’un test, chances d’un combat, et ressources à partir du jour de l’effet.
 - **Texte du pack** : tous les textes sans la mise en page, pour relire, chercher et remplacer dans tout le pack (un seul pas d’annulation, sans jamais toucher aux composants en ligne ni au rabat personnage commun) et copier le texte vers un correcteur.
 - **Export imprimable** : PDF prêt pour l’imprimeur, faces imposées en recto verso, marges et fonds perdus.
 - **Export web** : version jouable autonome, comme l’artefact actuel.

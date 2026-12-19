@@ -683,7 +683,7 @@ button.primary {
   grid-column: 2;
 }
 .effect-symbol {
-  grid-row: span 4;
+  grid-row: span 5;
   align-self: start;
   display: inline-grid;
   place-items: center;
@@ -1365,4 +1365,42 @@ button.primary {
 }
 .combat-num {
   white-space: nowrap;
+}
+.effect-approx {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--ui-mute);
+}
+.panel .effect-approx input {
+  width: auto;
+}
+.combat .effect-approx {
+  margin: 0.5rem 0;
+}
+.bal-approx {
+  color: #8a5a00;
+  font-weight: 700;
+  margin-inline-start: 0.25rem;
+  cursor: help;
+}
+.bal-approx-list,
+.bal-approx-note {
+  background: #fff6dd;
+  border: 1px solid #e6cf8a;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.92rem;
+}
+.bal-approx-list ul {
+  margin: 0.3rem 0 0;
+  padding-inline-start: 1.1rem;
+}
+.bal-approx-note {
+  margin: 0 0 0.4rem;
+}
+.bal-fx--approx {
+  background: #fff6dd;
 }
