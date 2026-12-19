@@ -1,6 +1,8 @@
 /** The faces of the current view, scaled to the zoom, with their overflow indicator. */
-import { useMemo } from 'preact/hooks';
-import { TEMPLATES, type Template } from '../../config/formats';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { faceSizeMm, TEMPLATES, type Template } from '../../config/formats';
+import { packFormat } from '../../model/pack';
+import { fitZoom } from '../zoom';
 import { describe } from '../../layout/overflow';
 import { allSheets, faceName } from '../../model/pack';
 import { refNumbers } from '../../model/refs';
@@ -36,6 +38,24 @@ export function useRenderContext(selectedId?: string): RenderContextValue {
     () => ({ numbers, data: pack.data, nightRows: pack.nightRows, pack: sheet, resolveAsset: (p: string) => assets.get(p), selectedId }),
     [numbers, pack.data, pack.nightRows, sheet, assets, selectedId],
   );
+}
+
+/** Width of an element's content box, px, kept up to date. */
+function useWidth(ref: { current: HTMLElement | null }): number {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const style = getComputedStyle(el);
+      setWidth(el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  });
+  return width;
 }
 
 /** Distance from a point to the nearest line box of an element, px. */
@@ -118,7 +138,9 @@ function onDragLeave(e: DragEvent): void {
 export function Canvas() {
   const pack = useStore((s) => s.history.present);
   const view = useStore((s) => s.view);
-  const zoom = useStore((s) => s.zoom);
+  const zoomSetting = useStore((s) => s.zoom);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const canvasWidth = useWidth(canvasRef);
   const overflow = useStore((s) => s.overflow);
   const activeFaceId = useStore((s) => s.activeFaceId);
   const selectedId = useStore((s) => s.selectedBlockId);
@@ -142,6 +164,7 @@ export function Canvas() {
   const faces = actions.viewFaces(sheet.template)[view.view] ?? [];
   const spread = faces.length > 1;
   const frameSize = (TEMPLATES[sheet.template] as Template).size;
+  const zoom = zoomSetting === 'fit' ? fitZoom(canvasWidth, faces.length * faceSizeMm(packFormat(pack), frameSize).widthMm) : zoomSetting;
 
   const onClick = (e: MouseEvent, faceId: string) => {
     if ((e.target as HTMLElement).closest('.inline-edit')) return;
@@ -168,7 +191,7 @@ export function Canvas() {
   };
 
   return (
-    <div class="canvas" style={{ '--zoom': String(zoom) }} onDblClick={(e) => onDblClick(e as unknown as MouseEvent)}>
+    <div class="canvas" ref={canvasRef} style={{ '--zoom': String(zoom) }} onDblClick={(e) => onDblClick(e as unknown as MouseEvent)}>
       <Palette />
       <RenderContext.Provider value={ctx}>
         <div class={`faces${spread ? ' spread' : ''}`}>

@@ -52,11 +52,21 @@ function FlapButton({ sheet, label }: { sheet: Sheet; label: string }) {
   );
 }
 
+/** Pages generated from the pack, in the « Outils » section. */
+const TOOLS: { page: 'map' | 'landmarks' | 'balance' | 'checks' | 'text'; label: string; title?: string }[] = [
+  { page: 'checks', label: 'Contrôles', title: 'Les problèmes du pack, en continu' },
+  { page: 'map', label: 'Carte des étapes', title: 'Ce que chaque étape demande et donne' },
+  { page: 'landmarks', label: 'Graphe des repères', title: 'Où chaque repère est obtenu et demandé' },
+  { page: 'balance', label: 'Équilibrage', title: 'Chances des tests, combats simulés, ressources jour après jour' },
+  { page: 'text', label: 'Texte du pack', title: 'Relire, rechercher et remplacer dans tout le pack (Ctrl+Maj+F)' },
+];
+
 export function Tree() {
   const pack = useStore((s) => s.history.present);
   const view = useStore((s) => s.view);
   const dataPanel = useStore((s) => s.dataPanel);
   const page = useStore((s) => s.page);
+  const toolsOpen = useStore((s) => s.toolsOpen);
   const selected = useStore((s) => s.selectedBlockId);
   const [dragged, setDragged] = useState<string | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
@@ -73,28 +83,19 @@ export function Tree() {
           {pack.data.landmarks.length} repères · {pack.data.quests.length} quêtes
         </small>
       </button>
-      <div class="tree-pages">
-        <button type="button" class={`tree-page${page === 'map' ? ' current' : ''}`} onClick={() => actions.showPage('map')}>
-          Carte des étapes
-        </button>
-        <button type="button" class={`tree-page${page === 'landmarks' ? ' current' : ''}`} onClick={() => actions.showPage('landmarks')}>
-          Graphe des repères
-        </button>
-        <button type="button" class={`tree-page${page === 'balance' ? ' current' : ''}`} onClick={() => actions.showPage('balance')}>
-          Équilibrage
-        </button>
-        <button type="button" class={`tree-page${page === 'checks' ? ' current' : ''}`} onClick={() => actions.showPage('checks')}>
-          Contrôles
-        </button>
-        <button
-          type="button"
-          class={`tree-page${page === 'text' ? ' current' : ''}`}
-          title="Relire, rechercher et remplacer dans tout le pack (Ctrl+Maj+F)"
-          onClick={() => actions.showPage('text')}
-        >
-          Texte du pack
-        </button>
-      </div>
+      <details class="tree-tools" open={toolsOpen} onToggle={(e) => actions.setToolsOpen((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary>
+          Outils
+          {page && page !== 'play' && <small> · {TOOLS.find((t) => t.page === page)?.label}</small>}
+        </summary>
+        <div class="tree-pages">
+          {TOOLS.map((t) => (
+            <button key={t.page} type="button" class={`tree-page${page === t.page ? ' current' : ''}`} title={t.title} onClick={() => actions.showPage(t.page)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </details>
       <div class="tree-folder">
         <div class="tree-sheet-head">
           <span>

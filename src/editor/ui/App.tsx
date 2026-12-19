@@ -62,9 +62,11 @@ export function App() {
   useEffect(() => applyFormat(format), [format]);
   const collapsed = useStore((s) => s.treeCollapsed);
   const panelWidth = useStore((s) => s.panelWidth);
+  // Generated pages (tools, test mode) have nothing to set in the parameter column: they take its room.
+  const noPanel = useStore((s) => s.page !== undefined);
   return (
     <>
-      <div class={`app${collapsed ? ' app--tree-collapsed' : ''}`} style={{ '--panel-w': `${panelWidth}px` }}>
+      <div class={`app${collapsed ? ' app--tree-collapsed' : ''}${noPanel ? ' app--no-panel' : ''}`} style={{ '--panel-w': `${panelWidth}px` }}>
         <Toolbar />
         <aside class="left">
           <button

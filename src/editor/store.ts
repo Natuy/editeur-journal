@@ -37,7 +37,12 @@ export interface EditorState {
   dataPanel: boolean;
   /** Generated page shown in the centre in place of the faces. */
   page?: 'map' | 'checks' | 'play' | 'landmarks' | 'text' | 'balance';
-  zoom: number;
+  /** Scale of the faces; « fit »: as large as the centre's width allows. */
+  zoom: number | 'fit';
+  /** The component palette is unfolded above the faces. */
+  paletteOpen: boolean;
+  /** The « Outils » section of the tree (generated pages) is unfolded. */
+  toolsOpen: boolean;
   /** The tree column is folded to a thin strip. */
   treeCollapsed: boolean;
   /** Width of the parameter column, px (screen layout). */
@@ -65,22 +70,30 @@ export interface EditorState {
 const LAYOUT_KEY = 'editeur-journal/layout';
 export const PANEL_WIDTH = { min: 300, max: 900, default: 360 };
 
-function readLayout(): { treeCollapsed: boolean; panelWidth: number } {
+type Layout = Pick<EditorState, 'treeCollapsed' | 'panelWidth' | 'zoom' | 'paletteOpen' | 'toolsOpen'>;
+const DEFAULT_LAYOUT: Layout = { treeCollapsed: false, panelWidth: PANEL_WIDTH.default, zoom: 'fit', paletteOpen: false, toolsOpen: false };
+
+function readLayout(): Layout {
   try {
     const saved = JSON.parse(globalThis.localStorage?.getItem(LAYOUT_KEY) ?? '{}');
     const width = Number(saved.panelWidth);
+    const zoom = saved.zoom === 'fit' || [0.5, 0.75, 1].includes(saved.zoom) ? saved.zoom : DEFAULT_LAYOUT.zoom;
     return {
       treeCollapsed: saved.treeCollapsed === true,
       panelWidth: Number.isFinite(width) ? Math.min(PANEL_WIDTH.max, Math.max(PANEL_WIDTH.min, width)) : PANEL_WIDTH.default,
+      zoom,
+      paletteOpen: saved.paletteOpen === true,
+      toolsOpen: saved.toolsOpen === true,
     };
   } catch {
-    return { treeCollapsed: false, panelWidth: PANEL_WIDTH.default };
+    return DEFAULT_LAYOUT;
   }
 }
 
 export function saveLayout(): void {
   try {
-    localStorage.setItem(LAYOUT_KEY, JSON.stringify({ treeCollapsed: state.treeCollapsed, panelWidth: state.panelWidth }));
+    const { treeCollapsed, panelWidth, zoom, paletteOpen, toolsOpen } = state;
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify({ treeCollapsed, panelWidth, zoom, paletteOpen, toolsOpen }));
   } catch {
     // Layout is a comfort: nothing to report.
   }
@@ -89,7 +102,6 @@ export function saveLayout(): void {
 let state: EditorState = {
   history: initHistory(createPack()),
   assets: new Map(),
-  zoom: 0.75,
   ...readLayout(),
   overflow: new Map(),
   blockSizes: new Map(),

@@ -45,9 +45,16 @@ Un pack est un dossier : `pack.json` (le contenu) et `images/` (les illustration
 - La copie de travail est sauvegardée automatiquement dans le navigateur.
 - Les fichiers des formats 1 et 2 (lots 1 et 2) s'ouvrent toujours : ils sont convertis au format 3 à l'ouverture, et reçoivent une chemise par défaut.
 
+## Interface
+
+- **Arborescence** à gauche : le pack, ses données, puis la section repliable *Outils* (Contrôles, Carte des étapes, Graphe des repères, Équilibrage, Texte du pack), la chemise, les feuilles et les rabats.
+- **Faces** au centre. Le bouton *+ Composants* déplie la palette (cliquer pour ajouter, ou glisser sur la face) ; « / » dans un texte ouvre la même liste. Le zoom *Ajuster*, par défaut, fait tenir la face ou la double page dans la largeur disponible.
+- **Paramètres** à droite. Sur une page des *Outils* et en mode test, cette colonne est masquée : la page prend toute la largeur.
+- La disposition (arborescence repliée, largeur de la colonne, zoom, palette et *Outils* dépliés) est gardée par le navigateur.
+
 ## Texte du pack
 
-La page *Texte du pack* (arborescence, ou Ctrl+Maj+F) montre tous les textes du pack sans la mise en page, dans l'ordre de l'arborescence : faces, fiche du pack, lignes de nuit communes et données du pack. On y relit, on cherche (avec ou sans majuscules et accents, mot entier) et on remplace dans tout le pack en un seul pas d'annulation. Les composants en ligne et les renvois ne sont jamais modifiés par un remplacement ; le rabat personnage, commun à tous les packs, non plus. *Copier tout le texte* sert à passer le pack dans un correcteur orthographique.
+La page *Texte du pack* (section *Outils* de l'arborescence, ou Ctrl+Maj+F) montre tous les textes du pack sans la mise en page, dans l'ordre de l'arborescence : faces, fiche du pack, lignes de nuit communes et données du pack. On y relit, on cherche (avec ou sans majuscules et accents, mot entier) et on remplace dans tout le pack en un seul pas d'annulation. Les composants en ligne et les renvois ne sont jamais modifiés par un remplacement ; le rabat personnage, commun à tous les packs, non plus. *Copier tout le texte* sert à passer le pack dans un correcteur orthographique.
 
 La typographie française est appliquée pendant la saisie (espace insécable avant « ; : ! ? » et dans les guillemets, guillemets « » pour "…", « … » pour « ... »), et peut être corrigée en une fois sur tout le pack depuis la même page. La correction pendant la saisie se désactive sur cette page.
 
@@ -61,7 +68,7 @@ Les tests et les combats se déclarent comme des **effets**, à part du texte im
 
 Les contrôles signalent un combat non déclaré, une intention sans effet et un test sans conséquence (avertissements). La carte des étapes laisse de côté les effets « Si échec » et « Si défaite », comme celle du prototype.
 
-La page *Équilibrage* (arborescence) calcule ce que les dés font du pack, à partir de ces déclarations :
+La page *Équilibrage* (section *Outils* de l'arborescence) calcule ce que les dés font du pack, à partir de ces déclarations :
 
 - **Tests** : la chance de réussir chaque Balise de test (2d6 + caractéristique ≥ ND), pour une caractéristique de 1 à 3, et ses conséquences déclarées.
 - **Combats** : chaque combat déclaré est joué 4 000 fois : part des combats gagnés, durée, PV perdus.

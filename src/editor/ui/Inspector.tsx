@@ -504,10 +504,12 @@ export function Inspector() {
   const selectedId = useStore((s) => s.selectedBlockId);
   const sheetId = useStore((s) => s.inspectSheetId);
   const dataPanel = useStore((s) => s.dataPanel);
+  const revision = useStore((s) => s.externalRevision);
   const block = selectedId ? findBlock(pack, selectedId)?.block : undefined;
   if (block) return <BlockPanel block={block} pack={pack} />;
   if (dataPanel) return <DataPanel pack={pack} />;
   const sheet = allSheets(pack).find((s) => s.id === sheetId);
-  if (sheet) return <SheetPanel sheet={sheet} pack={pack} />;
+  // One panel per sheet: its fields start from that sheet's values (and again after an undo).
+  if (sheet) return <SheetPanel key={`${sheet.id}:${revision}`} sheet={sheet} pack={pack} />;
   return <PackPanel pack={pack} />;
 }
