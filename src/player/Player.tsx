@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { faceSizeMm, TEMPLATES, type Template } from '../config/formats';
-import { packFormat } from '../model/pack';
+import { packFormat, readingSheets, sheetLabel } from '../model/pack';
 import { refNumbers } from '../model/refs';
 import type { Pack, Sheet } from '../model/types';
 import { packSheetOf, RenderContext, type PlayState, type PlayValue, type RenderContextValue, type ResolvedAsset } from '../render/context';
@@ -31,9 +31,10 @@ export function playerViews(pack: Pack): PlayerView[] {
     });
   };
   const folder = viewsOf(pack.folder, 'Chemise');
-  const sheets = pack.sheets.flatMap((s) =>
-    viewsOf(s, s.role === 'creation' ? 'Création' : s.days.length > 1 ? `Jours ${s.days[0]}–${s.days[s.days.length - 1]}` : `Jour ${s.days[0] ?? ''}`),
-  );
+  // A hub's sheets in the order of its groups (reference, locations, events).
+  const sheets = readingSheets(pack)
+    .filter((s) => s !== pack.folder)
+    .flatMap((s) => viewsOf(s, sheetLabel(pack, s)));
   return [folder[0], ...sheets, ...folder.slice(1)];
 }
 

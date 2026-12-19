@@ -33,8 +33,8 @@ export function useRenderContext(selectedId?: string): RenderContextValue {
   const pack = useStore((s) => s.history.present);
   const assets = useStore((s) => s.assets);
   const numbers = useMemo(() => refNumbers(pack), [pack]);
-  const sheet = useMemo(() => packSheetOf(pack), [pack]);
   const campaign = useStore((s) => campaignIndexOf(s));
+  const sheet = useMemo(() => packSheetOf(pack, campaign), [pack, campaign]);
   return useMemo(
     () => ({
       numbers,

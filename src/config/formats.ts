@@ -114,6 +114,16 @@ export const TEMPLATES = {
     faceRoles: ['cover', 'defeat', 'review', 'back'],
     size: 'folder',
   },
+  /** Chemise of a hub: face 3 is the departure (choice of the expedition); the chemise stays open during the expeditions. */
+  hubFolder: {
+    id: 'hubFolder',
+    label: 'Chemise de hub',
+    layout: ['Couverture', 'Défaite', 'Départ', 'Dos'],
+    folio: true,
+    folios: ['Face 1', 'Face 2 · les feuilles du pack se glissent ici', 'Face 3', 'Face 4'],
+    faceRoles: ['cover', 'defeat', 'departure', 'back'],
+    size: 'folder',
+  },
   questFlap: { id: 'questFlap', label: 'Rabat quêtes', layout: ['Rabat quêtes'], folio: false, size: 'quest', title: 'Quêtes' },
   characterFlap: {
     id: 'characterFlap',

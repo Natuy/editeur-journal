@@ -660,7 +660,7 @@ function PackNumber({ block }: Props<'packNumber'>) {
   const { pack } = useRender();
   return (
     <p class="pack-number" {...useBlockAttrs(block)}>
-      Pack {pack.number}
+      {pack.numberLabel}
     </p>
   );
 }
@@ -724,7 +724,10 @@ function NextPack({ block }: Props<'nextPack'>) {
 
 function EchoLine({ block }: Props<'echoLine'>) {
   const { data } = useRender();
-  const echo = data.echoes.find((e) => e.id === block.params.echo);
+  // Variant « état »: a state of the hub, drawn as an echo line.
+  const echo = block.params.state
+    ? (data.hubStates.find((h) => h.id === block.params.state) ?? { subject: 'État introuvable', outcomes: [] as string[] })
+    : data.echoes.find((e) => e.id === block.params.echo);
   return (
     <div class="echo-line" {...useBlockAttrs(block)}>
       <span>{echo?.subject ?? 'Écho introuvable'}</span>

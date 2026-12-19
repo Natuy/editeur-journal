@@ -142,12 +142,17 @@ function refreshValue<T>(value: T, index: CampaignIndex): T {
   return value;
 }
 
+const titleIn = (index: CampaignIndex, pack: string, old: string) => otherPack(index, pack)?.title ?? old;
+
 function refreshLinks(links: PackLinks, index: CampaignIndex): PackLinks {
-  const title = (pack: string, old: string) => otherPack(index, pack)?.title ?? old;
-  const hub = links.hub && title(links.hub.pack, links.hub.title) !== links.hub.title ? { ...links.hub, title: title(links.hub.pack, links.hub.title) } : links.hub;
-  const expeditions = links.expeditions.map((e) => (title(e.pack, e.title) !== e.title ? { ...e, title: title(e.pack, e.title) } : e));
-  if (hub === links.hub && expeditions.every((e, k) => e === links.expeditions[k])) return links;
-  return { hub, expeditions };
+  const hub = links.hub && titleIn(index, links.hub.pack, links.hub.title) !== links.hub.title ? { ...links.hub, title: titleIn(index, links.hub.pack, links.hub.title) } : links.hub;
+  return hub === links.hub ? links : { hub };
+}
+
+/** The hub's expeditions with the current titles of their packs. */
+function refreshExpeditions(data: PackData, index: CampaignIndex): PackData {
+  const expeditions = data.expeditions.map((e) => (titleIn(index, e.pack, e.title) !== e.title ? { ...e, title: titleIn(index, e.pack, e.title) } : e));
+  return expeditions.every((e, k) => e === data.expeditions[k]) ? data : { ...data, expeditions };
 }
 
 /**
@@ -158,7 +163,7 @@ export function refreshCrossRefs(pack: Pack, index: CampaignIndex): Pack {
   const sheets = refreshValue(pack.sheets, index);
   const folder = refreshValue(pack.folder, index);
   const questFlap = refreshValue(pack.questFlap, index);
-  const data = refreshValue(pack.data, index);
+  const data = refreshExpeditions(refreshValue(pack.data, index), index);
   const links = refreshLinks(pack.links, index);
   if (sheets === pack.sheets && folder === pack.folder && questFlap === pack.questFlap && data === pack.data && links === pack.links) return pack;
   return { ...pack, sheets, folder, questFlap, data, links };

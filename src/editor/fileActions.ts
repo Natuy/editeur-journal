@@ -3,7 +3,8 @@ import { webExporter } from '../export/web';
 import { refreshCrossRefs } from '../model/campaign';
 import { FILE_VERSION } from '../model/file';
 import { getGame } from '../model/game';
-import { createPack } from '../model/pack';
+import { createPack, PACK_TYPE_LABELS } from '../model/pack';
+import type { PackType } from '../model/types';
 import { loadExample } from '../samples/creuxval';
 import { loadExampleCampaign } from '../samples/campaign';
 import { loadPack, notify } from './actions';
@@ -40,10 +41,10 @@ function openCampaign(c: files.LoadedCampaign, folder?: FileSystemDirectoryHandl
   if (migrated) setState({ dirty: true });
 }
 
-export function newPack(): void {
+export function newPack(type: PackType = 'linear'): void {
   if (!confirmDiscard()) return;
-  loadPack(createPack(), new Map());
-  notify('Nouveau pack créé.');
+  loadPack(createPack(type), new Map());
+  notify(`Nouveau pack créé : ${PACK_TYPE_LABELS[type].toLowerCase()}.`);
 }
 
 export async function openExample(): Promise<void> {
@@ -57,7 +58,7 @@ export async function openExampleCampaign(): Promise<void> {
   if (!confirmDiscard()) return;
   const c = await loadExampleCampaign();
   loadCampaign(c.title, c.packs);
-  notify(`Exemple ouvert : la campagne « ${c.title} » (Creuxval, puis le hub de Salicorne, encore presque vide).`);
+  notify(`Exemple ouvert : la campagne « ${c.title} » (Creuxval, puis le hub de Salicorne : son arborescence et sa chemise).`);
 }
 
 export async function openFolder(): Promise<void> {

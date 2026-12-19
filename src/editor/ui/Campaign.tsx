@@ -1,10 +1,11 @@
 /** Campaign in the interface: the packs of the open campaign (tree) and the pack's dependencies (pack sheet). */
 import type { CampaignIndex } from '../../model/campaign';
-import type { Pack, PackLink } from '../../model/types';
+import { PACK_TYPE_LABELS } from '../../model/pack';
+import { PACK_TYPES, type Pack, type PackLink, type PackType } from '../../model/types';
 import * as actions from '../actions';
 import { addCampaignPack, renameCampaign, showCampaignPack, startCampaign } from '../campaign';
 import { campaignEntries, campaignIndexOf, useStore } from '../store';
-import { NumberField, TextField } from './Fields';
+import { TextField } from './Fields';
 
 /** Top of the tree when a campaign is open: its name, then its packs; a click shows another pack. */
 export function CampaignTree() {
@@ -43,9 +44,23 @@ export function CampaignTree() {
           );
         })}
       </ol>
-      <button type="button" class="small" onClick={addCampaignPack}>
-        + Pack dans la campagne
-      </button>
+      <select
+        class="tree-campaign-add"
+        aria-label="Ajouter un pack à la campagne"
+        value=""
+        onChange={(e) => {
+          const type = e.currentTarget.value as PackType;
+          e.currentTarget.value = '';
+          if (type) addCampaignPack(type);
+        }}
+      >
+        <option value="">+ Pack dans la campagne…</option>
+        {PACK_TYPES.map((t) => (
+          <option key={t} value={t}>
+            {PACK_TYPE_LABELS[t]}
+          </option>
+        ))}
+      </select>
     </section>
   );
 }
@@ -88,47 +103,18 @@ export function PackCampaignFields({ pack }: { pack: Pack }) {
       <TextField label="Titre court" value={pack.shortTitle} placeholder={pack.title} onChange={(v) => actions.updatePack({ shortTitle: v }, 'shortTitle')} />
       <p class="muted small">Ajouté après les renvois des autres packs : « Contact au port (Salicorne) ». Vide : le titre.</p>
       <PackSelect
-        label="Part du hub"
+        label={pack.type === 'expedition' ? 'Part du hub' : 'Part du hub (expéditions)'}
         value={links.hub}
         others={others}
         none="Aucun (le pack ne part pas d'un hub)"
         onChange={(id) => setLinks({ ...links, hub: id ? (linkOf(index, id) ?? links.hub) : null }, 'hub')}
       />
-      <div class="field">
-        <span>Expéditions qui partent de ce pack</span>
-        {links.expeditions.map((e, i) => (
-          <div class="pack-expedition" key={i}>
-            <PackSelect
-              label={`Expédition ${i + 1}`}
-              value={e}
-              others={others}
-              none="Choisir un pack"
-              onChange={(id) => {
-                const link = id ? linkOf(index, id) : null;
-                if (link) setLinks({ ...links, expeditions: links.expeditions.map((x, j) => (j === i ? { ...x, ...link } : x)) }, `exp:${i}`);
-              }}
-            />
-            <NumberField
-              label="Débloquée le jour"
-              value={e.day}
-              min={1}
-              onChange={(day) => setLinks({ ...links, expeditions: links.expeditions.map((x, j) => (j === i ? { ...x, day } : x)) }, `exp:${i}:day`)}
-            />
-            <button type="button" class="small" onClick={() => setLinks({ ...links, expeditions: links.expeditions.filter((_, j) => j !== i) }, 'exp:remove')}>
-              Retirer
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          class="small"
-          disabled={!others.length}
-          title={others.length ? undefined : "Ouvre la campagne : les expéditions se choisissent parmi ses packs"}
-          onClick={() => setLinks({ ...links, expeditions: [...links.expeditions, { pack: others[0].id, title: others[0].title, day: 1 }] }, 'exp:add')}
-        >
-          + Expédition
-        </button>
-      </div>
+      {pack.type === 'hub' && (
+        <p class="muted small">
+          Les expéditions qui partent de ce hub, avec leur jour de déblocage et leur récompense, se déclarent dans « Données du pack », rubrique
+          Expéditions liées.
+        </p>
+      )}
       <TextField
         label="Ordre libre : ce qui change si le pack est joué en second"
         multiline

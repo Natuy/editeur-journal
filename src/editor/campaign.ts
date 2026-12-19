@@ -7,7 +7,7 @@ import { campaignIndex, refreshCrossRefs } from '../model/campaign';
 import { characterFlapCopy } from '../model/game';
 import { initHistory } from '../model/history';
 import { createPack } from '../model/pack';
-import type { Pack } from '../model/types';
+import type { Pack, PackType } from '../model/types';
 import { revokeAll, type AssetMap } from './assets';
 import { notify } from './actions';
 import { campaignEntries, getState, setState, type CampaignEntry, type CampaignState } from './store';
@@ -112,14 +112,16 @@ export function startCampaign(): void {
   notify('Campagne créée avec ce pack : ajoute les autres packs, puis enregistre-la dans un dossier.');
 }
 
-/** Adds a new pack to the open campaign and shows it. */
-export function addCampaignPack(): void {
+/** Adds a new pack of a type to the open campaign and shows it. An expedition starts from the campaign's hub, if it has only one. */
+export function addCampaignPack(type: PackType = 'linear'): void {
   const s = getState();
   const c = s.campaign;
   if (!c) return;
   const entries = campaignEntries(s);
-  const pack = createPack();
+  const pack = createPack(type);
   pack.number = Math.max(0, ...entries.map((e) => e.history.present.number)) + 1;
+  const hubs = entries.map((e) => e.history.present).filter((p) => p.type === 'hub');
+  if (type === 'expedition' && hubs.length === 1) pack.links = { hub: { pack: hubs[0].id, title: hubs[0].title } };
   const entry: CampaignEntry = { dir: packDir(pack, entries.map((e) => e.dir)), history: initHistory(pack), assets: new Map(), dirty: true };
   enter({ ...c, entries: [...entries, entry] }, entries.length);
   notify(`Pack ${pack.number} ajouté à la campagne.`);

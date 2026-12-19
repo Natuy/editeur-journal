@@ -42,25 +42,26 @@ const echoOf = (p: Pack, outcome: string) => {
 
 describe('schema version and migration', () => {
   it('migrates a format 3 pack to the current format once, and reports it', () => {
-    expect(FILE_VERSION).toBe(4);
+    expect(FILE_VERSION).toBe(5);
     const first = parse(packJson);
     expect(JSON.parse(packJson).version).toBe(3);
     expect(first.migratedFrom).toBe(3);
     expect(first.pack.shortTitle).toBe('');
-    expect(first.pack.links).toEqual({ hub: null, expeditions: [] });
+    expect(first.pack.links).toEqual({ hub: null });
     expect(first.pack.freeOrder).toBe('');
     expect(first.pack.id).toBe('creuxval');
     const again = parse(serialize(first.pack));
     expect(again.migratedFrom).toBeUndefined();
-    expect(JSON.parse(serialize(first.pack)).version).toBe(4);
+    expect(JSON.parse(serialize(first.pack)).version).toBe(5);
   });
 
   it('adds only the new fields to Creuxval, empty', () => {
     const original = JSON.parse(packJson).pack;
     const saved = JSON.parse(serialize(parse(packJson).pack)).pack;
     // « format » was already completed when opened, before lot 6.
-    expect(Object.keys(saved).filter((k) => !(k in original)).sort()).toEqual(['format', 'freeOrder', 'links', 'shortTitle']);
-    expect(saved).toMatchObject({ shortTitle: '', links: { hub: null, expeditions: [] }, freeOrder: '' });
+    expect(Object.keys(saved).filter((k) => !(k in original)).sort()).toEqual(['format', 'freeOrder', 'links', 'setting', 'shortTitle', 'type']);
+    expect(saved.type).toBe('linear');
+    expect(saved).toMatchObject({ shortTitle: '', links: { hub: null }, freeOrder: '' });
     expect(saved.data.resources.every((r: { shared?: boolean }) => !r.shared)).toBe(true);
   });
 
@@ -77,7 +78,7 @@ describe('schema version and migration', () => {
     delete file.pack.links;
     delete file.pack.shortTitle;
     const p = parse(JSON.stringify(file)).pack;
-    expect(p.links).toEqual({ hub: null, expeditions: [] });
+    expect(p.links).toEqual({ hub: null });
     expect(p.shortTitle).toBe('');
   });
 });
@@ -92,19 +93,25 @@ describe('references between packs', () => {
       text: 'Creuxval : méfiant (Le chant sous Creuxval)',
       strong: 'Creuxval : méfiant'.length,
     });
-    const html = render(salicorne, salicorne.sheets[0], 0, index, true);
+    const html = render(salicorne, salicorne.sheets[1], 0, index, true);
     expect(html).toContain('<b>Creuxval : méfiant</b> (Le chant sous Creuxval)');
     expect(html).not.toContain('data-missing');
-    expect(runChecks(salicorne, new Map(), index).map((i) => `${i.level} ${i.where} : ${i.message}`)).toEqual([]);
+    const issues = runChecks(salicorne, new Map(), index);
+    expect(issues.filter((i) => i.level === 'error')).toEqual([]);
+    // The expeditions of lots 9 and 10 are not in the example campaign yet.
+    expect(issues.filter((i) => i.where.includes('dépendances')).map((i) => i.message)).toEqual([
+      "L'expédition « Les otages du Gué-Noir » est absente de la campagne.",
+      "L'expédition « La crypte des Varlet » est absente de la campagne.",
+    ]);
   });
 
   it('marks the references as « pack absent » when the hub is opened alone, without blocking', () => {
     const { salicorne } = campaign();
-    const html = render(salicorne, salicorne.sheets[0], 0, undefined, true);
+    const html = render(salicorne, salicorne.sheets[1], 0, undefined, true);
     // Same printed text, kept in the reference; marked for the editor only.
     expect(plain(html)).toContain('Creuxval : méfiant (Le chant sous Creuxval)');
     expect(html).toContain('data-missing="pack"');
-    expect(render(salicorne, salicorne.sheets[0], 0)).not.toContain('data-missing');
+    expect(render(salicorne, salicorne.sheets[1], 0)).not.toContain('data-missing');
     const issues = runChecks(salicorne);
     expect(issues.filter((i) => i.level === 'error')).toEqual([]);
     expect(issues.map((i) => i.message)).toContain("Le renvoi d'écho « Creuxval : méfiant » renvoie à un pack absent : ouvre la campagne pour le vérifier.");
@@ -127,11 +134,11 @@ describe('references between packs', () => {
     creuxval.title = 'Le chant de Creuxval';
     creuxval.data.echoes.find((e) => e.id === CREUXVAL.village)!.subject = 'Le village';
     const index = campaignIndex('c', [creuxval, salicorne]);
-    expect(plain(render(salicorne, salicorne.sheets[0], 0, index))).toContain('Le village : méfiant (Le chant de Creuxval)');
+    expect(plain(render(salicorne, salicorne.sheets[1], 0, index))).toContain('Le village : méfiant (Le chant de Creuxval)');
     const refreshed = refreshCrossRefs(salicorne, index);
     expect(echoOf(refreshed, 'méfiant')).toMatchObject({ subject: 'Le village', pack: 'Le chant de Creuxval' });
     // Opened alone afterwards, the hub shows the new names.
-    expect(plain(render(refreshed, refreshed.sheets[0], 0))).toContain('Le village : méfiant (Le chant de Creuxval)');
+    expect(plain(render(refreshed, refreshed.sheets[1], 0))).toContain('Le village : méfiant (Le chant de Creuxval)');
     expect(refreshCrossRefs(refreshed, index)).toBe(refreshed);
   });
 
@@ -167,16 +174,17 @@ describe('dependencies, shared resources and « ordre libre »', () => {
     const p = createPack();
     p.id = 'gue-noir';
     p.title = 'Les otages du Gué-Noir';
-    p.links = { hub: { pack: hub.id, title: hub.title }, expeditions: [] };
+    p.links = { hub: { pack: hub.id, title: hub.title } };
     return p;
   }
 
   it('checks that a hub and its expedition declare each other', () => {
     const { salicorne } = campaign();
+    salicorne.data.expeditions = [];
     const gn = expedition(salicorne);
     const where = (p: Pack, index: CampaignIndex) => runChecks(p, new Map(), index).filter((i) => i.where === 'Fiche du pack · dépendances').map((i) => i.message);
     expect(where(gn, campaignIndex('c', [salicorne, gn]))).toEqual(['Ce pack part du hub « Salicorne, la cité du sel », qui ne le déclare pas parmi ses expéditions.']);
-    salicorne.links.expeditions = [{ pack: gn.id, title: gn.title, day: 2 }];
+    salicorne.data.expeditions = [{ id: 'x', pack: gn.id, title: gn.title, day: 2, reward: '' }];
     const index = campaignIndex('c', [salicorne, gn]);
     expect(where(gn, index)).toEqual([]);
     expect(where(salicorne, index)).toEqual([]);

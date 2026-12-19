@@ -4,11 +4,24 @@
  */
 import type { Field } from './catalog';
 import { otherPack, type CampaignIndex } from './campaign';
-import { DEFEAT_SYMBOLS, type DataRef, type Effect, type EffectTargetKind, type Pack, type PackData } from './types';
+import { DEFEAT_SYMBOLS, type DataRef, type Effect, type EffectTargetKind, type Location, type Pack, type PackData, type PackType } from './types';
 import { newId } from './ids';
 
 export function emptyData(): PackData {
-  return { landmarks: [], quests: [], tracks: [], resources: [], environments: [], defeats: [], echoes: [] };
+  return {
+    landmarks: [],
+    quests: [],
+    tracks: [],
+    resources: [],
+    environments: [],
+    defeats: [],
+    echoes: [],
+    locations: [],
+    events: [],
+    hubStates: [],
+    enemies: [],
+    expeditions: [],
+  };
 }
 
 export type DataKind = keyof PackData;
@@ -17,6 +30,8 @@ export interface DataSection {
   kind: DataKind;
   label: string;
   itemLabel: string;
+  /** Types of pack the section is shown for; all when absent (a section with items is always shown). */
+  types?: PackType[];
   fields: Field[];
   newItem: () => object;
 }
@@ -93,7 +108,7 @@ export const DATA_SECTIONS: DataSection[] = [
     label: 'Encarts de défaite',
     itemLabel: 'Encart',
     fields: [
-      { kind: 'select', key: 'symbol', label: 'Symbole', options: DEFEAT_SYMBOLS.map((s) => ({ value: s, label: s })) },
+      { kind: 'text', key: 'symbol', label: 'Symbole (dans la liste ou saisi)', suggestions: [...DEFEAT_SYMBOLS] },
       { kind: 'text', key: 'title', label: 'Titre' },
       { kind: 'richlist', key: 'text', label: 'Texte', itemLabel: 'Paragraphe' },
     ],
@@ -109,7 +124,103 @@ export const DATA_SECTIONS: DataSection[] = [
     ],
     newItem: () => ({ id: newId(), subject: 'Nouvel écho', outcomes: [] }),
   },
+  {
+    kind: 'locations',
+    label: 'Lieux (hub)',
+    itemLabel: 'Lieu',
+    types: ['hub'],
+    fields: [
+      { kind: 'number', key: 'number', label: 'Numéro', min: 0, max: 99 },
+      { kind: 'text', key: 'name', label: 'Nom' },
+      { kind: 'text', key: 'defeatSymbol', label: 'Symbole de défaite', suggestions: [...DEFEAT_SYMBOLS] },
+      {
+        kind: 'select',
+        key: 'lockKind',
+        label: "Condition d'accès",
+        options: [
+          { value: '', label: 'Aucune : ouvert dès le début' },
+          { value: 'day', label: 'Dès un jour' },
+          { value: 'event', label: 'Après un événement' },
+        ],
+      },
+      { kind: 'number', key: 'lockDay', label: 'Dès le jour', min: 1, max: 99, when: (v) => v.lockKind === 'day' },
+      { kind: 'data', key: 'lockEvent', label: 'Après l’événement', source: 'events', none: 'Choisir un événement', when: (v) => v.lockKind === 'event' },
+    ],
+    newItem: () => ({ id: newId(), number: 1, name: 'Nouveau lieu', defeatSymbol: '●', lockKind: '', lockDay: 1, lockEvent: '' }),
+  },
+  {
+    kind: 'events',
+    label: 'Événements datés (hub)',
+    itemLabel: 'Événement',
+    types: ['hub'],
+    fields: [
+      { kind: 'number', key: 'day', label: 'Jour', min: 1, max: 99 },
+      { kind: 'text', key: 'code', label: 'Code de la feuille', placeholder: 'E1' },
+      { kind: 'text', key: 'name', label: 'Nom' },
+      { kind: 'text', key: 'summary', label: 'Effet résumé (calendrier)', placeholder: "Débloque l'expédition 1" },
+    ],
+    newItem: () => ({ id: newId(), day: 1, code: '', name: 'Nouvel événement', summary: '' }),
+  },
+  {
+    kind: 'hubStates',
+    label: 'États du hub',
+    itemLabel: 'État',
+    types: ['hub'],
+    fields: [
+      { kind: 'text', key: 'subject', label: 'Sujet' },
+      { kind: 'textlist', key: 'outcomes', label: 'Issues', itemLabel: 'Issue' },
+      { kind: 'text', key: 'start', label: 'Issue de départ (vide : aucune)' },
+    ],
+    newItem: () => ({ id: newId(), subject: 'Nouvel état', outcomes: [], start: '' }),
+  },
+  {
+    kind: 'expeditions',
+    label: 'Expéditions liées (hub)',
+    itemLabel: 'Expédition',
+    types: ['hub'],
+    fields: [
+      { kind: 'data', key: 'pack', label: 'Pack de l’expédition', source: 'packs', none: 'Choisir un pack de la campagne' },
+      { kind: 'number', key: 'day', label: 'Débloquée le jour', min: 1, max: 99 },
+      { kind: 'text', key: 'reward', label: 'Récompense affichée', placeholder: '10 or de prime au Guet' },
+    ],
+    newItem: () => ({ id: newId(), pack: '', title: '', day: 1, reward: '' }),
+  },
+  {
+    kind: 'enemies',
+    label: 'Ennemis',
+    itemLabel: 'Ennemi',
+    fields: [
+      { kind: 'text', key: 'name', label: 'Nom' },
+      { kind: 'number', key: 'hp', label: 'PV', min: 1, max: 60 },
+      { kind: 'richlist', key: 'preparation', label: 'Lignes de préparation (facultatives)', itemLabel: 'Ligne' },
+      { kind: 'richtext', key: 'attack', label: 'Ton attaque : seuil, dégâts et variantes' },
+      { kind: 'text', key: 'intentDie', label: "Dé d'intention", placeholder: '1d6' },
+      { kind: 'text', key: 'intentNote', label: 'Après « Son intention »', placeholder: 'à lancer après ton action' },
+      {
+        kind: 'list',
+        key: 'intents',
+        label: "Table d'intention",
+        itemLabel: 'Ligne',
+        fields: [
+          { kind: 'text', key: 'range', label: 'Plage ou état', placeholder: '1–2, Rage…' },
+          { kind: 'richtext', key: 'text', label: 'Effet' },
+        ],
+        newItem: () => ({ range: '', text: [] }),
+      },
+    ],
+    newItem: () => ({ id: newId(), name: 'Nouvel ennemi', hp: 6, preparation: [], attack: [], intentDie: '1d6', intentNote: 'à lancer après ton action', intents: [] }),
+  },
 ];
+
+/** Label of a location's access condition: « dès le jour 4 », « après E2 »; empty when it is open. */
+export function lockLabel(data: PackData, location: Pick<Location, 'lockKind' | 'lockDay' | 'lockEvent'>): string {
+  if (location.lockKind === 'day') return `dès le jour ${location.lockDay}`;
+  if (location.lockKind === 'event') {
+    const event = data.events.find((e) => e.id === location.lockEvent);
+    return `après ${event?.code.trim() || event?.name || '?'}`;
+  }
+  return '';
+}
 
 /**
  * Characteristics, resources and objects of the character sheet, declared at

@@ -9,7 +9,7 @@ import { DEFEAT_SYMBOLS, type BlockParams, type BlockType } from './types';
 import { text } from './richtext';
 
 /** Pack data a field can point to. `checkTarget`: landmark, quest or quest step (a DataRef). */
-export type DataSource = 'environments' | 'tracks' | 'resources' | 'checkTarget' | 'defeats' | 'echoes';
+export type DataSource = 'environments' | 'tracks' | 'resources' | 'checkTarget' | 'defeats' | 'echoes' | 'events' | 'hubStates' | 'packs';
 
 interface FieldBase {
   key: string;
@@ -21,7 +21,8 @@ interface FieldBase {
 export type Field = FieldBase &
   (
     /** `refs`: « §N » and « jour N » written in it become renvois (see refs.ts). */
-    | { kind: 'text'; multiline?: boolean; placeholder?: string; refs?: boolean }
+    /** `suggestions`: values offered while typing (symbols); any value may be typed. */
+    | { kind: 'text'; multiline?: boolean; placeholder?: string; refs?: boolean; suggestions?: string[] }
     | { kind: 'richtext'; placeholder?: string }
     | { kind: 'number'; min?: number; max?: number }
     /** Number that may be left empty (null). */
@@ -71,12 +72,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
       { kind: 'number', key: 'day', label: 'Numéro du jour', min: 1 },
       { kind: 'text', key: 'subtitle', label: 'Sous-titre (facultatif)' },
       { kind: 'data', key: 'environment', label: 'Environnement', source: 'environments', none: 'Aucun' },
-      {
-        kind: 'select',
-        key: 'defeatSymbol',
-        label: 'Encart de défaite',
-        options: DEFEAT_SYMBOLS.map((s) => ({ value: s, label: s })),
-      },
+      { kind: 'text', key: 'defeatSymbol', label: 'Encart de défaite (symbole)', suggestions: [...DEFEAT_SYMBOLS] },
     ],
     defaults: () => ({ day: 1, subtitle: '', environment: '', defeatSymbol: '●' }),
   },
@@ -446,11 +442,14 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
   },
   echoLine: {
     type: 'echoLine',
-    note: 'Le sujet et les issues se saisissent dans « Données du pack », rubrique Échos.',
+    note: 'Le sujet et les issues se saisissent dans « Données du pack », rubrique Échos (ou États du hub, pour la variante « état »).',
     label: "Ligne d'écho",
     family: 'Chemise',
-    fields: [{ kind: 'data', key: 'echo', label: 'Écho déclaré', source: 'echoes', none: 'Choisir un écho' }],
-    defaults: () => ({ echo: '' }),
+    fields: [
+      { kind: 'data', key: 'echo', label: 'Écho déclaré', source: 'echoes', none: 'Choisir un écho', when: (v) => !v.state },
+      { kind: 'data', key: 'state', label: 'Variante « état » : état du hub', source: 'hubStates', none: 'Aucun (ligne d’écho)' },
+    ],
+    defaults: () => ({ echo: '', state: '' }),
   },
   sortColumns: {
     type: 'sortColumns',

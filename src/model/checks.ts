@@ -10,7 +10,7 @@ import { blockCrossRefs, otherPack, type CampaignIndex } from './campaign';
 import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
 import { richTexts } from './effects';
-import { allSheets, faceName, formatDays, stepNumbers } from './pack';
+import { allSheets, faceName, sheetLabel, stepNumbers } from './pack';
 import type { Block, Effect, Inline, Pack, RichText, Sheet } from './types';
 
 /** Rich texts inside a data item. */
@@ -36,13 +36,7 @@ export interface Issue {
   blockId?: string;
 }
 
-export function sheetLabel(pack: Pack, sheet: Sheet): string {
-  if (sheet === pack.folder || sheet.role === 'folder') return 'Chemise';
-  if (sheet.role === 'questFlap') return 'Rabat quêtes';
-  if (sheet.role === 'characterFlap') return 'Rabat personnage';
-  if (sheet.role === 'creation') return 'Création';
-  return formatDays(sheet.days);
-}
+export { sheetLabel };
 
 /** Every block of a face with its top-level block, depth first. */
 function walk(blocks: Block[], visit: (block: Block, top: Block) => void): void {
@@ -113,7 +107,9 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     const p = block.params as Record<string, unknown>;
     if (block.type === 'checkbox' && block.params.ref && refName(data, block.params.ref) === undefined)
       err(`La case « ${block.params.label || 'à cocher'} » renvoie à un élément supprimé des données du pack.`);
-    if (block.type === 'echoLine' && !echoIds.has(block.params.echo)) err("La ligne d'écho ne vise aucun écho des données du pack.");
+    if (block.type === 'echoLine' && block.params.state) {
+      if (!data.hubStates.some((h) => h.id === block.params.state)) err("La ligne d'écho vise un état du hub supprimé.");
+    } else if (block.type === 'echoLine' && !echoIds.has(block.params.echo)) err("La ligne d'écho ne vise aucun écho des données du pack.");
     if (block.type === 'defeatBox' && !data.defeats.some((d) => d.id === block.params.defeat)) err("L'encart de défaite ne vise aucun encart des données du pack.");
     if (block.type === 'dayHeader' && p.environment && !data.environments.some((e) => e.id === p.environment))
       err("L'en-tête de jour vise un environnement supprimé.");
@@ -142,18 +138,19 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   }
   const linkIssue = (level: IssueLevel, message: string) =>
     issues.push({ level, message, where: 'Fiche du pack · dépendances', data: true, sheetId: pack.sheets[0]?.id ?? '', faceIndex: 0 });
-  const links = [...(pack.links.hub ? [{ ...pack.links.hub, role: 'Le hub' }] : []), ...pack.links.expeditions.map((e) => ({ ...e, role: "L'expédition" }))];
+  const links = [...(pack.links.hub ? [{ ...pack.links.hub, role: 'Le hub', e: '' }] : []), ...pack.data.expeditions.map((x) => ({ ...x, role: "L'expédition", e: 'e' }))];
   for (const link of links) {
-    if (link.pack === pack.id) linkIssue('error', `${link.role} déclaré est ce pack lui-même.`);
+    if (!link.pack) linkIssue('error', `${link.role} déclaré${link.e} ne vise aucun pack.`);
+    else if (link.pack === pack.id) linkIssue('error', `${link.role} déclaré${link.e} est ce pack lui-même.`);
     else if (!otherPack(campaign, link.pack))
-      linkIssue('warning', `${link.role} « ${packName(link.pack, link.title)} » est absent${campaign ? ' de la campagne' : ' : ouvre la campagne pour le vérifier'}.`);
+      linkIssue('warning', `${link.role} « ${packName(link.pack, link.title)} » est absent${link.e}${campaign ? ' de la campagne' : ' : ouvre la campagne pour le vérifier'}.`);
   }
   if (campaign) {
     // Each side of a dependency is declared by its own pack: they must agree.
     const hub = pack.links.hub && otherPack(campaign, pack.links.hub.pack);
-    if (hub && !hub.links.expeditions.some((e) => e.pack === pack.id))
+    if (hub && !hub.data.expeditions.some((e) => e.pack === pack.id))
       linkIssue('warning', `Ce pack part du hub « ${hub.title} », qui ne le déclare pas parmi ses expéditions.`);
-    for (const e of pack.links.expeditions) {
+    for (const e of pack.data.expeditions) {
       const exp = otherPack(campaign, e.pack);
       if (exp && exp.links.hub?.pack !== pack.id) linkIssue('warning', `L'expédition « ${exp.title} » ne déclare pas ce pack comme son hub.`);
     }
@@ -182,6 +179,14 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   }
   for (const row of pack.nightRows) for (const message of new Set(allStrings(row).flatMap((t) => brokenRefs(t, refIdx, refNums)))) dataIssue(message, 'Fiche du pack · lignes de nuit communes');
   for (const message of brokenRefs(pack.newRule, refIdx, refNums)) dataIssue(message, 'Fiche du pack · règle nouvelle');
+
+  // ---- Une feuille de lieu ou d'événement vise un lieu ou un événement déclaré ----
+  for (const sheet of pack.sheets) {
+    if (sheet.role === 'location' && !data.locations.some((l) => l.id === sheet.item))
+      add('error', "La feuille de lieu ne vise aucun lieu des données du pack : choisis-le dans les paramètres de la feuille.", sheet, 0);
+    if (sheet.role === 'event' && !data.events.some((e) => e.id === sheet.item))
+      add('error', "La feuille d'événement ne vise aucun événement des données du pack : choisis-le dans les paramètres de la feuille.", sheet, 0);
+  }
 
   // ---- Un jour n'a pas d'en-tête ou pas de bandeau de fin ----
   const days = new Map<number, { header: boolean; banner: boolean; sheet: Sheet; faceIndex: number }>();
@@ -229,7 +234,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   for (const { block } of places)
     (block.effects ?? []).forEach((e) => e.target.kind === 'echo' && e.verb !== 'requires' && e.verb !== 'consumes' && attributed.add(e.target.id));
   for (const { sheet, faceIndex, top, block } of places) {
-    if (block.type !== 'echoLine' || !echoIds.has(block.params.echo) || attributed.has(block.params.echo)) continue;
+    if (block.type !== 'echoLine' || block.params.state || !echoIds.has(block.params.echo) || attributed.has(block.params.echo)) continue;
     const echo = data.echoes.find((e) => e.id === block.params.echo)!;
     add('warning', `L'écho « ${echo.subject} » n'a pas de règle d'attribution (effet « Donne » sur cet écho, dans les Récompenses par exemple).`, sheet, faceIndex, top, block);
   }
