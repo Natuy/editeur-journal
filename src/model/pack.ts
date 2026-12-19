@@ -8,7 +8,7 @@ import { emptyData } from './data';
 import { characterFlapCopy } from './game';
 import { newId } from './ids';
 import { showRefs } from './richtext';
-import type { Block, BlockParams, BlockType, Face, NightRow, Pack, PackData, Sheet, SheetRole, TemplateId } from './types';
+import type { Block, BlockParams, BlockType, Face, HubEvent, Location, NightRow, Pack, PackData, PackType, Sheet, SheetRole, TemplateId } from './types';
 
 export { newId };
 
@@ -59,10 +59,10 @@ export function createQuestFlap(): Sheet {
   return createSheet('questFlap', 'questFlap');
 }
 
-/** Chemise with its usual components on each face. */
-export function createFolder(): Sheet {
-  const folder = createSheet('folder', 'folder');
-  const [cover, defeat, review, back] = folder.faces;
+/** Chemise with its usual components on each face; a hub's has the departure as face 3. */
+export function createFolder(type: PackType = 'linear'): Sheet {
+  const folder = createSheet(type === 'hub' ? 'hubFolder' : 'folder', 'folder');
+  const [cover, defeat, third, back] = folder.faces;
   cover.blocks = [
     createBlock('faceNote', { text: 'Face 1 · couverture' }),
     createBlock('packNumber'),
@@ -74,39 +74,178 @@ export function createFolder(): Sheet {
     createBlock('faceNote', { text: 'Face 2 · revers de la couverture' }),
     createBlock('pageTitle', { text: 'Si tu tombes' }),
   ];
-  review.blocks = [
-    createBlock('faceNote', { text: 'Face 3 · visible une fois toutes les feuilles jouées' }),
-    createBlock('pageTitle', { text: 'Bilan' }),
-  ];
+  third.blocks =
+    type === 'hub'
+      ? [createBlock('faceNote', { text: "Face 3 · s'ouvre au dernier jour, après l'événement du départ" }), createBlock('pageTitle', { text: 'Le départ' })]
+      : [
+          createBlock('faceNote', { text: type === 'expedition' ? "Face 3 · visible une fois l'expédition finie" : 'Face 3 · visible une fois toutes les feuilles jouées' }),
+          createBlock('pageTitle', { text: 'Bilan' }),
+        ];
   back.blocks = [
-    createBlock('faceNote', { text: 'Face 4 · dos, visible chemise fermée' }),
+    createBlock('faceNote', { text: type === 'linear' ? 'Face 4 · dos, visible chemise fermée' : 'Face 4 · dos' }),
     createBlock('pageTitle', { text: 'Titre du pack' }),
     createBlock('sectionTitle', { text: 'Échos' }),
+    ...(type === 'hub' ? [createBlock('sectionTitle', { text: 'État de la ville' }), createBlock('faceNote', { text: 'Coché au fil des retours.' })] : []),
     createBlock('sectionTitle', { text: 'Journal' }),
     createBlock('freeText', { placeholder: "Ce qui s'est passé, en quelques lignes…", lines: 3 }),
   ];
   return folder;
 }
 
-export function createPack(): Pack {
-  return {
+// ---- Pack types and sheet roles ----
+
+export const PACK_TYPE_LABELS: Record<PackType, string> = { linear: 'Linéaire', hub: 'Hub', expedition: 'Expédition' };
+
+/** Roles of the sheets a pack's type offers (cahier hub et expéditions, « Types de pack et gabarits »). */
+export const SHEET_ROLES: Record<PackType, SheetRole[]> = {
+  linear: ['creation', 'day'],
+  hub: ['reference', 'location', 'event'],
+  expedition: ['day', 'return'],
+};
+
+export const ROLE_LABELS: Partial<Record<SheetRole, string>> = {
+  day: 'Feuille de jours',
+  creation: 'Feuille de création',
+  reference: 'Feuille de référence',
+  location: 'Feuille de lieu',
+  event: "Feuille d'événement",
+  return: 'Feuille de retour',
+};
+
+/** Templates a role may use: a reference sheet has 2 or 4 faces, a location or an event 2, a return 4. */
+export const ROLE_TEMPLATES: Partial<Record<SheetRole, TemplateId[]>> = {
+  day: ['single', 'double'],
+  creation: ['single', 'double'],
+  reference: ['single', 'double'],
+  location: ['single'],
+  event: ['single'],
+  return: ['double'],
+};
+
+/** Next free number among items (« Lieu 8 »). */
+const next = (values: number[], first = 1) => (values.length ? Math.max(...values) + 1 : first);
+
+/** A new location of a hub: declared in the pack data, with its sheet. */
+export function addLocation(pack: Pack): { pack: Pack; sheet: Sheet } {
+  const location: Location = {
+    id: newId(),
+    number: next(pack.data.locations.map((l) => l.number)),
+    name: 'Nouveau lieu',
+    defeatSymbol: pack.data.defeats[0]?.symbol ?? '●',
+    lockKind: '',
+    lockDay: 1,
+    lockEvent: '',
+  };
+  const sheet = { ...createSheet('single', 'location'), item: location.id };
+  return { pack: { ...pack, data: { ...pack.data, locations: [...pack.data.locations, location] }, sheets: [...pack.sheets, sheet] }, sheet };
+}
+
+/** A new dated event of a hub: declared in the pack data, with its sheet, the day after the last event. */
+export function addEvent(pack: Pack): { pack: Pack; sheet: Sheet } {
+  const day = next(pack.data.events.map((e) => e.day));
+  const event: HubEvent = { id: newId(), day, code: day === 1 ? 'A' : `E${pack.data.events.filter((e) => e.day > 1).length + 1}`, name: day === 1 ? "L'arrivée" : 'Nouvel événement', summary: '' };
+  const sheet = { ...createSheet('single', 'event', [day]), item: event.id };
+  return { pack: { ...pack, data: { ...pack.data, events: [...pack.data.events, event] }, sheets: [...pack.sheets, sheet] }, sheet };
+}
+
+/** A sheet of the pack's own roles (day, creation, reference, return): `name` for a reference or a return sheet. */
+export function createRoleSheet(pack: Pack, role: SheetRole, template: TemplateId): Sheet {
+  if (role === 'day') {
+    const lastDay = Math.max(0, ...pack.sheets.filter((s) => s.role === 'day').flatMap((s) => s.days));
+    return createSheet(template, 'day', [lastDay + 1]);
+  }
+  const sheet = createSheet(template, role);
+  if (role === 'reference') sheet.name = 'Référence';
+  if (role === 'return') sheet.name = pack.links.hub ? `Retour à ${pack.links.hub.title}` : 'Retour';
+  return sheet;
+}
+
+/** Changes the type of a pack; the chemise takes the template of the type (face 3: départ for a hub, bilan otherwise). */
+export function setPackType(pack: Pack, type: PackType): Pack {
+  return { ...pack, type, folder: { ...pack.folder, template: type === 'hub' ? 'hubFolder' : 'folder' } };
+}
+
+/** The location or event a sheet is for. */
+export function sheetLocation(pack: Pick<Pack, 'data'>, sheet: Sheet): Location | undefined {
+  return sheet.role === 'location' ? pack.data.locations.find((l) => l.id === sheet.item) : undefined;
+}
+export function sheetEvent(pack: Pick<Pack, 'data'>, sheet: Sheet): HubEvent | undefined {
+  return sheet.role === 'event' ? pack.data.events.find((e) => e.id === sheet.item) : undefined;
+}
+
+/**
+ * Name of a sheet for the author: « Jours 2–4 », « Création », « Lieu 1 ·
+ * Le port aux sauniers », « E1 · Le convoi vide », « Chemise »…
+ */
+export function sheetLabel(pack: Pack, sheet: Sheet): string {
+  if (sheet === pack.folder || sheet.role === 'folder') return 'Chemise';
+  switch (sheet.role) {
+    case 'questFlap':
+      return 'Rabat quêtes';
+    case 'characterFlap':
+      return 'Rabat personnage';
+    case 'creation':
+      return 'Création';
+    case 'reference':
+      return sheet.name?.trim() || 'Référence';
+    case 'return':
+      return sheet.name?.trim() || 'Retour';
+    case 'location': {
+      const l = sheetLocation(pack, sheet);
+      return l ? `Lieu ${l.number} · ${l.name}` : 'Lieu non déclaré';
+    }
+    case 'event': {
+      const e = sheetEvent(pack, sheet);
+      return e ? `${e.code.trim() ? `${e.code.trim()} · ` : ''}${e.name}` : 'Événement non déclaré';
+    }
+    default:
+      return formatDays(sheet.days);
+  }
+}
+
+/**
+ * The sheets of a hub grouped by role, as the tree shows them: reference,
+ * then the locations by number, then the events by day; the other sheets
+ * (from another type) last, in their order.
+ */
+export function hubGroups(pack: Pack): { role: SheetRole; label: string; sheets: Sheet[] }[] {
+  const byNumber = (s: Sheet) => sheetLocation(pack, s)?.number ?? Number.POSITIVE_INFINITY;
+  const byDay = (s: Sheet) => sheetEvent(pack, s)?.day ?? Number.POSITIVE_INFINITY;
+  const of = (role: SheetRole) => pack.sheets.filter((s) => s.role === role);
+  const groups: { role: SheetRole; label: string; sheets: Sheet[] }[] = [
+    { role: 'reference', label: 'Référence', sheets: of('reference') },
+    { role: 'location', label: 'Lieux', sheets: [...of('location')].sort((a, b) => byNumber(a) - byNumber(b)) },
+    { role: 'event', label: 'Événements', sheets: [...of('event')].sort((a, b) => byDay(a) - byDay(b)) },
+  ];
+  const others = pack.sheets.filter((s) => !['reference', 'location', 'event'].includes(s.role));
+  if (others.length) groups.push({ role: 'day', label: 'Autres feuilles', sheets: others });
+  return groups;
+}
+
+/** A new pack of a type: a hub starts with its reference sheet and the arrival (the event of day 1). */
+export function createPack(type: PackType = 'linear'): Pack {
+  let pack: Pack = {
     id: newId(),
     format: DEFAULT_FORMAT,
+    type,
+    setting: type === 'hub' ? 'ville semi-ouverte' : '',
     number: 1,
     title: 'Nouveau pack',
     shortTitle: '',
     synopsis: '',
     newRule: '',
-    links: { hub: null, expeditions: [] },
+    links: { hub: null },
     freeOrder: '',
     firstStepNumber: 0,
     nightRows: defaultNightRows(),
     data: emptyData(),
-    sheets: [createSheet('double', 'day', [1])],
-    folder: createFolder(),
+    sheets: type === 'hub' ? [{ ...createSheet('double', 'reference'), name: 'La carte' }] : [createSheet('double', 'day', [1])],
+    folder: createFolder(type),
     questFlap: createQuestFlap(),
     characterFlap: characterFlapCopy(),
   };
+  if (type === 'hub') pack = addEvent(pack).pack;
+  return pack;
 }
 
 /** Page format of a pack; an unknown id falls back to the default format. */
@@ -121,9 +260,12 @@ export function allSheets(pack: Pack): Sheet[] {
 
 /**
  * Sheets in the order steps are read: the sheets, then the chemise (its
- * review face is read once every sheet is played).
+ * review face is read once every sheet is played). A hub is not read in
+ * order: its steps are numbered over its groups (reference, locations by
+ * number, events by day), as the tree shows them.
  */
-function readingSheets(pack: Pack): Sheet[] {
+export function readingSheets(pack: Pack): Sheet[] {
+  if (pack.type === 'hub') return [...hubGroups(pack).flatMap((g) => g.sheets), pack.folder];
   return [...pack.sheets, pack.folder];
 }
 
@@ -298,7 +440,7 @@ export function moveSheet(pack: Pack, sheetId: string, toIndex: number): Pack {
   });
 }
 
-export function updateSheet(pack: Pack, sheetId: string, patch: Partial<Pick<Sheet, 'days' | 'role'>>): Pack {
+export function updateSheet(pack: Pack, sheetId: string, patch: Partial<Pick<Sheet, 'days' | 'role' | 'item' | 'name' | 'template'>>): Pack {
   return produce(pack, (draft) => {
     const sheet = draft.sheets.find((s) => s.id === sheetId);
     if (sheet) Object.assign(sheet, clone(patch));
@@ -382,18 +524,35 @@ export function listSteps(pack: Pack): { id: string; number: number; title: stri
 
 /**
  * Fiche technique, computed: number of days and of day sheets (the creation
- * sheet is not counted: Creuxval reads « 7 jours · 5 feuilles »).
+ * sheet is not counted: Creuxval reads « 7 jours · 5 feuilles »). A hub's
+ * days are those of its calendar: up to its last event.
  */
 export function technicalSheet(pack: Pack): { days: number; sheets: number } {
+  if (pack.type === 'hub') return { days: Math.max(0, ...pack.data.events.map((e) => e.day)), sheets: pack.sheets.length };
   const daySheets = pack.sheets.filter((s) => s.role === 'day');
   const days = new Set(daySheets.flatMap((s) => s.days));
   return { days: days.size, sheets: daySheets.length };
 }
 
-/** Text of the Fiche technique: « 7 jours · 5 feuilles · nouvelle règle : l'Obscur ». */
+/**
+ * Text of the Fiche technique:
+ * linear « 7 jours · 5 feuilles · nouvelle règle : l'Obscur »;
+ * hub « 6 jours · ville semi-ouverte · nouvelles règles : visites, logement, État de la ville »;
+ * expedition « 5 jours + retour · nouvelle règle : la Brume ».
+ */
 export function technicalSheetText(pack: Pack): string {
   const { days, sheets } = technicalSheet(pack);
-  const parts = [`${days} jour${days > 1 ? 's' : ''}`, `${sheets} feuille${sheets > 1 ? 's' : ''}`];
-  if (pack.newRule.trim()) parts.push(`nouvelle règle : ${showRefs(pack.newRule.trim(), new Map([...stepNumbers(pack), ...dayNumbers(pack)]))}`);
+  const daysText = `${days} jour${days > 1 ? 's' : ''}`;
+  const parts =
+    pack.type === 'hub'
+      ? [daysText, ...(pack.setting.trim() ? [pack.setting.trim()] : [])]
+      : pack.type === 'expedition'
+        ? [`${daysText}${pack.sheets.some((s) => s.role === 'return') ? ' + retour' : ''}`]
+        : [daysText, `${sheets} feuille${sheets > 1 ? 's' : ''}`];
+  const rule = pack.newRule.trim();
+  if (rule) {
+    const plural = /,| et /.test(rule);
+    parts.push(`nouvelle${plural ? 's' : ''} règle${plural ? 's' : ''} : ${showRefs(rule, new Map([...stepNumbers(pack), ...dayNumbers(pack)]))}`);
+  }
   return parts.join(' · ');
 }

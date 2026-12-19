@@ -56,8 +56,12 @@ export type RichText = Inline[];
 
 // ---- Blocks (placed components) ----
 
-export const DEFEAT_SYMBOLS = ['●', '◆', '▲', '■'] as const;
-export type DefeatSymbol = (typeof DEFEAT_SYMBOLS)[number];
+/**
+ * Symbols offered for the encarts de défaite (Creuxval uses the first four,
+ * the expeditions ◌ ✕ ◐). The symbol is free: the author may type another.
+ */
+export const DEFEAT_SYMBOLS = ['●', '◆', '▲', '■', '◌', '✕', '◐', '◑', '○', '□', '△', '▼', '★', '✦', '♦', '✚'] as const;
+export type DefeatSymbol = string;
 
 export const NIGHT_STATUSES = ['mandatory', 'optional', 'either'] as const;
 export type NightStatus = (typeof NIGHT_STATUSES)[number];
@@ -211,8 +215,11 @@ export interface BlockParams {
   defeatBox: { defeat: string };
   /** Annonce du pack suivant. */
   nextPack: { number: number; title: string; text: RichText };
-  /** Ligne d'écho: one echo of the pack data. */
-  echoLine: { echo: string };
+  /**
+   * Ligne d'écho: one echo of the pack data, or (variant « état », on the
+   * back of a hub's chemise) one state of the hub, ticked as the returns go.
+   */
+  echoLine: { echo: string; state?: string };
   /** Colonnes de tri. */
   sortColumns: { columns: SortColumn[] };
   /** Pochette: the stored sheet's name and text, then the text on the pocket. */
@@ -341,6 +348,64 @@ export interface Echo {
   outcomes: string[];
 }
 
+/** Lieu of a hub: its sheet is read in any order, recto at the first visit, verso at the next ones. */
+export interface Location {
+  id: string;
+  /** Number on the map and in the index (« Lieu 1 »). */
+  number: number;
+  name: string;
+  /** Encart de défaite read at 0 PV in this place. */
+  defeatSymbol: DefeatSymbol;
+  /** Optional access condition: from a day (« dès le jour 4 ») or after an event (« après E2 »). */
+  lockKind: '' | 'day' | 'event';
+  lockDay: number;
+  /** Id of an event of the pack data. */
+  lockEvent: string;
+}
+
+/** Dated event of a hub: its sheet is read that day before the first visit, its verso the next morning. */
+export interface HubEvent {
+  id: string;
+  day: number;
+  /** Short code of its sheet: « A », « E1 ». */
+  code: string;
+  name: string;
+  /** Effect summed up in the calendar: « Débloque l'expédition 1 ». */
+  summary: string;
+}
+
+/** State of the hub: an issue ticked, and changed as the returns from the expeditions go. */
+export interface HubState {
+  id: string;
+  subject: string;
+  outcomes: string[];
+  /** Outcome at the start; empty: none ticked. */
+  start: string;
+}
+
+/** Enemy declared once; Blocs ennemis will point to it (lot 9). */
+export interface EnemyData {
+  id: string;
+  name: string;
+  hp: number;
+  preparation: RichText[];
+  attack: RichText;
+  intentDie: string;
+  intentNote: string;
+  intents: ResultRow[];
+}
+
+/** Expedition that starts from a hub: the pack it is, the day it is unlocked, the reward shown. */
+export interface LinkedExpedition {
+  id: string;
+  /** Id of the expedition's pack in the campaign. */
+  pack: string;
+  /** Its title, kept for when it is absent. */
+  title: string;
+  day: number;
+  reward: string;
+}
+
 export interface PackData {
   landmarks: Landmark[];
   quests: Quest[];
@@ -349,14 +414,33 @@ export interface PackData {
   environments: Environment[];
   defeats: DefeatBox[];
   echoes: Echo[];
+  locations: Location[];
+  events: HubEvent[];
+  hubStates: HubState[];
+  enemies: EnemyData[];
+  /** Expeditions of a hub (« Expédition liée »). */
+  expeditions: LinkedExpedition[];
 }
 
 // ---- Pack structure ----
 
-export type TemplateId = 'single' | 'double' | 'folder' | 'questFlap' | 'characterFlap';
+export type TemplateId = 'single' | 'double' | 'folder' | 'hubFolder' | 'questFlap' | 'characterFlap';
 
-/** What a sheet is for; decides which components its faces accept. */
-export type SheetRole = 'day' | 'creation' | 'folder' | 'questFlap' | 'characterFlap';
+/**
+ * Type of a pack, chosen when it is created: it decides the sheet roles
+ * offered and the role of face 3 of the chemise.
+ */
+export const PACK_TYPES = ['linear', 'hub', 'expedition'] as const;
+export type PackType = (typeof PACK_TYPES)[number];
+
+/**
+ * What a sheet is for; decides which components its faces accept.
+ * reference: consulted at any time (rules, map, calendar), not played.
+ * location: a place of a hub, recto at the first visit, verso at the next.
+ * event: a dated event of a hub, recto that day, verso the next morning.
+ * return: belongs to an expedition, played back in the hub.
+ */
+export type SheetRole = 'day' | 'creation' | 'reference' | 'location' | 'event' | 'return' | 'folder' | 'questFlap' | 'characterFlap';
 
 export interface Face {
   id: string;
@@ -369,6 +453,10 @@ export interface Sheet {
   role: SheetRole;
   /** Days covered by the sheet, e.g. [2, 3, 4]. */
   days: number[];
+  /** Location or event of the pack data the sheet is for (location and event sheets). */
+  item?: string;
+  /** Name shown in the tree (reference and return sheets): « La carte ». */
+  name?: string;
   /** 2 faces for a single sheet, 4 for a double sheet. */
   faces: Face[];
 }
@@ -381,12 +469,11 @@ export interface PackLink {
 
 /**
  * Dependencies between the packs of a campaign: an expedition declares the
- * hub it starts from; a hub declares its expeditions and the day that
- * unlocks each.
+ * hub it starts from. A hub declares its expeditions, with the day that
+ * unlocks each, in its pack data (« Expédition liée »).
  */
 export interface PackLinks {
   hub: PackLink | null;
-  expeditions: (PackLink & { day: number })[];
 }
 
 export interface Pack {
@@ -394,6 +481,10 @@ export interface Pack {
   id: string;
   /** Page format of the pack (id of a format in config/formats.ts). */
   format: string;
+  /** Linéaire, hub or expédition. */
+  type: PackType;
+  /** Hub only: what kind of place it is, in the technical sheet (« ville semi-ouverte »). */
+  setting: string;
   number: number;
   title: string;
   /** Short title, added after a reference from another pack: « Contact au port (Salicorne) ». Empty: the title. */

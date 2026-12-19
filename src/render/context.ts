@@ -26,6 +26,8 @@ export interface PlayState {
 /** What the chemise components read from the pack sheet. */
 export interface PackSheet {
   number: number;
+  /** Numéro de pack as printed: « Pack 1 », « Pack 2 · hub », « Expédition 1 ». */
+  numberLabel: string;
   title: string;
   /** « Ordre libre »: what changes when the pack is played second; shown on the defeat face and the enemies that ask for it. */
   freeOrder: string;
@@ -70,13 +72,27 @@ export const RenderContext = createContext<RenderContextValue>({
   numbers: new Map(),
   data: emptyData(),
   nightRows: [],
-  pack: { number: 1, title: '', freeOrder: '', synopsis: '', techSheet: '', days: 0 },
+  pack: { number: 1, numberLabel: 'Pack 1', title: '', freeOrder: '', synopsis: '', techSheet: '', days: 0 },
   resolveAsset: () => undefined,
 });
 
 export const useRender = () => useContext(RenderContext);
 
+/**
+ * Numéro de pack as printed. An expedition is numbered among the expeditions
+ * of its hub (« Expédition 1 »), when the hub is open; else by its own number.
+ */
+export function numberLabel(pack: Pack, campaign?: CampaignIndex): string {
+  if (pack.type === 'hub') return `Pack ${pack.number} · hub`;
+  if (pack.type === 'expedition') {
+    const hub = pack.links.hub && campaign?.packs.get(pack.links.hub.pack);
+    const rank = hub ? hub.data.expeditions.findIndex((e) => e.pack === pack.id) + 1 : 0;
+    return `Expédition ${rank || pack.number}`;
+  }
+  return `Pack ${pack.number}`;
+}
+
 /** The pack sheet as the chemise components read it. */
-export function packSheetOf(pack: Pack): PackSheet {
-  return { number: pack.number, title: pack.title, freeOrder: pack.freeOrder, synopsis: pack.synopsis, techSheet: technicalSheetText(pack), days: technicalSheet(pack).days };
+export function packSheetOf(pack: Pack, campaign?: CampaignIndex): PackSheet {
+  return { number: pack.number, numberLabel: numberLabel(pack, campaign), title: pack.title, freeOrder: pack.freeOrder, synopsis: pack.synopsis, techSheet: technicalSheetText(pack), days: technicalSheet(pack).days };
 }

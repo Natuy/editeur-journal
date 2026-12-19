@@ -5,7 +5,7 @@
  * without touching this module.
  */
 import { CATALOG, type Field } from './catalog';
-import { sheetLabel } from './checks';
+import { sheetLabel } from './pack';
 import { DATA_SECTIONS, type DataKind } from './data';
 import { allSheets, faceName, findBlock, stepNumbers, updateData, updatePack, updateParams } from './pack';
 import { getPath, patchAt } from './paths';

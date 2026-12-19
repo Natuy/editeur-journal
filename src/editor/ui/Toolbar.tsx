@@ -97,9 +97,17 @@ export function Toolbar() {
         </small>
       </h1>
       <div class="toolbar-group" role="group" aria-label="Fichier">
-        <button type="button" onClick={fileActions.newPack}>
-          Nouveau
-        </button>
+        <Menu label="Nouveau">
+          <Item onClick={() => fileActions.newPack('linear')} title="Un pack qui se joue jour après jour, comme Creuxval">
+            Pack linéaire
+          </Item>
+          <Item onClick={() => fileActions.newPack('hub')} title="Une ville qu'on visite dans le désordre, d'où partent des expéditions, comme Salicorne">
+            Hub
+          </Item>
+          <Item onClick={() => fileActions.newPack('expedition')} title="Une aventure qui part d'un hub et y revient, comme le Gué-Noir">
+            Expédition
+          </Item>
+        </Menu>
         <Menu label="Importer">
           {folders && (
             <Item

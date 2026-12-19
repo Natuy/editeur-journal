@@ -1,10 +1,11 @@
 /** Pack tree: pack, then sheets (drag to reorder), then their faces. */
 import { useState } from 'preact/hooks';
 import { TEMPLATES } from '../../config/formats';
-import { formatDays } from '../../model/pack';
+import { hubGroups, sheetEvent, sheetLabel } from '../../model/pack';
+import { numberLabel } from '../../render/context';
 import type { Sheet } from '../../model/types';
 import * as actions from '../actions';
-import { useStore } from '../store';
+import { campaignIndexOf, useStore } from '../store';
 import { CampaignTree } from './Campaign';
 
 /** Buttons of a sheet's views (faces, or open spreads). */
@@ -62,6 +63,85 @@ const TOOLS: { page: 'map' | 'landmarks' | 'balance' | 'checks' | 'text'; label:
   { page: 'text', label: 'Texte du pack', title: 'Relire, rechercher et remplacer dans tout le pack (Ctrl+Maj+F)' },
 ];
 
+/** « double page », or the role of a sheet that is not a day sheet: « retour · double page ». */
+function sheetKind(sheet: Sheet): string {
+  const pages = TEMPLATES[sheet.template].id === 'double' ? 'double page' : 'simple page';
+  return sheet.role === 'return' ? `retour · ${pages}` : pages;
+}
+
+/**
+ * A hub is not read in order: its sheets are grouped by role (Référence,
+ * Lieux, Événements), each location with its number, each event with its day.
+ */
+function HubSheets() {
+  const pack = useStore((s) => s.history.present);
+  return (
+    <div class="tree-groups">
+      {hubGroups(pack).map((g) => (
+        <section class="tree-group" key={g.role} aria-label={g.label}>
+          <h3 class="tree-group-head">{g.label}</h3>
+          {g.sheets.length === 0 && <p class="tree-empty">Aucune feuille</p>}
+          <ol class="tree-sheets">
+            {g.sheets.map((sheet) => {
+              const event = sheetEvent(pack, sheet);
+              return (
+                <li key={sheet.id} class="tree-sheet">
+                  <div class="tree-sheet-head">
+                    <span>
+                      {sheetLabel(pack, sheet)}
+                      <small> · {event ? `jour ${event.day}` : TEMPLATES[sheet.template].id === 'double' ? 'double page' : 'simple page'}</small>
+                    </span>
+                  </div>
+                  <ViewButtons sheet={sheet} />
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Buttons adding the sheets the pack's type offers. */
+function AddSheets() {
+  const type = useStore((s) => s.history.present.type);
+  return (
+    <div class="tree-add">
+      {type === 'hub' ? (
+        <>
+          <button type="button" class="small" onClick={actions.addLocationSheet}>
+            + Lieu
+          </button>
+          <button type="button" class="small" onClick={actions.addEventSheet}>
+            + Événement
+          </button>
+          <button type="button" class="small" onClick={() => actions.addSheet('single', 'reference')}>
+            + Référence simple
+          </button>
+          <button type="button" class="small" onClick={() => actions.addSheet('double', 'reference')}>
+            + Référence double
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" class="small" onClick={() => actions.addSheet('single')}>
+            + Feuille simple
+          </button>
+          <button type="button" class="small" onClick={() => actions.addSheet('double')}>
+            + Feuille double
+          </button>
+          {type === 'expedition' && (
+            <button type="button" class="small" title="Feuille double page jouée de retour au hub" onClick={() => actions.addSheet('double', 'return')}>
+              + Retour
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function Tree() {
   const pack = useStore((s) => s.history.present);
   const view = useStore((s) => s.view);
@@ -69,14 +149,16 @@ export function Tree() {
   const page = useStore((s) => s.page);
   const toolsOpen = useStore((s) => s.toolsOpen);
   const selected = useStore((s) => s.selectedBlockId);
+  const campaign = useStore((s) => campaignIndexOf(s));
   const [dragged, setDragged] = useState<string | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const hub = pack.type === 'hub';
 
   return (
     <nav class="tree" aria-label="Arborescence du pack">
       <CampaignTree />
       <button type="button" class={`tree-pack${view || dataPanel || page ? '' : ' current'}`} onClick={actions.showPack}>
-        <small>Pack {pack.number}</small>
+        <small>{numberLabel(pack, campaign)}</small>
         {pack.title || 'Sans titre'}
       </button>
       <button type="button" class={`tree-data${dataPanel && !selected && !page ? ' current' : ''}`} onClick={actions.showData}>
@@ -101,13 +183,14 @@ export function Tree() {
       <div class="tree-folder">
         <div class="tree-sheet-head">
           <span>
-            Chemise <small>· 4 faces à rôle fixe</small>
+            {hub ? 'Chemise de hub' : 'Chemise'} <small>· 4 faces à rôle fixe</small>
           </span>
         </div>
         <ViewButtons sheet={pack.folder} />
       </div>
-      <ol class="tree-sheets">
-        {pack.sheets.map((sheet, index) => {
+      {hub && <HubSheets />}
+      <ol class="tree-sheets" hidden={hub}>
+        {(hub ? [] : pack.sheets).map((sheet, index) => {
           return (
             <li
               key={sheet.id}
@@ -138,8 +221,8 @@ export function Tree() {
               <div class="tree-sheet-head" title="Glisser pour réordonner">
                 <span class="grip" aria-hidden="true">⋮⋮</span>
                 <span>
-                  {sheet.role === 'creation' ? 'Création' : formatDays(sheet.days)}
-                  <small> · {TEMPLATES[sheet.template].id === 'double' ? 'double page' : 'simple page'}</small>
+                  {sheetLabel(pack, sheet)}
+                  <small> · {sheetKind(sheet)}</small>
                 </span>
               </div>
               <ViewButtons sheet={sheet} />
@@ -162,14 +245,7 @@ export function Tree() {
       </ol>
       <FlapButton sheet={pack.questFlap} label="Rabat quêtes" />
       <FlapButton sheet={pack.characterFlap} label="Rabat personnage (commun)" />
-      <div class="tree-add">
-        <button type="button" class="small" onClick={() => actions.addSheet('single')}>
-          + Feuille simple
-        </button>
-        <button type="button" class="small" onClick={() => actions.addSheet('double')}>
-          + Feuille double
-        </button>
-      </div>
+      <AddSheets />
     </nav>
   );
 }

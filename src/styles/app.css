@@ -1559,3 +1559,45 @@ button.primary {
   background: color-mix(in srgb, var(--ui-bad) 18%, transparent);
   cursor: help;
 }
+
+/* ---- Symbols chosen or typed (lot 7) ---- */
+.suggest-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+}
+.suggest-chip {
+  min-width: 2rem;
+  padding: 0.1rem 0.3rem !important;
+}
+.suggest-chip.current {
+  background: var(--ui-ink);
+  color: var(--ui-panel);
+}
+.suggest-input {
+  width: 4rem !important;
+}
+
+/* ---- Hub tree: sheets grouped by role (lot 7) ---- */
+.tree-group-head {
+  font: 700 0.95rem 'Alegreya SC', Georgia, serif;
+  margin: 0.6rem 0 0.1rem;
+  opacity: 0.85;
+}
+.tree-empty {
+  font-size: 0.8rem;
+  opacity: 0.6;
+  margin: 0 0 0 0.5rem;
+}
+.tree-campaign-add {
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  border-radius: 6px;
+  border: 1px solid var(--ui-line-dark);
+  background: transparent;
+  color: var(--ui-fg);
+}
+.tree-campaign-add option {
+  color: #1d1d1b;
+}

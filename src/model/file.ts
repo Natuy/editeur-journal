@@ -12,7 +12,7 @@ import { emptyData } from './data';
 import { newId } from './ids';
 import { characterFlapCopy } from './game';
 import { allSheets, createFolder, createQuestFlap, defaultNightRows } from './pack';
-import type { Block, Pack, RichText } from './types';
+import { PACK_TYPES, type Block, type Pack, type RichText } from './types';
 
 export const FILE_KIND = 'editeur-journal/pack';
 /**
@@ -22,8 +22,11 @@ export const FILE_KIND = 'editeur-journal/pack';
  * part of the pack: it belongs to the game file.
  * 4: campaign (lot 6): short title, dependencies between packs, « ordre
  * libre », references to other packs, shared resources.
+ * 5: hubs and expeditions (lot 7): pack type, sheet roles reference,
+ * location, event and return, locations, events, hub states, enemies and
+ * linked expeditions, free defeat symbols.
  */
-export const FILE_VERSION = 4;
+export const FILE_VERSION = 5;
 export const PACK_FILE_NAME = 'pack.json';
 export const IMAGES_DIR = 'images';
 
@@ -78,10 +81,11 @@ export function parse(json: string): ParsedPack {
   if ((data.version ?? 1) < 2) migrateV1(pack);
   if ((data.version ?? 1) < 3) migrateV2(pack);
   pack.firstStepNumber ??= 0;
-  migrateV3(pack); // idempotent: also completes a format 4 file written by hand
-  pack.links.expeditions ??= [];
+  // Idempotent: they also complete a recent file written by hand.
+  migrateV3(pack);
   if (!(typeof pack.format === 'string' && pack.format in FORMATS)) pack.format = DEFAULT_FORMAT;
   pack.data = { ...emptyData(), ...pack.data };
+  migrateV4(pack);
   pack.nightRows ??= defaultNightRows();
   pack.folder ??= createFolder();
   pack.questFlap ??= createQuestFlap();
@@ -146,8 +150,26 @@ function migrateV2(pack: Pack): void {
 function migrateV3(pack: Pack): void {
   pack.id ||= newId();
   pack.shortTitle ??= '';
-  pack.links ??= { hub: null, expeditions: [] };
+  pack.links ??= { hub: null };
   pack.freeOrder ??= '';
+}
+
+/**
+ * Format 4 → 5 (lot 7): a pack without a type is linear, as the cahier des
+ * charges asks, even if it declared dependencies; its sheets keep their role
+ * and the author picks the type in the pack sheet. The expeditions a hub declared in its dependencies become
+ * pack data (« Expédition liée »), with an empty reward.
+ */
+function migrateV4(pack: Pack): void {
+  const links = pack.links as Pack['links'] & { expeditions?: { pack: string; title: string; day: number }[] };
+  if (!PACK_TYPES.includes(pack.type)) pack.type = 'linear';
+  pack.setting ??= '';
+  if (links.expeditions) {
+    for (const e of links.expeditions)
+      if (!pack.data.expeditions.some((x) => x.pack === e.pack)) pack.data.expeditions.push({ id: newId(), pack: e.pack, title: e.title, day: e.day, reward: '' });
+    delete links.expeditions;
+  }
+  if (pack.type === 'hub' && pack.folder) pack.folder.template = 'hubFolder';
 }
 
 /**

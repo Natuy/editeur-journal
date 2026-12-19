@@ -1,0 +1,12 @@
+<svg viewBox="0 0 420 300" role="img" aria-label="Carte de Salicorne : le fleuve, le port, le marché, l'auberge, le Prieuré, la caserne, les Vasières et la maison Varlet">
+<rect width="420" height="300" fill="#e9eef3"/>
+<path d="M0 230 C80 210 140 250 220 236 S360 214 420 232 V300 H0Z" fill="#c9d7e6"/>
+<path d="M0 262 C90 246 170 280 260 266 S380 252 420 262" stroke="#9fb6cf" stroke-width="2" fill="none"/>
+<path d="M300 300 C320 250 380 240 420 210 V300Z" fill="#dfe6d6"/>
+<g fill="#f6f2e8" stroke="#8a96a6" stroke-width="1.2"><path d="M40 70h340v140H40z"/></g>
+<g stroke="#b9c2ce" stroke-width="5" fill="none"><path d="M40 140h340M210 70v140M120 70v140M300 70v140"/></g>
+<g fill="#c93a25"><circle cx="70" cy="196" r="5"/><circle cx="150" cy="105" r="5"/><circle cx="250" cy="110" r="5"/><circle cx="340" cy="100" r="5"/><circle cx="170" cy="176" r="5"/><circle cx="350" cy="190" r="5"/><circle cx="90" cy="95" r="5"/></g>
+<g font-family="Alegreya Sans, sans-serif" font-size="13" font-weight="700" fill="#1d1b19">
+<text x="62" y="222">1 Port</text><text x="134" y="94">2 Marché</text><text x="226" y="98">3 Auberge</text><text x="306" y="88">4 Prieuré</text><text x="150" y="168">5 Guet</text><text x="316" y="178">6 Vasières</text><text x="60" y="86">7 Varlet</text>
+<text x="300" y="290" font-weight="500" fill="#4b5a6b">marais de sel</text><text x="150" y="258" font-weight="500" fill="#4b5a6b">le fleuve</text></g>
+</svg>

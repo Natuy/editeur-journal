@@ -1,9 +1,9 @@
 /** Parameter panel: the selected component, or the sheet, or the pack. */
 import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS } from '../../model/catalog';
 import { DATA_SECTIONS, refName } from '../../model/data';
-import { allSheets, faceName, findBlock, packFormat, formatDays, parseDays, stepNumbers, technicalSheetText } from '../../model/pack';
+import { allSheets, faceName, findBlock, packFormat, parseDays, PACK_TYPE_LABELS, ROLE_LABELS, SHEET_ROLES, sheetLabel, stepNumbers, technicalSheetText } from '../../model/pack';
 import { toPlain } from '../../model/richtext';
-import type { Block, Pack, PackData, Sheet } from '../../model/types';
+import { PACK_TYPES, type Block, type Pack, type PackData, type PackType, type Sheet, type SheetRole } from '../../model/types';
 import { FORMATS, TEMPLATES, type FormatId } from '../../config/formats';
 import * as actions from '../actions';
 import { addDefeatFromLibrary, exportGame, importGame, library, publishPackEchoes, removeFromLibrary, resetCharacterFlap, saveBlockToLibrary, saveDefeatToLibrary } from '../game';
@@ -254,13 +254,42 @@ function FolderPanel() {
       </header>
       <p class="muted">
         Créée d'office, impossible à supprimer. Ses quatre faces ont un rôle fixe : couverture, défaite, bilan (lue une fois
-        toutes les feuilles jouées, ses étapes suivent celles des feuilles) et dos. Chaque face n'accepte que ses composants.
+        toutes les feuilles jouées, ses étapes suivent celles des feuilles ; pour un hub, le départ vers une expédition, la chemise restant
+        ouverte) et dos. Chaque face n'accepte que ses composants.
       </p>
       <p class="muted small">
         Le numéro, le titre, le synopsis et la fiche technique viennent de la fiche du pack ; les encarts de défaite et les lignes
         d'écho, des données du pack.
       </p>
     </section>
+  );
+}
+
+/** How a sheet of each role is played, for the author. */
+const ROLE_NOTES: Partial<Record<SheetRole, string>> = {
+  day: 'Se joue dans l’ordre, recto puis verso.',
+  creation: 'Se joue avant le premier jour.',
+  reference: 'Ne se joue pas : se consulte à tout moment (règles, carte, index des lieux, calendrier, nuits).',
+  location: 'Recto à la première visite, verso aux visites suivantes ; les lieux se visitent dans n’importe quel ordre.',
+  event: 'Rattachée à un jour du calendrier : recto lu ce jour-là avant la première visite, verso le lendemain matin.',
+  return: 'Appartient à l’expédition mais se joue dans le hub, au retour.',
+};
+
+/** Choice of the location or event a sheet is for. */
+function ItemSelect(props: { label: string; value?: string; items: { id: string; label: string }[]; note: string; onChange: (id: string) => void }) {
+  return (
+    <div class="field">
+      <label for="sheet-item">{props.label}</label>
+      <select id="sheet-item" value={props.value ?? ''} onChange={(e) => props.onChange(e.currentTarget.value)}>
+        <option value="">Choisir…</option>
+        {props.items.map((i) => (
+          <option key={i.id} value={i.id}>
+            {i.label}
+          </option>
+        ))}
+      </select>
+      <p class="muted small">{props.note}</p>
+    </div>
   );
 }
 
@@ -274,7 +303,7 @@ function SheetPanel({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
     <section class="panel" aria-label="Paramètres de la feuille" key={sheet.id}>
       <header class="panel-head">
         <h2>
-          {formatDays(sheet.days)} · {TEMPLATES[sheet.template].label.toLowerCase()}
+          {sheetLabel(pack, sheet)} · {TEMPLATES[sheet.template].label.toLowerCase()}
         </h2>
         <div class="panel-actions">
           <button type="button" class="icon" title="Monter la feuille" disabled={index === 0} onClick={() => actions.moveSheet(sheet.id, index - 1)}>
@@ -296,19 +325,47 @@ function SheetPanel({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
       </header>
       <div class="field">
         <label for="sheet-role">Rôle de la feuille</label>
-        <select id="sheet-role" value={sheet.role} onChange={(e) => actions.setSheetRole(sheet.id, e.currentTarget.value as 'day' | 'creation')}>
-          <option value="day">Feuille de jours</option>
-          <option value="creation">Feuille de création</option>
+        <select id="sheet-role" value={sheet.role} onChange={(e) => actions.setSheetRole(sheet.id, e.currentTarget.value as SheetRole)}>
+          {[...new Set([...SHEET_ROLES[pack.type], sheet.role])].map((role) => (
+            <option key={role} value={role}>
+              {ROLE_LABELS[role]}
+              {SHEET_ROLES[pack.type].includes(role) ? '' : ' (autre type de pack)'}
+            </option>
+          ))}
         </select>
+        <p class="muted small">{ROLE_NOTES[sheet.role]}</p>
       </div>
-      <TextField
-        label="Jours couverts (ex. 1, ou 2-4)"
-        value={days}
-        onChange={(v) => {
-          setDays(v);
-          actions.setSheetDays(sheet.id, parseDays(v));
-        }}
-      />
+      {(sheet.role === 'day' || sheet.role === 'creation') && (
+        <TextField
+          label="Jours couverts (ex. 1, ou 2-4)"
+          value={days}
+          onChange={(v) => {
+            setDays(v);
+            actions.setSheetDays(sheet.id, parseDays(v));
+          }}
+        />
+      )}
+      {(sheet.role === 'reference' || sheet.role === 'return') && (
+        <TextField label="Nom dans l'arborescence" value={sheet.name ?? ''} onChange={(v) => actions.setSheetName(sheet.id, v)} />
+      )}
+      {sheet.role === 'location' && (
+        <ItemSelect
+          label="Lieu"
+          value={sheet.item}
+          items={[...pack.data.locations].sort((a, b) => a.number - b.number).map((l) => ({ id: l.id, label: `${l.number} · ${l.name}` }))}
+          onChange={(id) => actions.setSheetItem(sheet.id, id)}
+          note="Numéro, nom, symbole de défaite et condition d'accès se déclarent dans « Données du pack », rubrique Lieux."
+        />
+      )}
+      {sheet.role === 'event' && (
+        <ItemSelect
+          label="Événement"
+          value={sheet.item}
+          items={[...pack.data.events].sort((a, b) => a.day - b.day).map((e) => ({ id: e.id, label: `Jour ${e.day} · ${e.code ? `${e.code} · ` : ''}${e.name}` }))}
+          onChange={(id) => actions.setSheetItem(sheet.id, id)}
+          note="Jour, code, nom et effet résumé se déclarent dans « Données du pack », rubrique Événements datés."
+        />
+      )}
       <p class="muted">Sélectionne un composant sur la face pour le paramétrer, ou ajoute-en un avec la palette.</p>
       <FaceSpace sheet={sheet} pack={pack} />
     </section>
@@ -371,10 +428,27 @@ function PackPanel({ pack }: { pack: Pack }) {
         </select>
         <p class="muted small">Toutes les faces du pack, l'aperçu, le contrôle de débordement et l'impression suivent ce format.</p>
       </div>
+      <div class="field">
+        <label for="pack-type">Type du pack</label>
+        <select id="pack-type" value={pack.type} onChange={(e) => actions.setPackType(e.currentTarget.value as PackType)}>
+          {PACK_TYPES.map((t) => (
+            <option key={t} value={t}>
+              {PACK_TYPE_LABELS[t]}
+            </option>
+          ))}
+        </select>
+        <p class="muted small">
+          Décide des rôles de feuille proposés et de la face 3 de la chemise : bilan (linéaire), départ vers une expédition (hub), bilan puis
+          renvoi vers la feuille de retour (expédition).
+        </p>
+      </div>
       <NumberField label="Numéro" value={pack.number} min={1} onChange={(v) => actions.updatePack({ number: v }, 'number')} />
       <TextField label="Titre" value={pack.title} onChange={(v) => actions.updatePack({ title: v }, 'title')} />
       <TextField label="Synopsis" multiline value={pack.synopsis} onChange={(v) => actions.updatePack({ synopsis: v }, 'synopsis')} />
-      <RefTextField field={{ label: 'Règle nouvelle' }} value={pack.newRule} onChange={(v) => actions.updatePack({ newRule: v }, 'newRule')} />
+      <RefTextField field={{ label: pack.type === 'hub' ? 'Règles nouvelles' : 'Règle nouvelle' }} value={pack.newRule} onChange={(v) => actions.updatePack({ newRule: v }, 'newRule')} />
+      {pack.type === 'hub' && (
+        <TextField label="Cadre du hub (fiche technique)" value={pack.setting} placeholder="ville semi-ouverte" onChange={(v) => actions.updatePack({ setting: v }, 'setting')} />
+      )}
       <NumberField
         label="Numéro de la première étape"
         value={pack.firstStepNumber}
@@ -483,6 +557,8 @@ function DataPanel({ pack }: { pack: Pack }) {
       </p>
       {DATA_SECTIONS.map((section) => {
         const items = pack.data[section.kind] as unknown as Record<string, unknown>[];
+        // Sections of another type of pack (lieux of a hub…) are hidden while empty.
+        if (section.types && !section.types.includes(pack.type) && !items.length) return null;
         return (
           <details class="data-section" key={section.kind} open={section.kind === 'landmarks'}>
             <summary>

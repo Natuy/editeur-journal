@@ -10,9 +10,9 @@ import { allowedTypes, checkFace, surfaceOf } from '../model/placement';
 import { newId } from '../model/ids';
 import { linkBlock, linkData, refIndex } from '../model/refs';
 import { setText, type TextEntry, type TextValue } from '../model/texts';
-import type { Block, BlockType, DataRef, Effect, Pack, PackData, TemplateId } from '../model/types';
+import type { Block, BlockType, DataRef, Effect, Pack, PackData, PackType, SheetRole, TemplateId } from '../model/types';
 import { revokeAll, type AssetMap } from './assets';
-import { getState, pack, PANEL_WIDTH, saveLayout, setState, type ViewRef } from './store';
+import { campaignIndexOf, getState, pack, PANEL_WIDTH, saveLayout, setState, type ViewRef } from './store';
 
 let noticeId = 0;
 export function notify(text: string, kind: 'info' | 'error' = 'info'): void {
@@ -335,11 +335,35 @@ export function moveSelected(delta: -1 | 1): void {
 
 // ---- Sheets and pack ----
 
-export function addSheet(template: TemplateId): void {
+export function addSheet(template: TemplateId, role: SheetRole = 'day'): void {
   const p = pack();
-  const lastDay = Math.max(0, ...p.sheets.flatMap((s) => s.days));
-  const sheet = ops.createSheet(template, 'day', [lastDay + 1]);
+  const sheet = ops.createRoleSheet(p, role, template);
   if (apply(ops.addSheet(p, sheet))) showView({ sheetId: sheet.id, view: 0 });
+}
+
+/** Hub: a new location (declared in the pack data) with its sheet. */
+export function addLocationSheet(): void {
+  const { pack: next, sheet } = ops.addLocation(pack());
+  if (apply(next)) showView({ sheetId: sheet.id, view: 0 });
+}
+
+/** Hub: a new dated event (declared in the pack data) with its sheet. */
+export function addEventSheet(): void {
+  const { pack: next, sheet } = ops.addEvent(pack());
+  if (apply(next)) showView({ sheetId: sheet.id, view: 0 });
+}
+
+export function setSheetItem(sheetId: string, item: string): void {
+  apply(ops.updateSheet(pack(), sheetId, { item }));
+}
+
+export function setSheetName(sheetId: string, name: string): void {
+  apply(ops.updateSheet(pack(), sheetId, { name }), `${sheetId}:name`);
+}
+
+/** Changes the pack's type: the chemise takes its template; refused if a face would break a placement rule. */
+export function setPackType(type: PackType): void {
+  if (apply(ops.setPackType(pack(), type), 'pack:type')) notify(`Type du pack : ${ops.PACK_TYPE_LABELS[type].toLowerCase()}.`);
 }
 
 export function removeSheet(sheetId: string): void {
@@ -354,7 +378,15 @@ export function moveSheet(sheetId: string, toIndex: number): void {
   apply(ops.moveSheet(pack(), sheetId, toIndex));
 }
 
-export function setSheetRole(sheetId: string, role: 'day' | 'creation'): void {
+/** Changes a sheet's role; a role with a fixed number of faces is refused on a sheet of the other template. */
+export function setSheetRole(sheetId: string, role: SheetRole): void {
+  const sheet = pack().sheets.find((s) => s.id === sheetId);
+  if (!sheet) return;
+  const templates = ops.ROLE_TEMPLATES[role] ?? [];
+  if (!templates.includes(sheet.template)) {
+    notify(`Une ${ops.ROLE_LABELS[role]?.toLowerCase()} a ${role === 'return' ? '4 faces (feuille double page)' : '2 faces (feuille simple page)'} : ajoute une nouvelle feuille de ce rôle.`, 'error');
+    return;
+  }
   apply(ops.updateSheet(pack(), sheetId, { role }));
 }
 
@@ -385,6 +417,11 @@ export function validAt(type: BlockType, at: ops.InsertPosition): boolean {
 // ---- Pack data and effects ----
 
 export function updateData<K extends keyof PackData>(kind: K, items: PackData[K], field: string): void {
+  if (kind === 'expeditions') {
+    // An expedition keeps the title of its pack, shown when that pack is absent.
+    const index = campaignIndexOf();
+    items = (items as PackData['expeditions']).map((e) => ({ ...e, title: index?.packs.get(e.pack)?.title ?? e.title })) as PackData[K];
+  }
   const next = ops.updateData(pack(), kind, items);
   const data = linkData(next.data, refIndex(next));
   apply(data === next.data ? next : { ...next, data }, `data:${field}`);

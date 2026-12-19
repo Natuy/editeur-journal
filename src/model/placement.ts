@@ -13,6 +13,12 @@ export type SurfaceKind =
   | 'folderDefeat'
   | 'folderReview'
   | 'folderBack'
+  | 'folderDeparture'
+  | 'referenceFace'
+  | 'locationRecto'
+  | 'locationVerso'
+  | 'eventFace'
+  | 'returnFace'
   | 'questFlap'
   | 'characterFlap';
 
@@ -23,6 +29,12 @@ export const SURFACE_LABELS: Record<SurfaceKind, string> = {
   folderDefeat: 'Chemise, défaite',
   folderReview: 'Chemise, bilan',
   folderBack: 'Chemise, dos',
+  folderDeparture: 'Chemise de hub, départ',
+  referenceFace: 'Feuille de référence',
+  locationRecto: 'Feuille de lieu, recto',
+  locationVerso: 'Feuille de lieu, verso',
+  eventFace: "Feuille d'événement",
+  returnFace: 'Feuille de retour',
   questFlap: 'Rabat quêtes',
   characterFlap: 'Rabat personnage',
 };
@@ -50,6 +62,14 @@ export const SURFACE_ALLOWED: Record<SurfaceKind, BlockType[]> = {
   folderDefeat: ['faceNote', 'pageTitle', 'lede', 'defeatBox'],
   folderReview: ['faceNote', 'pageTitle', 'step', 'nextPack'],
   folderBack: ['faceNote', 'pageTitle', 'lede', 'sectionTitle', 'echoLine', 'freeText', 'pocket'],
+  // Hubs and expeditions (cahier hub et expéditions, « Emplacements des nouveaux
+  // composants »): the components that exist so far; the new ones join them in lots 8 and 9.
+  folderDeparture: ['faceNote', 'pageTitle'],
+  referenceFace: ['pageTitle', 'lede', 'faceNote', 'illustration', 'paragraph', 'rulesBox', 'endBanner', 'nightList'],
+  locationRecto: ['pageTitle', 'step', 'enemy', 'turnHint'],
+  locationVerso: ['pageTitle', 'list', 'shop', 'paragraph'],
+  eventFace: DAY_FACE,
+  returnFace: DAY_FACE,
   questFlap: ['faceNote', 'sectionTitle', 'counter', 'checkbox', 'track', 'columnBreak'],
   characterFlap: ['faceNote', 'sectionTitle', 'traitBox', 'counter', 'gauge', 'checkbox', 'helpBox', 'freeText', 'columnBreak'],
 };
@@ -58,6 +78,7 @@ const FOLDER_SURFACES: Record<string, SurfaceKind> = {
   cover: 'folderCover',
   defeat: 'folderDefeat',
   review: 'folderReview',
+  departure: 'folderDeparture',
   back: 'folderBack',
 };
 
@@ -70,6 +91,14 @@ export function surfaceOf(sheet: Pick<Sheet, 'role' | 'template'>, faceIndex = 0
       return 'questFlap';
     case 'characterFlap':
       return 'characterFlap';
+    case 'reference':
+      return 'referenceFace';
+    case 'location':
+      return faceIndex === 0 ? 'locationRecto' : 'locationVerso';
+    case 'event':
+      return 'eventFace';
+    case 'return':
+      return 'returnFace';
     case 'folder': {
       const roles: readonly string[] = (TEMPLATES[sheet.template] as { faceRoles?: readonly string[] }).faceRoles ?? [];
       return FOLDER_SURFACES[roles[faceIndex]] ?? 'folderCover';

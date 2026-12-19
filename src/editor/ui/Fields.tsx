@@ -22,6 +22,24 @@ import { typeset } from '../typing';
 /** Change callback: the new value, and a key naming the edited field (to merge typing in the undo history). */
 type OnChange<T> = (value: T, fieldKey: string) => void;
 
+/** A short value chosen among suggestions (symbols) or typed: one button per suggestion, then the field. */
+function SuggestField(props: { label: string; value: string; suggestions: string[]; onChange: (v: string) => void }) {
+  const id = useId();
+  return (
+    <div class="field">
+      <label for={id}>{props.label}</label>
+      <div class="suggest-row" role="group" aria-label={props.label}>
+        {props.suggestions.map((s) => (
+          <button key={s} type="button" class={`small suggest-chip${s === props.value ? ' current' : ''}`} aria-pressed={s === props.value} onClick={() => props.onChange(s)}>
+            {s}
+          </button>
+        ))}
+        <input id={id} class="suggest-input" value={props.value} maxLength={4} onInput={(e) => props.onChange(e.currentTarget.value.trim())} />
+      </div>
+    </div>
+  );
+}
+
 let uid = 0;
 const useId = () => useRef(`f${++uid}`).current;
 
@@ -306,6 +324,16 @@ function dataOptions(p: Pack, source: DataSource, campaign?: CampaignIndex): { v
       return p.data.defeats.map((d) => ({ value: d.id, label: `${d.symbol} ${d.title}` }));
     case 'echoes':
       return p.data.echoes.map((e) => ({ value: e.id, label: e.subject }));
+    case 'events':
+      return p.data.events.map((e) => ({ value: e.id, label: `${e.code ? `${e.code} · ` : ''}${e.name} (jour ${e.day})` }));
+    case 'hubStates':
+      return p.data.hubStates.map((s) => ({ value: s.id, label: s.subject }));
+    case 'packs':
+      // Packs of the open campaign; an expedition already chosen stays listed under its stored title.
+      return [
+        ...[...(campaign?.packs.values() ?? [])].filter((o) => o.id !== p.id).map((o) => ({ value: o.id, label: o.title })),
+        ...p.data.expeditions.filter((e) => e.pack && !campaign?.packs.has(e.pack)).map((e) => ({ value: e.pack, label: `${e.title || '?'} (pack absent)` })),
+      ];
     case 'checkTarget':
       return refTargets(p.data).map((t) => ({ value: refKey(t.ref), label: t.name, group: t.detail.split(' · ')[0] }));
   }
@@ -531,6 +559,7 @@ export function FieldEditor({ field, value, onChange }: { field: Field; value: u
   switch (field.kind) {
     case 'text':
       if (field.refs) return <RefTextField field={field} value={String(value ?? '')} onChange={set} />;
+      if (field.suggestions) return <SuggestField label={field.label} value={String(value ?? '')} suggestions={field.suggestions} onChange={set} />;
       return <TextField label={field.label} value={String(value ?? '')} onChange={set} multiline={field.multiline} placeholder={field.placeholder} />;
     case 'number':
       return <NumberField label={field.label} value={Number(value ?? 0)} onChange={set} min={field.min} max={field.max} />;

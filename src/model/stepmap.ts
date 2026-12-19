@@ -57,6 +57,10 @@ export interface StepUnit {
 export function groupOf(sheet: Sheet, day: number | undefined): string {
   if (sheet.role === 'creation') return 'Création';
   if (sheet.role === 'folder') return 'Bilan';
+  // Hubs and expeditions: grouped by role (the hub's own map comes with lot 10).
+  if (sheet.role === 'reference') return 'Référence';
+  if (sheet.role === 'location') return 'Lieux';
+  if (sheet.role === 'return') return 'Retour';
   return day !== undefined ? `Jour ${day}` : sheet.days.length ? `Jour ${sheet.days[0]}` : 'Jour';
 }
 
