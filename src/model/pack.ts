@@ -137,6 +137,8 @@ export function addLocation(pack: Pack): { pack: Pack; sheet: Sheet } {
     lockEvent: '',
   };
   const sheet = { ...createSheet('single', 'location'), item: location.id };
+  // Both faces start with their En-tête de lieu (première visite, visites courantes).
+  sheet.faces.forEach((face) => face.blocks.push(createBlock('locationHeader'), createBlock('pageTitle', { text: location.name })));
   return { pack: { ...pack, data: { ...pack.data, locations: [...pack.data.locations, location] }, sheets: [...pack.sheets, sheet] }, sheet };
 }
 

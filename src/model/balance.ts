@@ -9,6 +9,7 @@
  * 2d6 + characteristic, it succeeds when the total reaches the threshold;
  * the enemy's intention is rolled after the player's attack.
  */
+import { ownEffects } from './hub';
 import { effectTargetName, findResource, GAME_RESOURCES } from './data';
 import { richTexts } from './effects';
 import { stepNumbers } from './pack';
@@ -49,7 +50,7 @@ export interface TestUse {
 export function blockEffects(blocks: Block[]): Effect[] {
   const out: Effect[] = [];
   const visit = (b: Block) => {
-    out.push(...(b.effects ?? []));
+    out.push(...ownEffects(b));
     b.children?.forEach(visit);
   };
   blocks.forEach(visit);

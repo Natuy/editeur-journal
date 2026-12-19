@@ -4,6 +4,7 @@
  * dice rolls. One column per numbered step, grouped by day; one row per
  * element, grouped as in the prototype.
  */
+import { ownEffects } from './hub';
 import { GAME_RESOURCES } from './data';
 import { richTexts } from './effects';
 import { stepNumbers } from './pack';
@@ -182,7 +183,7 @@ class RowSet {
 function unitEffects(blocks: Block[]): Effect[] {
   const out: Effect[] = [];
   const visit = (b: Block) => {
-    out.push(...(b.effects ?? []).filter((e) => e.condition?.kind !== 'testFailure' && e.condition?.kind !== 'combatLoss'));
+    out.push(...ownEffects(b).filter((e) => e.condition?.kind !== 'testFailure' && e.condition?.kind !== 'combatLoss'));
     b.children?.forEach(visit);
   };
   blocks.forEach(visit);

@@ -132,6 +132,7 @@ export const DATA_SECTIONS: DataSection[] = [
     fields: [
       { kind: 'number', key: 'number', label: 'Numéro', min: 0, max: 99 },
       { kind: 'text', key: 'name', label: 'Nom' },
+      { kind: 'text', key: 'shortName', label: "Nom court dans l'index (facultatif)", placeholder: 'Les Vasières' },
       { kind: 'text', key: 'defeatSymbol', label: 'Symbole de défaite', suggestions: [...DEFEAT_SYMBOLS] },
       {
         kind: 'select',
@@ -146,7 +147,7 @@ export const DATA_SECTIONS: DataSection[] = [
       { kind: 'number', key: 'lockDay', label: 'Dès le jour', min: 1, max: 99, when: (v) => v.lockKind === 'day' },
       { kind: 'data', key: 'lockEvent', label: 'Après l’événement', source: 'events', none: 'Choisir un événement', when: (v) => v.lockKind === 'event' },
     ],
-    newItem: () => ({ id: newId(), number: 1, name: 'Nouveau lieu', defeatSymbol: '●', lockKind: '', lockDay: 1, lockEvent: '' }),
+    newItem: () => ({ id: newId(), number: 1, name: 'Nouveau lieu', shortName: '', defeatSymbol: '●', lockKind: '', lockDay: 1, lockEvent: '' }),
   },
   {
     kind: 'events',

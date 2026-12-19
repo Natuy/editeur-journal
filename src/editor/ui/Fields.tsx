@@ -9,6 +9,7 @@ import { columnWidthMm, PRINT, TEMPLATES, type Template } from '../../config/for
 import { checkResolution, type ResolutionCheck } from '../../layout/resolution';
 import { crossKey, parseCrossKey, sharedResources, type CampaignIndex } from '../../model/campaign';
 import { GAME_RESOURCES, refTargets } from '../../model/data';
+import { faceTargets } from '../../model/hub';
 import { findBlock, packFormat } from '../../model/pack';
 import { linkText, refIndex, refNumbers, showRefs } from '../../model/refs';
 import type { DataRef, Pack, RichText } from '../../model/types';
@@ -336,7 +337,37 @@ function dataOptions(p: Pack, source: DataSource, campaign?: CampaignIndex): { v
       ];
     case 'checkTarget':
       return refTargets(p.data).map((t) => ({ value: refKey(t.ref), label: t.name, group: t.detail.split(' · ')[0] }));
+    case 'locations':
+      return [...p.data.locations].sort((a, b) => a.number - b.number).map((l) => ({ value: l.id, label: `Lieu ${l.number} · ${l.name}` }));
+    case 'expeditions':
+      return p.data.expeditions.map((e, i) => ({ value: e.id, label: `Expédition ${i + 1} · ${e.title || 'sans pack'}` }));
+    case 'faces':
+      return faceTargets(p, campaign);
   }
+}
+
+/** Several elements of the pack data, ticked: none ticked means all. */
+function DataListField(props: { field: Extract<Field, { kind: 'datalist' }>; value: string[]; onChange: (v: string[]) => void }) {
+  const p = useStore((st) => st.history.present);
+  const campaign = useStore((st) => campaignIndexOf(st));
+  const { field, value } = props;
+  const options = dataOptions(p, field.source, campaign);
+  return (
+    <fieldset class="field list-field">
+      <legend>{field.label}</legend>
+      {options.map((o) => (
+        <label class="check-field" key={o.value}>
+          <input
+            type="checkbox"
+            checked={value.includes(o.value)}
+            onChange={(e) => props.onChange(e.currentTarget.checked ? [...value, o.value] : value.filter((v) => v !== o.value))}
+          />
+          {o.label}
+        </label>
+      ))}
+      <p class="muted small">{options.length ? field.all : 'Rien de déclaré : ajoute-le dans « Données du pack ».'}</p>
+    </fieldset>
+  );
 }
 
 /** Choice of an element declared in the pack data. */
@@ -575,6 +606,8 @@ export function FieldEditor({ field, value, onChange }: { field: Field; value: u
       return <OptNumberField label={field.label} value={(value as number | null) ?? null} onChange={set} min={field.min} max={field.max} />;
     case 'data':
       return <DataField field={field} value={value} onChange={set} />;
+    case 'datalist':
+      return <DataListField field={field} value={(value as string[]) ?? []} onChange={set} />;
     case 'textlist':
       return <TextListField field={field} value={(value as string[]) ?? []} onChange={onChange as OnChange<string[]>} />;
     case 'list':

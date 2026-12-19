@@ -2,7 +2,7 @@ import { TEMPLATES, type Template } from '../config/formats';
 import { folio } from '../model/pack';
 import type { Sheet } from '../model/types';
 import { BlockView } from './Blocks';
-import { useRender } from './context';
+import { FaceContext, useRender } from './context';
 
 export interface FaceProps {
   sheet: Sheet;
@@ -33,9 +33,11 @@ export function Face({ sheet, faceIndex, side }: FaceProps) {
       <div class="face-content">
         <div class="face-flow">
           {template.title && <h2 class="flap-title">{template.title}</h2>}
-          {face.blocks.map((b) => (
-            <BlockView key={b.id} block={b} />
-          ))}
+          <FaceContext.Provider value={{ sheet, faceIndex }}>
+            {face.blocks.map((b) => (
+              <BlockView key={b.id} block={b} />
+            ))}
+          </FaceContext.Provider>
           {role === 'defeat' && freeOrder && (
             <div class="rules-box free-order">
               <p>

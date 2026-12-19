@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { faceSizeMm, TEMPLATES, type Template } from '../config/formats';
+import { faceDirectory } from '../model/hub';
 import { packFormat, readingSheets, sheetLabel } from '../model/pack';
 import { refNumbers } from '../model/refs';
 import type { Pack, Sheet } from '../model/types';
@@ -163,9 +164,18 @@ export function Player({ pack, resolveAsset, onClose }: { pack: Pack; resolveAss
   const format = packFormat(pack);
   const numbers = useMemo(() => refNumbers(pack), [pack]);
   const sheetInfo = useMemo(() => packSheetOf(pack), [pack]);
+  const faces = useMemo(() => faceDirectory(pack), [pack]);
+  // A renvoi opens the view that shows its face.
+  const goto = useMemo(
+    () => (sheetId: string, faceIndex: number) => {
+      const i = views.findIndex((v) => v.sheet.id === sheetId && v.faces.includes(faceIndex));
+      if (i >= 0) setIndex(i);
+    },
+    [views],
+  );
   const ctx = useMemo<RenderContextValue>(
-    () => ({ numbers, data: pack.data, nightRows: pack.nightRows, pack: sheetInfo, resolveAsset, play }),
-    [numbers, pack.data, pack.nightRows, sheetInfo, resolveAsset, play],
+    () => ({ numbers, data: pack.data, nightRows: pack.nightRows, pack: sheetInfo, resolveAsset, play, faces, goto }),
+    [numbers, pack.data, pack.nightRows, sheetInfo, resolveAsset, play, faces, goto],
   );
 
   const book = useRef<HTMLDivElement>(null);

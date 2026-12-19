@@ -24,6 +24,10 @@
  *   Numéro de pack .pack-number · Synopsis .synopsis · Fiche technique .tech-sheet
  *   Zone de texte libre .free-text · Encart de trait .trait-box · Jauge .gauge
  *   Encart d'aide .help-box (.help-button)
+ *   Hub: En-tête de lieu .location-header · Index des lieux .location-index (.location-row)
+ *   Créneaux du jour .day-slots · Calendrier .calendar · Choix d'expédition .expedition-choice
+ *   Liste numérotée .numbered-list · Renvoi vers une face .face-link · Mention de verrou .lock-notice
+ *   Bouton de renvoi .mini-button (printed form .link-print) · Boutique avec effets .shop--effects (.shop-note)
  *   Rabats .face--flap (rabat quêtes A5 paysage .face--quest, titre généré .flap-title) · Titre de rubrique .section-title
  *   Saut de colonne .column-break · Compteur .counter (.counter-value) · Case à cocher .check (.check-box)
  *   Inline: Balise de test .test-tag · Mot-clé .keyword
@@ -228,6 +232,20 @@
 .shop td:last-child {
   text-align: end;
   font-weight: 700;
+}
+/* With a header row (prototype .shop:has(thead)): the last column is text. */
+.shop th {
+  text-align: start;
+  font-size: 10.5pt;
+  padding: 4.5pt 3pt;
+  border-bottom: 1.5pt solid var(--ink);
+}
+.shop--effects td:last-child {
+  text-align: start;
+  font-weight: 400;
+}
+.shop-block .shop-note {
+  margin: 6pt 0 0;
 }
 /* Piste de cases: static boxes (the prototype used checkboxes). */
 .track {
@@ -641,6 +659,65 @@
   border: 0.75pt solid var(--line);
   border-radius: 6pt;
   background: var(--paper);
+}
+
+/* ---- Hub ---- */
+.mini-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 27pt;
+  padding: 0 7.5pt;
+  font: inherit;
+  font-size: 10.5pt;
+  color: var(--ink);
+  background: var(--card);
+  border: 0.75pt solid var(--line);
+  border-radius: 6pt;
+}
+button.mini-button {
+  cursor: pointer;
+}
+.link-print {
+  display: none;
+}
+@media print {
+  .link--print .mini-button {
+    display: none;
+  }
+  .link--print .link-print {
+    display: inline;
+  }
+}
+.location-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4.5pt;
+  padding: 3pt 0;
+  border-bottom: 0.75pt dashed var(--line);
+}
+.location-links,
+.expedition-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4.5pt;
+}
+.expedition-links {
+  gap: 10.5pt;
+  margin: 6pt 0;
+}
+.numbered-list li {
+  margin: 6pt 0;
+}
+.lock-notice {
+  font-size: 9.75pt;
+  color: var(--mute);
+  background: var(--card);
+  border: 0.75pt solid var(--line);
+  border-radius: 3pt;
+  padding: 3pt 7.5pt;
+  margin: 0 0 7.5pt;
 }
 
 /* ---- Spread (double page shown open), screen only ---- */
