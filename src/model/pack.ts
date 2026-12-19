@@ -491,14 +491,23 @@ export function dayNumbers(pack: Pack): Map<string, number> {
 export function stepNumbers(pack: Pack): Map<string, number> {
   const numbers = new Map<string, number>();
   let n = pack.firstStepNumber;
+  // The steps of a return sheet are numbered apart: R1, R2… (see returnSteps).
+  let r = 1;
   for (const sheet of readingSheets(pack)) {
     for (const face of sheet.faces) {
       for (const block of face.blocks) {
-        if (block.type === 'step') numbers.set(block.id, n++);
+        if (block.type === 'step') numbers.set(block.id, sheet.role === 'return' ? r++ : n++);
       }
     }
   }
   return numbers;
+}
+
+/** Ids of the steps of the return sheets, numbered R1, R2… apart from the others. */
+export function returnSteps(pack: Pack): Set<string> {
+  const out = new Set<string>();
+  for (const sheet of pack.sheets) if (sheet.role === 'return') for (const face of sheet.faces) for (const b of face.blocks) if (b.type === 'step') out.add(b.id);
+  return out;
 }
 
 /** Folio printed at the foot of a face: « Recto », « Face 2 »…; empty for the flaps. */

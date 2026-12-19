@@ -343,6 +343,19 @@ function dataOptions(p: Pack, source: DataSource, campaign?: CampaignIndex): { v
       return p.data.expeditions.map((e, i) => ({ value: e.id, label: `Expédition ${i + 1} · ${e.title || 'sans pack'}` }));
     case 'faces':
       return faceTargets(p, campaign);
+    case 'tierValues':
+      return [
+        ...p.data.tracks.map((t) => ({ value: t.id, label: t.name, group: 'Piste' })),
+        ...p.data.resources.map((r) => ({ value: r.id, label: r.name, group: 'Ressource' })),
+      ];
+    case 'hubLocations': {
+      const hub = p.links.hub ? campaign?.packs.get(p.links.hub.pack) : undefined;
+      return [...(hub?.data.locations ?? [])]
+        .sort((a, b) => a.number - b.number)
+        .map((l) => ({ value: crossKey(hub!.id, l.id), label: `Lieu ${l.number} · ${l.name}`, group: hub!.shortTitle.trim() || hub!.title }));
+    }
+    case 'enemies':
+      return p.data.enemies.map((e) => ({ value: e.id, label: `${e.name} (${e.hp} PV)` }));
   }
 }
 
@@ -402,7 +415,7 @@ function DataField(props: { field: Extract<Field, { kind: 'data' }>; value: unkn
             {o.group ? `${o.group} · ${o.label}` : o.label}
           </option>
         ))}
-        {missing && <option value={current}>{parseCrossKey(current) ? "Ressource d'un pack absent" : 'Élément supprimé'}</option>}
+        {missing && <option value={current}>{parseCrossKey(current) ? "Élément d'un pack absent" : 'Élément supprimé'}</option>}
       </select>
       {options.length === 0 && <p class="muted small">Rien de déclaré : ajoute-le dans « Données du pack ».</p>}
     </div>

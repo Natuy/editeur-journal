@@ -60,7 +60,8 @@ export const SURFACE_ALLOWED: Record<SurfaceKind, BlockType[]> = {
   creationSheet: [...DAY_FACE, 'rulesBox', 'cardChoice'],
   folderCover: ['faceNote', 'packNumber', 'pageTitle', 'illustration', 'synopsis', 'techSheet'],
   folderDefeat: ['faceNote', 'pageTitle', 'lede', 'defeatBox', 'rulesBox'],
-  folderReview: ['faceNote', 'pageTitle', 'step', 'nextPack'],
+  // An expedition's bilan ends with a renvoi to its return sheet.
+  folderReview: ['faceNote', 'pageTitle', 'step', 'nextPack', 'faceLink'],
   folderBack: ['faceNote', 'pageTitle', 'lede', 'sectionTitle', 'echoLine', 'freeText', 'pocket'],
   // Hubs and expeditions (cahier hub et expéditions, « Emplacements des nouveaux
   // composants »). The Titre de rubrique is added to the reference faces: the
@@ -83,7 +84,8 @@ export const SURFACE_ALLOWED: Record<SurfaceKind, BlockType[]> = {
   locationRecto: ['locationHeader', 'lockNotice', 'pageTitle', 'step', 'enemy', 'turnHint', 'faceLink'],
   locationVerso: ['locationHeader', 'pageTitle', 'list', 'shop', 'paragraph', 'faceLink'],
   eventFace: [...DAY_FACE, 'faceLink'],
-  returnFace: [...DAY_FACE, 'faceLink'],
+  // The return sheets of the prototype title « La première nuit » with a Titre de rubrique.
+  returnFace: [...DAY_FACE, 'faceLink', 'locationChange', 'tierTable', 'sectionTitle'],
   questFlap: ['faceNote', 'sectionTitle', 'counter', 'checkbox', 'track', 'columnBreak'],
   characterFlap: ['faceNote', 'sectionTitle', 'traitBox', 'counter', 'gauge', 'checkbox', 'helpBox', 'freeText', 'columnBreak'],
 };

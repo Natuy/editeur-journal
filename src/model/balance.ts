@@ -9,6 +9,7 @@
  * 2d6 + characteristic, it succeeds when the total reaches the threshold;
  * the enemy's intention is rolled after the player's attack.
  */
+import { enemyCard, enemyCount } from './enemies';
 import { ownEffects } from './hub';
 import { effectTargetName, findResource, GAME_RESOURCES } from './data';
 import { richTexts } from './effects';
@@ -137,9 +138,19 @@ const landmarkName = (data: PackData, id: string) => data.landmarks.find((l) => 
 
 /** The declared fight of a Bloc ennemi. */
 export function enemyOf(block: BlockOf<'enemy'>, data: PackData): EnemyReading {
-  const p = block.params;
+  // The card of a renvoi comes from the pack data; a group adds up the PV of its enemies (approximation: one intention a turn).
+  const p = { ...block.params, ...enemyCard(block.params, data) };
+  const group = enemyCount(block.params).count;
   const c = p.combat ?? null;
-  const out: EnemyReading = { id: block.id, name: p.name, hp: p.hp, dieFaces: num(/^\s*1d(\d+)/i.exec(p.intentDie)?.[1]) || 6, intents: [], undeclared: [], approximate: !!c?.approximate };
+  const out: EnemyReading = {
+    id: block.id,
+    name: p.name,
+    hp: p.hp * group,
+    dieFaces: num(/^\s*1d(\d+)/i.exec(p.intentDie)?.[1]) || 6,
+    intents: [],
+    undeclared: [],
+    approximate: !!c?.approximate || group > 1,
+  };
   if (c) {
     out.attack = { stat: c.stat, threshold: c.threshold, damage: c.damage };
     if (c.variant) out.variant = { label: landmarkName(data, c.variant.landmark), threshold: c.variant.threshold ?? undefined, bonusDamage: c.variant.bonusDamage };

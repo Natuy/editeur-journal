@@ -6,7 +6,8 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
-import { findCrossResource } from '../model/campaign';
+import { findCrossResource, parseCrossKey } from '../model/campaign';
+import { enemyCard, enemyCount } from '../model/enemies';
 import { NIGHT_STATUS_LABELS } from '../model/catalog';
 import { findResource, refName, refReminder } from '../model/data';
 import { isEmpty, resolveInline, showRefs } from '../model/richtext';
@@ -109,12 +110,14 @@ function Children({ blocks }: { blocks?: Block[] }) {
 }
 
 function DayHeader({ block }: Props<'dayHeader'>) {
-  const { data } = useRender();
+  const { data, pack } = useRender();
   const { day, subtitle, environment, defeatSymbol } = block.params;
   const env = environment && data.environments.some((e) => e.id === environment) ? environment : '';
+  // On a return sheet: « Retour à Salicorne · 2 jours », the number being the days spent in town.
+  const back = useFace().sheet?.role === 'return';
   return (
     <p class="day-header" {...useBlockAttrs(block)}>
-      Jour {day}
+      {back ? `Retour à ${pack.hubName ?? 'la ville'} · ${day} jour${day > 1 ? 's' : ''}` : `Jour ${day}`}
       {subtitle ? ' · ' : ''}
       {subtitle && (
         <Editable block={block} path="subtitle">
@@ -122,8 +125,13 @@ function DayHeader({ block }: Props<'dayHeader'>) {
         </Editable>
       )}
       {env ? (subtitle ? ' ' : ' · ') : ''}
-      {env && <span class="env-badge">{resolveInline({ type: 'env', ref: env }, { data, numbers: new Map() }).text}</span>}{' '}
-      <span class="defeat-badge">0 PV : encart {defeatSymbol}</span>
+      {env && <span class="env-badge">{resolveInline({ type: 'env', ref: env }, { data, numbers: new Map() }).text}</span>}
+      {defeatSymbol.trim() && (
+        <>
+          {' '}
+          <span class="defeat-badge">0 PV : encart {defeatSymbol}</span>
+        </>
+      )}
     </p>
   );
 }
@@ -150,9 +158,14 @@ function Lede({ block }: Props<'lede'>) {
 
 function Step({ block }: Props<'step'>) {
   const { numbers } = useRender();
+  // The steps of a return sheet are numbered apart: R1, R2…
+  const prefix = useFace().sheet?.role === 'return' ? 'R' : '';
   return (
     <div class="step" {...useBlockAttrs(block)}>
-      <b class="step-number">{numbers.get(block.id) ?? '?'}</b>
+      <b class="step-number">
+        {prefix}
+        {numbers.get(block.id) ?? '?'}
+      </b>
       <h3 class="step-title">
         <Editable block={block} path="title">
           {block.params.title}
@@ -475,6 +488,9 @@ function CardChoice({ block }: Props<'cardChoice'>) {
 }
 
 function RulesBox({ block }: Props<'rulesBox'>) {
+  const { pack } = useRender();
+  // On the defeat face, the pack's « ordre libre » closes the last rules box (prototype of the expeditions).
+  const freeOrder = useFace().freeOrderIn === block.id ? pack.freeOrder.trim() : '';
   return (
     <div class="rules-box" {...useBlockAttrs(block)}>
       {block.params.rules.map((r, i) => (
@@ -494,6 +510,11 @@ function RulesBox({ block }: Props<'rulesBox'>) {
           </Editable>
         </p>
       ))}
+      {freeOrder && (
+        <p>
+          <b>Ordre libre</b> : {freeOrder}
+        </p>
+      )}
     </div>
   );
 }
@@ -554,49 +575,84 @@ function Track({ block }: Props<'track'>) {
   );
 }
 
-/** Side track inside a Bloc ennemi: « Berceuse : » then the boxes. */
-function SideTrack({ block }: Props<'track'>) {
+/**
+ * Side track inside a Bloc ennemi: « Berceuse : » then the boxes. Several
+ * share one line (« Sceau : □□ · Salé relevé : □□□□ »): a called enemy
+ * fights with its own PV.
+ */
+function SideTrack({ block, inline }: Props<'track'> & { inline?: boolean }) {
   const { data, pack } = useRender();
   const { label, boxes, countdown } = trackShape(block.params, data, pack.days);
+  const Tag = inline ? 'span' : 'div';
   return (
-    <div {...useBlockAttrs(block)}>
+    <Tag {...useBlockAttrs(block)}>
       {label} : <Boxes count={boxes} countdown={countdown} inline k={`track:${block.params.track || block.id}`} />
-    </div>
+    </Tag>
   );
 }
 
 function Enemy({ block }: Props<'enemy'>) {
-  const { name, hp, preparation, attack, intentDie, intentNote, intents, freeOrder } = block.params;
-  const { pack } = useRender();
+  const { freeOrder, countCondition, groupNote, compact } = block.params;
+  const { pack, data, faces } = useRender();
+  const card = enemyCard(block.params, data);
+  const { count, max } = enemyCount(block.params);
+  const { name, hp, preparation, attack, intentDie, intentNote, intents } = card;
+  // A text of the card is edited where it is written: in the block, or in the pack data for a renvoi.
+  const own = !card.declared;
+  const title = `${name}${max > count ? ` (${count}, ou ${max}${countCondition?.trim() ? ` avec ${countCondition.trim()}` : ''})` : ''}`;
+  const hpRows = Array.from({ length: max }, (_, i) => <Boxes key={i} count={hp} k={i ? `hp:${block.id}:${i}` : `hp:${block.id}`} />);
+  if (compact && card.declared) {
+    const where = faces?.enemyCards.get(card.declared.id);
+    return (
+      <div class="enemy-reminder" {...useBlockAttrs(block)}>
+        {name}
+        {where && <span class="face-note"> (même carte qu'au {where})</span>} : <Boxes count={hp} inline k={`hp:${block.id}`} />
+      </div>
+    );
+  }
   return (
     <div class="enemy" {...useBlockAttrs(block)}>
-      <h3>
-        <Editable block={block} path="name">
-          {name}
-        </Editable>
-      </h3>
-      <div>
-        PV <Boxes count={hp} k={`hp:${block.id}`} />
-      </div>
+      <h3>{own && max <= count ? <Editable block={block} path="name">{name}</Editable> : title}</h3>
+      <div>PV {hpRows}</div>
+      {groupNote?.trim() && <p class="face-note enemy-note">{groupNote.trim()}</p>}
       {preparation.map((line, i) => (
         <div key={i}>
-          <Editable block={block} path={`preparation.${i}`} rich>
+          {own ? (
+            <Editable block={block} path={`preparation.${i}`} rich>
+              <RichText value={line} />
+            </Editable>
+          ) : (
             <RichText value={line} />
-          </Editable>
+          )}
         </div>
       ))}
       <div>
         <b>Ton attaque :</b>{' '}
-        <Editable block={block} path="attack" rich>
+        {own ? (
+          <Editable block={block} path="attack" rich>
+            <RichText value={attack} />
+          </Editable>
+        ) : (
           <RichText value={attack} />
-        </Editable>
+        )}
       </div>
       {freeOrder && pack.freeOrder.trim() && (
         <div>
           <b>Ordre libre :</b> {pack.freeOrder.trim()}
         </div>
       )}
-      {block.children?.map((c) => (c.type === 'track' ? <SideTrack key={c.id} block={c} /> : <BlockView key={c.id} block={c} />))}
+      {(block.children?.length ?? 0) > 1 ? (
+        <div class="enemy-side">
+          {block.children!.map((c, i) => (
+            <span key={c.id}>
+              {i > 0 && ' · '}
+              {c.type === 'track' ? <SideTrack block={c} inline /> : <BlockView block={c} />}
+            </span>
+          ))}
+        </div>
+      ) : (
+        block.children?.map((c) => (c.type === 'track' ? <SideTrack key={c.id} block={c} /> : <BlockView key={c.id} block={c} />))
+      )}
       <table>
         <tbody>
           <tr>
@@ -610,9 +666,13 @@ function Enemy({ block }: Props<'enemy'>) {
             <tr key={i}>
               <td>{r.range}</td>
               <td>
-                <Editable block={block} path={`intents.${i}.text`} rich>
+                {own ? (
+                  <Editable block={block} path={`intents.${i}.text`} rich>
+                    <RichText value={r.text} />
+                  </Editable>
+                ) : (
                   <RichText value={r.text} />
-                </Editable>
+                )}
               </td>
             </tr>
           ))}
@@ -1134,6 +1194,74 @@ function LockNotice({ block }: Props<'lockNotice'>) {
   );
 }
 
+function TierTable({ block }: Props<'tierTable'>) {
+  const { data } = useRender();
+  const { value, label, header, tiers } = block.params;
+  const name = label.trim() || data.tracks.find((t) => t.id === value)?.name || data.resources.find((r) => r.id === value)?.name || 'Palier';
+  return (
+    <table class="shop shop--effects tier-table" {...useBlockAttrs(block)}>
+      <thead>
+        <tr>
+          <th>{name}</th>
+          <th>{header}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tiers.map((t, i) => (
+          <tr key={i}>
+            <td>
+              <b>{t.range}</b>
+            </td>
+            <td>
+              <Editable block={block} path={`tiers.${i}.effect`} rich>
+                <RichText value={t.effect} />
+              </Editable>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function LocationChange({ block }: Props<'locationChange'>) {
+  const { campaign } = useRender();
+  const { title, note, entries } = block.params;
+  const nameOf = (key: string) => {
+    const ref = parseCrossKey(key);
+    const location = ref ? campaign?.packs.get(ref.pack)?.data.locations.find((l) => l.id === ref.id) : undefined;
+    return location ? location.shortName?.trim() || location.name : '?';
+  };
+  return (
+    <div class="location-change" {...useBlockAttrs(block)}>
+      {title && (
+        <h3 class="section-title">
+          <Editable block={block} path="title">
+            {title}
+          </Editable>
+        </h3>
+      )}
+      {note && (
+        <p class="face-note">
+          <Editable block={block} path="note">
+            {note}
+          </Editable>
+        </p>
+      )}
+      <ul>
+        {entries.map((e, i) => (
+          <li key={i}>
+            <b>{e.label.trim() || nameOf(e.location)}</b> : {e.condition.trim() ? `${e.condition.trim()}, ` : ''}
+            <Editable block={block} path={`entries.${i}.text`} rich>
+              <RichText value={e.text} />
+            </Editable>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const VIEWS: { [T in Block['type']]: (props: Props<T>) => ComponentChildren } = {
   dayHeader: DayHeader,
   pageTitle: PageTitle,
@@ -1178,6 +1306,8 @@ const VIEWS: { [T in Block['type']]: (props: Props<T>) => ComponentChildren } = 
   numberedList: NumberedList,
   faceLink: FaceLink,
   lockNotice: LockNotice,
+  tierTable: TierTable,
+  locationChange: LocationChange,
 };
 
 export function BlockView({ block }: { block: Block }) {

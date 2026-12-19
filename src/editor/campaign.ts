@@ -70,11 +70,20 @@ function enter(campaign: CampaignState, index: number, keepPage = false): void {
   });
 }
 
+/** Packs by number; an expedition, numbered in its hub, comes right after it (by its own number if its hub is absent). */
 function sortPacks<T extends { pack: Pack }>(packs: T[]): T[] {
-  return [...packs].sort((a, b) => a.pack.number - b.pack.number || a.pack.title.localeCompare(b.pack.title, 'fr'));
+  const byNumber = (a: T, b: T) => a.pack.number - b.pack.number || a.pack.title.localeCompare(b.pack.title, 'fr');
+  const hubOf = (p: T) => (p.pack.type === 'expedition' ? p.pack.links.hub?.pack : undefined);
+  const ids = new Set(packs.map((p) => p.pack.id));
+  const out: T[] = [];
+  for (const p of packs.filter((p) => !hubOf(p) || !ids.has(hubOf(p)!)).sort(byNumber)) {
+    out.push(p);
+    out.push(...packs.filter((e) => hubOf(e) === p.pack.id).sort(byNumber));
+  }
+  return out;
 }
 
-/** Opens a campaign (replaces what is open). Packs are listed by number. */
+/** Opens a campaign (replaces what is open). Packs are listed by number, each expedition after its hub. */
 export function loadCampaign(title: string, packs: CampaignPackToLoad[], folder?: FileSystemDirectoryHandle, currentId?: string): void {
   revokeEverything();
   const sorted = sortPacks(packs);

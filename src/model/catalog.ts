@@ -22,7 +22,13 @@ export type DataSource =
   | 'locations'
   | 'expeditions'
   /** A face of the pack (« face:<sheet>:<index> ») or another pack of the campaign (« pack:<id> »). */
-  | 'faces';
+  | 'faces'
+  /** What a Table de paliers follows: a track or a resource of the pack data. */
+  | 'tierValues'
+  /** Locations of the hub the pack leaves from (« @<hub>/<id> »). */
+  | 'hubLocations'
+  /** Enemies of the pack data. */
+  | 'enemies';
 
 interface FieldBase {
   key: string;
@@ -84,11 +90,12 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     type: 'dayHeader',
     label: 'En-tête de jour',
     family: 'Titres et texte',
+    note: 'Sur une feuille de retour, la ligne devient « Retour à Salicorne · 2 jours » : le numéro est alors le nombre de jours en ville.',
     fields: [
       { kind: 'number', key: 'day', label: 'Numéro du jour', min: 1 },
       { kind: 'text', key: 'subtitle', label: 'Sous-titre (facultatif)' },
       { kind: 'data', key: 'environment', label: 'Environnement', source: 'environments', none: 'Aucun' },
-      { kind: 'text', key: 'defeatSymbol', label: 'Encart de défaite (symbole)', suggestions: [...DEFEAT_SYMBOLS] },
+      { kind: 'text', key: 'defeatSymbol', label: 'Encart de défaite (symbole ; vide : pas de badge)', suggestions: [...DEFEAT_SYMBOLS] },
     ],
     defaults: () => ({ day: 1, subtitle: '', environment: '', defeatSymbol: '●' }),
   },
@@ -112,7 +119,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     family: 'Titres et texte',
     fields: [{ kind: 'text', key: 'title', label: 'Titre' }],
     defaults: () => ({ title: 'Nouvelle étape' }),
-    accepts: ['paragraph', 'list', 'choice', 'cardChoice', 'resultTable', 'shop', 'track', 'enemy', 'sortColumns', 'numberedList', 'faceLink'],
+    accepts: ['paragraph', 'list', 'choice', 'cardChoice', 'resultTable', 'shop', 'track', 'enemy', 'sortColumns', 'numberedList', 'faceLink', 'tierTable'],
   },
   paragraph: {
     type: 'paragraph',
@@ -270,7 +277,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     family: 'Encarts',
     fields: [{ kind: 'text', key: 'title', label: 'Titre (après ↻)' }],
     defaults: () => ({ title: 'Ce que tu ne savais pas' }),
-    accepts: ['paragraph', 'list'],
+    accepts: ['paragraph', 'list', 'tierTable'],
   },
   endBanner: {
     type: 'endBanner',
@@ -342,14 +349,21 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     label: 'Bloc ennemi',
     family: 'Combat',
     fields: [
-      { kind: 'text', key: 'name', label: 'Nom' },
-      { kind: 'number', key: 'hp', label: 'PV', min: 1, max: 60 },
-      { kind: 'richlist', key: 'preparation', label: 'Lignes de préparation (facultatives)', itemLabel: 'Ligne' },
-      { kind: 'richtext', key: 'attack', label: 'Ton attaque : seuil, dégâts et variantes', placeholder: '2d6 + Force ≥ 7 inflige 2 dégâts.' },
-      { kind: 'text', key: 'intentDie', label: "Dé d'intention", placeholder: '1d6' },
-      { kind: 'text', key: 'intentNote', label: 'Après « Son intention »', placeholder: 'à lancer après ton attaque' },
+      { kind: 'data', key: 'enemy', label: 'Ennemi déclaré (renvoi)', source: 'enemies', none: 'Aucun : carte saisie ici' },
+      { kind: 'boolean', key: 'compact', label: 'Rappel court : nom et PV, « même carte qu’au jour… »', when: (v) => !!v.enemy },
+      { kind: 'text', key: 'name', label: 'Nom (avec un renvoi : vide pour le nom déclaré)' },
+      { kind: 'number', key: 'hp', label: 'PV', min: 1, max: 60, when: (v) => !v.enemy },
+      { kind: 'number', key: 'count', label: "Nombre d'ennemis (une piste de PV chacun)", min: 1, max: 9 },
+      { kind: 'number', key: 'countMax', label: 'Nombre sous condition (0 : aucun)', min: 0, max: 9 },
+      { kind: 'text', key: 'countCondition', label: 'Condition', placeholder: 'Camp alerté', when: (v) => Number(v.countMax) > Number(v.count ?? 1) },
+      { kind: 'text', key: 'groupNote', label: 'Mention sous les PV (groupe)', placeholder: 'Une intention par bandit debout.' },
+      { kind: 'richlist', key: 'preparation', label: 'Lignes de préparation (facultatives)', itemLabel: 'Ligne', when: (v) => !v.enemy },
+      { kind: 'richtext', key: 'attack', label: 'Ton attaque : seuil, dégâts et variantes', placeholder: '2d6 + Force ≥ 7 inflige 2 dégâts.', when: (v) => !v.enemy },
+      { kind: 'text', key: 'intentDie', label: "Dé d'intention", placeholder: '1d6', when: (v) => !v.enemy },
+      { kind: 'text', key: 'intentNote', label: 'Après « Son intention »', placeholder: 'à lancer après ton attaque', when: (v) => !v.enemy },
       {
         kind: 'list',
+        when: (v) => !v.enemy,
         key: 'intents',
         label: "Table d'intention",
         itemLabel: 'Ligne',
@@ -640,6 +654,54 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     defaults: () => ({ text: '' }),
   },
 
+  // ---- Expéditions et retours ----
+  tierTable: {
+    type: 'tierTable',
+    label: 'Table de paliers',
+    family: 'Encarts',
+    fields: [
+      { kind: 'data', key: 'value', label: 'Valeur suivie', source: 'tierValues', none: 'Choisir une piste ou une ressource' },
+      { kind: 'text', key: 'label', label: 'Titre de la 1re colonne (vide : nom de la valeur)' },
+      { kind: 'text', key: 'header', label: 'Titre de la 2e colonne' },
+      {
+        kind: 'list',
+        key: 'tiers',
+        label: 'Paliers',
+        itemLabel: 'Palier',
+        fields: [
+          { kind: 'text', key: 'range', label: 'Palier', placeholder: '0 à 1' },
+          { kind: 'richtext', key: 'effect', label: 'Effet' },
+        ],
+        newItem: () => ({ range: '', effect: text('') }),
+      },
+    ],
+    defaults: () => ({ value: '', label: '', header: 'Effet', tiers: [{ range: '0', effect: text('Effet.') }] }),
+  },
+  locationChange: {
+    type: 'locationChange',
+    note: 'Les lieux sont ceux du hub dont part l’expédition (fiche du pack) : ouvre la campagne pour les choisir.',
+    label: 'Encart de lieu modifié',
+    family: 'Hub',
+    fields: [
+      { kind: 'text', key: 'title', label: 'Titre' },
+      { kind: 'text', key: 'note', label: 'Consigne' },
+      {
+        kind: 'list',
+        key: 'entries',
+        label: 'Lieux',
+        itemLabel: 'Lieu',
+        fields: [
+          { kind: 'data', key: 'location', label: 'Lieu du hub', source: 'hubLocations', none: 'Aucun : autre endroit' },
+          { kind: 'text', key: 'label', label: 'Nom en gras (vide : nom court du lieu)' },
+          { kind: 'text', key: 'condition', label: 'Condition (facultative)', placeholder: 'si au moins 3 otages sont rentrés' },
+          { kind: 'richtext', key: 'text', label: 'Texte' },
+        ],
+        newItem: () => ({ location: '', label: '', condition: '', text: text('') }),
+      },
+    ],
+    defaults: () => ({ title: 'Les lieux qui ont changé', note: 'Lis ces encarts au lieu du verso habituel du lieu.', entries: [] }),
+  },
+
   // ---- Rabat personnage ----
   traitBox: {
     type: 'traitBox',
@@ -703,7 +765,7 @@ export const DESCRIPTIONS: Record<BlockType, string> = {
   cardChoice: 'Cartes côte à côte, titre en petites capitales et description ; le joueur coche celle qu’il choisit.',
   rulesBox: 'Encart de règles : un terme en gras puis son explication, ligne par ligne.',
   track: 'Rangée de cases à cocher (compte à rebours, berceuse…), libre ou liée à une piste déclarée.',
-  enemy: 'Bloc de combat : PV en cases, préparation, ton attaque et table d’intention de l’ennemi.',
+  enemy: 'Bloc de combat : PV en cases (une piste par ennemi d’un groupe), préparation, ton attaque et table d’intention ; peut renvoyer à un ennemi déclaré.',
   sectionTitle: 'Petit titre de rubrique en petites capitales, couleur accent.',
   columnBreak: 'Sur une face en colonnes (rabats), fait passer la suite en haut de la colonne suivante.',
   counter: 'Libellé à gauche, valeur à droite, filet en pointillé. Peut montrer une ressource déclarée.',
@@ -728,6 +790,8 @@ export const DESCRIPTIONS: Record<BlockType, string> = {
   numberedList: 'Liste 1, 2, 3 ; le début de chaque élément peut être en gras.',
   faceLink: 'Bouton vers une face ou un pack ; « → Feuille 7, recto » à l’impression.',
   lockNotice: 'Bandeau grisé encadré en tête de face : la condition d’accès du lieu.',
+  tierTable: 'Tableau à deux colonnes : le palier en gras, puis son effet, selon une piste ou une ressource.',
+  locationChange: 'Encart « Les lieux qui ont changé » : une entrée par lieu du hub, son nom en gras.',
 };
 
 export const FAMILIES: Family[] = ['Titres et texte', 'Blocs de jeu', 'Encarts', 'Combat', 'Fin de journée', 'Hub', 'Chemise', 'Rabats'];

@@ -71,7 +71,7 @@ const EVENTS: HubEvent[] = [
 ];
 
 /** Where to sleep: the group of the night lists, after the common rows (Journée, Ration). */
-const LODGING: NightRow[] = [
+export const LODGING: NightRow[] = [
   { action: 'Auberge (2 or)', status: 'either', effect: '−3 fatigue, +1 PV', quest: false, group: true },
   { action: 'Dortoir du Prieuré', status: 'either', effect: '−2 fatigue', quest: false, group: true },
   { action: 'Dehors, aux Vasières', status: 'either', effect: '−1 fatigue, 1d6 : sur 1, −2 or', quest: false, group: true },

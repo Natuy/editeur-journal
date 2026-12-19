@@ -58,7 +58,7 @@ export async function openExampleCampaign(): Promise<void> {
   if (!confirmDiscard()) return;
   const c = await loadExampleCampaign();
   loadCampaign(c.title, c.packs);
-  notify(`Exemple ouvert : la campagne « ${c.title} » (Creuxval, puis le hub de Salicorne).`);
+  notify(`Exemple ouvert : la campagne « ${c.title} » (Creuxval, le hub de Salicorne, le Gué-Noir et les Varlet).`);
 }
 
 export async function openFolder(): Promise<void> {

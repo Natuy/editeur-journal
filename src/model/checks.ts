@@ -6,7 +6,7 @@
 import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
 import { amounts, enemyOf, listTests } from './balance';
-import { blockCrossRefs, otherPack, type CampaignIndex } from './campaign';
+import { blockCrossRefs, otherPack, parseCrossKey, type CampaignIndex } from './campaign';
 import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
 import { richTexts } from './effects';
@@ -210,6 +210,22 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     }
     if (block.type === 'lockNotice' && !block.params.text.trim() && !lockNoticeText(data, sheetLocationOf(sheet)))
       add('warning', "La mention de verrou n'a pas de condition : le lieu de la feuille est ouvert dès le début.", sheet, faceIndex, top, block);
+    if (block.type === 'enemy' && block.params.enemy && !data.enemies.some((e) => e.id === block.params.enemy))
+      add('error', 'Le bloc ennemi renvoie à un ennemi supprimé des données du pack.', sheet, faceIndex, top, block);
+    if (block.type === 'tierTable') {
+      const v = block.params.value;
+      if (!v) add('warning', 'La table de paliers ne suit aucune valeur : choisis une piste ou une ressource.', sheet, faceIndex, top, block);
+      else if (!data.tracks.some((t) => t.id === v) && !data.resources.some((r) => r.id === v))
+        add('error', 'La table de paliers suit une piste ou une ressource supprimée.', sheet, faceIndex, top, block);
+    }
+    if (block.type === 'locationChange')
+      for (const entry of block.params.entries) {
+        const ref = parseCrossKey(entry.location);
+        if (!ref) continue;
+        const hub = otherPack(campaign, ref.pack);
+        if (!hub) add('warning', `Le lieu « ${entry.label || '?'} » est celui d'un hub absent${campaign ? ' de la campagne' : ' : ouvre la campagne pour le vérifier'}.`, sheet, faceIndex, top, block);
+        else if (!hub.data.locations.some((l) => l.id === ref.id)) add('error', `Le lieu « ${entry.label || '?'} » n'est plus déclaré dans « ${hub.title} ».`, sheet, faceIndex, top, block);
+      }
     if (block.type === 'locationIndex' || block.type === 'calendar') {
       const missing =
         block.type === 'locationIndex'
@@ -248,8 +264,18 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   const placedDefeats = new Set(places.filter((p) => p.block.type === 'defeatBox').map((p) => (p.block.params as { defeat: string }).defeat));
   for (const { sheet, faceIndex, top, block } of places) {
     const symbols = new Set<string>();
-    if (block.type === 'dayHeader') symbols.add(block.params.defeatSymbol);
+    // A day header may leave out its badge (second face of a day: « Jour 1 · ◌ Brume »).
+    if (block.type === 'dayHeader' && block.params.defeatSymbol.trim()) symbols.add(block.params.defeatSymbol);
     for (const rt of richTexts({ ...block, children: undefined } as Block)) for (const item of rt) if (item.type === 'defeat') symbols.add(item.symbol);
+    // A return sheet is read in the hub: its badges point to the hub's encarts, placed on the hub's folder.
+    if (sheet.role === 'return' && pack.links.hub?.pack) {
+      const hub = otherPack(campaign, pack.links.hub.pack);
+      if (hub)
+        for (const symbol of symbols)
+          if (!hub.data.defeats.some((d) => d.symbol === symbol))
+            add('error', `Le badge de défaite ${symbol} renvoie à un encart absent des données du hub (${hub.shortTitle || hub.title}).`, sheet, faceIndex, top, block);
+      continue;
+    }
     for (const symbol of symbols) {
       const defeat = data.defeats.find((d) => d.symbol === symbol);
       if (!defeat) add('error', `Le badge de défaite ${symbol} renvoie à un encart absent des données du pack.`, sheet, faceIndex, top, block);
@@ -341,9 +367,9 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   for (const { sheet, faceIndex, top, block } of places) {
     if (block.type !== 'enemy') continue;
     const enemy = enemyOf(block, data);
-    if (!enemy.attack) add('warning', `Le combat contre « ${block.params.name} » n'est pas déclaré : remplis-le dans l'onglet « Effets » du bloc ennemi.`, sheet, faceIndex, top, block);
+    if (!enemy.attack) add('warning', `Le combat contre « ${enemy.name} » n'est pas déclaré : remplis-le dans l'onglet « Effets » du bloc ennemi.`, sheet, faceIndex, top, block);
     else if (enemy.undeclared.length)
-      add('warning', `« ${block.params.name} » : l'intention ${enemy.undeclared.map((r) => `« ${r} »`).join(', ')} n'a pas d'effet déclaré (onglet « Effets »).`, sheet, faceIndex, top, block);
+      add('warning', `« ${enemy.name} » : l'intention ${enemy.undeclared.map((r) => `« ${r} »`).join(', ')} n'a pas d'effet déclaré (onglet « Effets »).`, sheet, faceIndex, top, block);
   }
   const steps = new Map(places.filter((p) => p.block.type === 'step').map((p) => [p.block.id, p]));
   for (const test of listTests(pack)) {

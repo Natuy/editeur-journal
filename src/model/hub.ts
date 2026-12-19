@@ -5,7 +5,7 @@
  */
 import { TEMPLATES, type Template } from '../config/formats';
 import type { CampaignIndex } from './campaign';
-import { allSheets, formatDays, sheetEvent, sheetLocation } from './pack';
+import { allSheets, formatDays, readingSheets, sheetEvent, sheetLocation } from './pack';
 import type { Block, Effect, Location, Pack, PackData, Sheet } from './types';
 
 /** A view of a sheet as it is read: one face, or the two faces of an open double page. */
@@ -83,10 +83,12 @@ export interface FaceDirectory {
   locationSheets: Map<string, string>;
   /** Event id → id of its sheet. */
   eventSheets: Map<string, string>;
+  /** Declared enemy → where its full card is first printed (« jour 2 »), for its short reminders. */
+  enemyCards: Map<string, string>;
 }
 
 export function emptyDirectory(): FaceDirectory {
-  return { names: new Map(), locationSheets: new Map(), eventSheets: new Map() };
+  return { names: new Map(), locationSheets: new Map(), eventSheets: new Map(), enemyCards: new Map() };
 }
 
 export function faceDirectory(pack: Pack, campaign?: CampaignIndex): FaceDirectory {
@@ -96,6 +98,19 @@ export function faceDirectory(pack: Pack, campaign?: CampaignIndex): FaceDirecto
     sheet.faces.forEach((_, i) => dir.names.set(faceTarget(sheet.id, i), `${name}, ${printFaceName(sheet, i)}`));
     if (sheet.role === 'location' && sheet.item && !dir.locationSheets.has(sheet.item)) dir.locationSheets.set(sheet.item, sheet.id);
     if (sheet.role === 'event' && sheet.item && !dir.eventSheets.has(sheet.item)) dir.eventSheets.set(sheet.item, sheet.id);
+  }
+  // The first full card of each declared enemy, in reading order: « jour 2 » under the day header that precedes it.
+  for (const sheet of readingSheets(pack)) {
+    let day: number | undefined = sheet.role === 'day' ? sheet.days[0] : undefined;
+    sheet.faces.forEach((face, faceIndex) => {
+      const visit = (b: Block) => {
+        if (b.type === 'dayHeader' && sheet.role !== 'return') day = b.params.day;
+        if (b.type === 'enemy' && b.params.enemy && !b.params.compact && !dir.enemyCards.has(b.params.enemy))
+          dir.enemyCards.set(b.params.enemy, day !== undefined ? `jour ${day}` : (dir.names.get(faceTarget(sheet.id, faceIndex)) ?? printSheetName(pack, sheet)));
+        b.children?.forEach(visit);
+      };
+      face.blocks.forEach(visit);
+    });
   }
   for (const e of pack.data.expeditions) if (e.pack) dir.names.set(packTarget(e.pack), campaign?.packs.get(e.pack)?.title ?? e.title);
   for (const other of campaign?.packs.values() ?? []) if (other.id !== pack.id) dir.names.set(packTarget(other.id), other.title);

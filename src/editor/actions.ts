@@ -2,6 +2,7 @@
  * Editor actions. Every change of the pack goes through `apply`, which
  * checks the placement rules, records the undo step and marks the pack dirty.
  */
+import { declareEnemy } from '../model/enemies';
 import { TEMPLATES, type FormatId } from '../config/formats';
 import { CATALOG } from '../model/catalog';
 import { commit, initHistory, redo as redoHistory, undo as undoHistory } from '../model/history';
@@ -302,6 +303,25 @@ function marked(at: ops.InsertPosition): DropTarget {
 /** Changes parameters of a block; the « §N » and « jour N » written in its texts become renvois. */
 export function updateBlock(id: string, patch: Record<string, unknown>, field: string): void {
   apply(linkRefs(ops.updateParams(pack(), id, patch), id), `${id}:${field}`);
+}
+
+/**
+ * Bloc ennemi: its card becomes an enemy of the pack data, and the block a
+ * renvoi to it (a later change of the enemy shows in every block naming it).
+ */
+export function declareEnemyOfBlock(id: string): void {
+  const p = pack();
+  const loc = ops.findBlock(p, id);
+  if (loc?.block.type !== 'enemy' || loc.block.params.enemy) return;
+  const enemy = declareEnemy(loc.block.params, ops.newId());
+  const next = ops.updateParams({ ...p, data: { ...p.data, enemies: [...p.data.enemies, enemy] } }, id, { enemy: enemy.id, name: '' });
+  apply(next, `${id}:declare`);
+  notify(`« ${enemy.name} » est déclaré dans les données du pack : ce bloc y renvoie.`);
+}
+
+/** Bloc ennemi copied from the library: becomes a renvoi to the declared enemy of the same name. */
+export function linkEnemyOfBlock(id: string, enemyId: string): void {
+  apply(ops.updateParams(pack(), id, { enemy: enemyId, name: '' }), `${id}:link`);
 }
 
 /** The pack with the written renvois of one block linked. */

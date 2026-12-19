@@ -1,4 +1,5 @@
 /** Parameter panel: the selected component, or the sheet, or the pack. */
+import { sameNameEnemy } from '../../model/enemies';
 import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS } from '../../model/catalog';
 import { DATA_SECTIONS, refName } from '../../model/data';
 import { allSheets, faceName, findBlock, packFormat, parseDays, PACK_TYPE_LABELS, ROLE_LABELS, SHEET_ROLES, sheetLabel, stepNumbers, technicalSheetText } from '../../model/pack';
@@ -141,6 +142,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
         <div key={block.id}>
           {def.note && <p class="muted small">{def.note}</p>}
           <p class="muted small">Astuce : double-clique sur un texte de la face pour l'écrire directement dans la page.</p>
+          {block.type === 'enemy' && <EnemyLink block={block} pack={pack} />}
           {visibleFields(def.fields, params).map((field) => (
             <FieldEditor
               key={field.key}
@@ -590,4 +592,30 @@ export function Inspector() {
   // One panel per sheet: its fields start from that sheet's values (and again after an undo).
   if (sheet) return <SheetPanel key={`${sheet.id}:${revision}`} sheet={sheet} pack={pack} />;
   return <PackPanel pack={pack} />;
+}
+
+/**
+ * Bloc ennemi: declare its card in the pack data, or (an enemy copied from
+ * the library, or written before lot 9) link it to the declared enemy of
+ * the same name.
+ */
+function EnemyLink({ block, pack }: { block: Extract<Block, { type: 'enemy' }>; pack: Pack }) {
+  if (block.params.enemy) {
+    const declared = pack.data.enemies.find((e) => e.id === block.params.enemy);
+    return <p class="muted small">{declared ? `Carte lue dans les données du pack (« ${declared.name} ») : modifie-la dans « Données du pack ».` : "L'ennemi visé n'est plus déclaré."}</p>;
+  }
+  const same = sameNameEnemy(block.params, pack.data);
+  return (
+    <div class="field">
+      {same ? (
+        <button type="button" class="small" onClick={() => actions.linkEnemyOfBlock(block.id, same.id)}>
+          « {same.name} » est déclaré : convertir en renvoi
+        </button>
+      ) : (
+        <button type="button" class="small" onClick={() => actions.declareEnemyOfBlock(block.id)}>
+          Déclarer dans les données et y renvoyer
+        </button>
+      )}
+    </div>
+  );
 }
