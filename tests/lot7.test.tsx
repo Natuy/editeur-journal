@@ -14,6 +14,7 @@ import {
   sheetLabel,
   stepNumbers,
   technicalSheetText,
+  campaignPackLabel,
 } from '../src/model/pack';
 import { checkFace, surfaceOf } from '../src/model/placement';
 import type { Pack, Sheet } from '../src/model/types';
@@ -154,5 +155,13 @@ describe('format 4 → 5', () => {
     const { pack } = parse(v4({ hub: { pack: 'salicorne', title: 'Salicorne' }, expeditions: [] }));
     expect(pack.type).toBe('linear');
     expect(pack.links.hub?.pack).toBe('salicorne');
+  });
+});
+
+describe('pack type labels', () => {
+  it('name the type of every pack in the campaign list', () => {
+    expect(campaignPackLabel({ type: 'linear', number: 1 })).toBe('Pack 1 · linéaire');
+    expect(campaignPackLabel({ type: 'hub', number: 2 })).toBe('Pack 2 · hub');
+    expect(campaignPackLabel({ type: 'expedition', number: 3 })).toBe('Expédition 3');
   });
 });

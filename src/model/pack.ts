@@ -96,6 +96,12 @@ export function createFolder(type: PackType = 'linear'): Sheet {
 
 export const PACK_TYPE_LABELS: Record<PackType, string> = { linear: 'Linéaire', hub: 'Hub', expedition: 'Expédition' };
 
+/** Label of a pack in the campaign list, with its type: « Pack 1 · linéaire », « Pack 2 · hub », « Expédition 3 ». */
+export function campaignPackLabel(pack: Pick<Pack, 'type' | 'number'>): string {
+  if (pack.type === 'expedition') return `Expédition ${pack.number}`;
+  return `Pack ${pack.number} · ${PACK_TYPE_LABELS[pack.type].toLowerCase()}`;
+}
+
 /** Roles of the sheets a pack's type offers (cahier hub et expéditions, « Types de pack et gabarits »). */
 export const SHEET_ROLES: Record<PackType, SheetRole[]> = {
   linear: ['creation', 'day'],
