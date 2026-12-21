@@ -149,8 +149,21 @@ export async function saveToFolder(folder: FileSystemDirectoryHandle, pack: Pack
 }
 
 /** Writes the game file and every pack in its sub-folder. */
-export async function saveCampaignToFolder(folder: FileSystemDirectoryHandle, packs: { dir: string; pack: Pack; assets: AssetMap }[], game: Game): Promise<void> {
+export async function saveCampaignToFolder(
+  folder: FileSystemDirectoryHandle,
+  packs: { dir: string; pack: Pack; assets: AssetMap }[],
+  game: Game,
+  removedDirs: string[] = [],
+): Promise<void> {
   await canWrite(folder);
+  // Sub-folders of packs removed from the campaign, before writing (a new pack may take the same name).
+  for (const dir of removedDirs) {
+    try {
+      await folder.removeEntry(dir, { recursive: true });
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'NotFoundError')) throw e;
+    }
+  }
   await writeFile(folder, GAME_FILE_NAME, serializeGame(game));
   for (const p of packs) await writePack(await folder.getDirectoryHandle(p.dir, { create: true }), p.pack, p.assets);
 }

@@ -3,7 +3,7 @@
  * of them edited at a time. Each pack keeps its own undo history, images and
  * « not saved » state while another one is shown.
  */
-import { campaignIndex, refreshCrossRefs } from '../model/campaign';
+import { campaignIndex, packsReferringTo, refreshCrossRefs } from '../model/campaign';
 import { characterFlapCopy } from '../model/game';
 import { initHistory } from '../model/history';
 import { createPack } from '../model/pack';
@@ -94,10 +94,16 @@ export function loadCampaign(title: string, packs: CampaignPackToLoad[], folder?
 }
 
 /** Puts back the campaign kept by the automatic save, with each pack's « not saved » state. */
-export function restoreCampaign(c: { title: string; folder?: FileSystemDirectoryHandle; current: number; entries: (CampaignPackToLoad & { dirty: boolean })[] }): void {
+export function restoreCampaign(c: {
+  title: string;
+  folder?: FileSystemDirectoryHandle;
+  current: number;
+  entries: (CampaignPackToLoad & { dirty: boolean })[];
+  removedDirs?: string[];
+}): void {
   revokeEverything();
   const entries: CampaignEntry[] = c.entries.map((e) => ({ dir: e.dir, history: initHistory(e.pack), assets: e.assets, dirty: e.dirty }));
-  enter({ title: c.title, folder: c.folder, entries, current: c.current }, c.current);
+  enter({ title: c.title, folder: c.folder, entries, current: c.current, ...(c.removedDirs?.length ? { removedDirs: c.removedDirs } : {}) }, c.current);
 }
 
 /** Shows another pack of the open campaign, without closing anything. */
@@ -136,6 +142,46 @@ export function addCampaignPack(type: PackType = 'linear'): void {
   notify(`Pack ${pack.number} ajouté à la campagne.`);
 }
 
+/** What removing a pack of the campaign entails, for the confirmation: the other packs that refer to it. */
+export function removalOf(index: number): { pack: Pack; referredBy: Pack[]; folder?: string } | undefined {
+  const s = getState();
+  const entries = campaignEntries(s);
+  const entry = entries[index];
+  if (!s.campaign || !entry || entries.length < 2) return undefined;
+  const pack = entry.history.present;
+  return {
+    pack,
+    referredBy: packsReferringTo(entries.map((e) => e.history.present), pack.id),
+    folder: s.campaign.folder && entry.dir,
+  };
+}
+
+/**
+ * Removes a pack from the open campaign, with its undo history and images
+ * (no undo). Its sub-folder is erased from the campaign folder at the next
+ * save. References of the other packs to it show as « pack absent ». The
+ * last pack of a campaign cannot be removed.
+ */
+export function removeCampaignPack(index: number): void {
+  const s = getState();
+  const c = s.campaign;
+  const entries = campaignEntries(s);
+  const removed = entries[index];
+  if (!c || !removed || entries.length < 2) return;
+  const rest = entries.filter((_, i) => i !== index);
+  const current = c.current === index ? Math.min(index, rest.length - 1) : c.current > index ? c.current - 1 : c.current;
+  // Only a folder the campaign was opened from or saved to holds the pack's sub-folder.
+  const removedDirs = c.folder ? [...(c.removedDirs ?? []), removed.dir] : c.removedDirs;
+  const campaign: CampaignState = { ...c, entries: rest, current, ...(removedDirs ? { removedDirs } : {}) };
+  // Another pack removed: the pack shown stays as it is, view included.
+  if (c.current === index) enter(campaign, current);
+  else setState({ campaign });
+  revokeAll(removed.assets);
+  setState({ dirty: true });
+  const p = removed.history.present;
+  notify(`Pack ${p.number} « ${p.title || 'Sans titre'} » supprimé de la campagne.${c.folder ? ` Son dossier « ${removed.dir} » sera effacé au prochain enregistrement.` : ''}`);
+}
+
 /** Renames the campaign (its folder name when it is saved to a new folder). */
 export function renameCampaign(title: string): void {
   const c = getState().campaign;
@@ -146,5 +192,6 @@ export function renameCampaign(title: string): void {
 export function markCampaignSaved(folder?: FileSystemDirectoryHandle): void {
   const c = getState().campaign;
   if (!c) return;
-  setState({ campaign: { ...c, folder: folder ?? c.folder, entries: c.entries.map((e) => ({ ...e, dirty: false })) }, dirty: false });
+  const { removedDirs: _done, ...rest } = c;
+  setState({ campaign: { ...rest, folder: folder ?? c.folder, entries: c.entries.map((e) => ({ ...e, dirty: false })) }, dirty: false });
 }

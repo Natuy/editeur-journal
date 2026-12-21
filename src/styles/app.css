@@ -1527,9 +1527,24 @@ button.primary {
   margin: 0.3rem 0;
   padding: 0;
 }
+.tree-campaign-packs li {
+  display: flex;
+  gap: 0.2rem;
+  align-items: stretch;
+}
 .tree-campaign-pack {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   text-align: start;
+}
+.tree .tree-campaign-remove {
+  flex: none;
+  width: auto;
+  text-align: center;
+  opacity: 0.7;
+}
+.tree .tree-campaign-remove:hover {
+  opacity: 1;
 }
 .tree-campaign-pack small {
   opacity: 0.75;

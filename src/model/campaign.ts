@@ -268,3 +268,15 @@ export function blockCrossRefs(block: Block, richTexts: RichText[]): CrossRef[] 
   }
   return out;
 }
+
+// ---- Removing a pack from the campaign ----
+
+/**
+ * The packs that refer to a pack (hub link, linked expedition, mot-clé,
+ * renvoi d'écho, effect, compteur): what loses its target when it is
+ * removed. Every reference stores the pack's id, so it is found in the
+ * pack's file; ids are random enough not to occur by chance.
+ */
+export function packsReferringTo(packs: Pack[], id: string): Pack[] {
+  return packs.filter((p) => p.id !== id && JSON.stringify(p).includes(id));
+}

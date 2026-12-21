@@ -22,7 +22,7 @@ interface SavedPack {
 interface Saved extends SavedPack {
   folder?: FileSystemDirectoryHandle;
   /** Open campaign: every pack (the one shown is also the main entry). */
-  campaign?: { title: string; folder?: FileSystemDirectoryHandle; current: number; entries: (SavedPack & { dir: string })[] };
+  campaign?: { title: string; folder?: FileSystemDirectoryHandle; current: number; entries: (SavedPack & { dir: string })[]; removedDirs?: string[] };
 }
 
 function open(): Promise<IDBDatabase> {
@@ -56,6 +56,7 @@ async function write(s: EditorState): Promise<void> {
             title: c.title,
             folder: c.folder,
             current: c.current,
+            removedDirs: c.removedDirs,
             entries: campaignEntries(s).map((e) => ({
               dir: e.dir,
               json: serialize(e.history.present),
@@ -86,6 +87,7 @@ export interface RestoredCampaign {
   folder?: FileSystemDirectoryHandle;
   current: number;
   entries: { dir: string; pack: Pack; assets: Map<string, Asset>; dirty: boolean }[];
+  removedDirs?: string[];
 }
 
 export interface Restored {
@@ -105,7 +107,7 @@ export async function restore(): Promise<Restored | undefined> {
     if (c?.entries.length) {
       const entries = [];
       for (const e of c.entries) entries.push({ dir: e.dir, pack: parse(e.json).pack, assets: await assetsOf(e.assets), dirty: e.dirty });
-      restored.campaign = { title: c.title, folder: c.folder, current: Math.min(c.current, entries.length - 1), entries };
+      restored.campaign = { title: c.title, folder: c.folder, current: Math.min(c.current, entries.length - 1), entries, removedDirs: c.removedDirs };
     }
     return restored;
   } catch {
