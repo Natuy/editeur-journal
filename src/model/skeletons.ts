@@ -44,7 +44,7 @@ export const DAY_SKELETONS: DaySkeleton[] = [
   {
     id: 'simpleDay',
     label: 'Jour simple',
-    description: 'Simple page, 1 jour : un choix au recto, ses conséquences et la nuit au verso (comme le jour 5).',
+    description: 'Simple page, 1 jour : un choix au recto, ses conséquences et la nuit au verso.',
     template: 'single',
     days: 1,
     faces: (day, symbol) => [
@@ -81,7 +81,7 @@ export const DAY_SKELETONS: DaySkeleton[] = [
   {
     id: 'longDay',
     label: 'Grande journée',
-    description: 'Double page, 1 jour : choix sur la face 1, étapes ouvertes sur les faces 2–3, conséquences et nuit sur la face 4 (comme les jours 1 et 6).',
+    description: 'Double page, 1 jour : choix sur la face 1, étapes ouvertes sur les faces 2–3, conséquences et nuit sur la face 4.',
     template: 'double',
     days: 1,
     faces: (day, symbol) => [
@@ -104,7 +104,7 @@ export const DAY_SKELETONS: DaySkeleton[] = [
   {
     id: 'threeDays',
     label: 'Trois jours en double page',
-    description: 'Double page, 3 jours : un jour par face, un combat le troisième jour, ses conséquences et la nuit sur la face 4 (comme les jours 2 à 4).',
+    description: 'Double page, 3 jours : un jour par face, un combat le troisième jour, ses conséquences et la nuit sur la face 4.',
     template: 'double',
     days: 3,
     faces: (day, symbol) => [
@@ -128,7 +128,7 @@ export const DAY_SKELETONS: DaySkeleton[] = [
   {
     id: 'lastDay',
     label: 'Dernier jour',
-    description: 'Simple page, 1 jour : le combat final au recto, son issue et la fin du pack au verso, sans nuit (comme le jour 7).',
+    description: 'Simple page, 1 jour : le combat final au recto, son issue et la fin du pack au verso, sans nuit.',
     template: 'single',
     days: 1,
     faces: (day, symbol) => [
