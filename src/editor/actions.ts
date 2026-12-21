@@ -4,6 +4,7 @@
  */
 import { declareEnemy } from '../model/enemies';
 import { TEMPLATES, type FormatId } from '../config/formats';
+import { createSkeletonSheet, type SkeletonId } from '../model/skeletons';
 import { CATALOG } from '../model/catalog';
 import { commit, initHistory, redo as redoHistory, undo as undoHistory } from '../model/history';
 import * as ops from '../model/pack';
@@ -358,6 +359,13 @@ export function moveSelected(delta: -1 | 1): void {
 export function addSheet(template: TemplateId, role: SheetRole = 'day'): void {
   const p = pack();
   const sheet = ops.createRoleSheet(p, role, template);
+  if (apply(ops.addSheet(p, sheet))) showView({ sheetId: sheet.id, view: 0 });
+}
+
+/** A day sheet built from a predefined skeleton (« Jour simple », « Grande journée »…). */
+export function addSkeletonSheet(id: SkeletonId): void {
+  const p = pack();
+  const sheet = createSkeletonSheet(p, id);
   if (apply(ops.addSheet(p, sheet))) showView({ sheetId: sheet.id, view: 0 });
 }
 
