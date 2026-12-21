@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { pdfExporter } from '../../export/pdf';
 import { webExporter } from '../../export/web';
 import { campaignErrors, ChecksButton, currentIssues } from './Pages';
-import { packFormat } from '../../model/pack';
+import { packFormat, PACK_TYPE_LABELS } from '../../model/pack';
 import * as actions from '../actions';
 import * as fileActions from '../fileActions';
 import { canUseFolders } from '../files';
@@ -90,14 +90,20 @@ export function Toolbar() {
   const campaign = useStore((s) => s.campaign);
   const folder = useStore((s) => s.campaign?.folder ?? s.folder);
   const title = useStore((s) => s.history.present.title);
+  const type = useStore((s) => s.history.present.type);
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const folders = canUseFolders();
 
   return (
     <header class="toolbar">
-      <h1 title={title || 'Sans titre'}>
-        <span class="toolbar-title">{title || 'Sans titre'}</span>
+      <h1 title={`${title || 'Sans titre'} · pack ${PACK_TYPE_LABELS[type].toLowerCase()}`}>
+        <span class="toolbar-title">
+          <span class={`pack-type-tag pack-type-tag--${type}`} title="Type du pack (à changer dans la fiche du pack)">
+            {PACK_TYPE_LABELS[type]}
+          </span>
+          {title || 'Sans titre'}
+        </span>
         <small
           title={`${campaign ? `Campagne « ${campaign.title} » · ` : ''}${folder ? `Dossier « ${folder.name} »` : 'Pas encore enregistré dans un dossier'} · ${
             dirty ? 'modifications non enregistrées' : 'enregistré'

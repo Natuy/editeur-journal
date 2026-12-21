@@ -1489,6 +1489,23 @@ button.primary {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.pack-type-tag {
+  display: inline-block;
+  margin-inline-end: 0.45rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--ui-line-dark);
+  border-radius: 0.6rem;
+  font: 600 0.72rem/1.4 system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  vertical-align: 0.15em;
+}
+.pack-type-tag--hub {
+  background: #8fa9ff33;
+}
+.pack-type-tag--expedition {
+  background: #8fd19e33;
+}
 .toolbar-group {
   flex-wrap: nowrap;
   flex: none;

@@ -1,6 +1,6 @@
 /** Campaign in the interface: the packs of the open campaign (tree) and the pack's dependencies (pack sheet). */
 import type { CampaignIndex } from '../../model/campaign';
-import { PACK_TYPE_LABELS } from '../../model/pack';
+import { campaignPackLabel, PACK_TYPE_LABELS } from '../../model/pack';
 import { PACK_TYPES, type Pack, type PackLink, type PackType } from '../../model/types';
 import * as actions from '../actions';
 import { addCampaignPack, renameCampaign, showCampaignPack, startCampaign } from '../campaign';
@@ -37,7 +37,7 @@ export function CampaignTree() {
                 title={current ? 'Pack affiché' : `Afficher « ${p.title} »`}
                 onClick={() => showCampaignPack(i)}
               >
-                <small>{p.type === 'expedition' ? 'Expédition' : 'Pack'} {p.number}</small> {p.shortTitle.trim() || p.title || 'Sans titre'}
+                <small>{campaignPackLabel(p)}</small> {p.shortTitle.trim() || p.title || 'Sans titre'}
                 {e.dirty && <span class="dot dot--dirty" title="Non enregistré" aria-label="non enregistré" />}
               </button>
             </li>
