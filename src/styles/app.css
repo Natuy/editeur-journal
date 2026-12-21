@@ -318,6 +318,30 @@ button.primary {
 .tree-add button {
   border-color: var(--ui-line-dark);
 }
+.skeleton-menu {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tree-add .skeleton-item {
+  display: grid;
+  gap: 0.1rem;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--ui-line-dark);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.skeleton-item small {
+  opacity: 0.75;
+  line-height: 1.25;
+}
 
 /* ---- Canvas ---- */
 .canvas {
