@@ -3,9 +3,34 @@ import type { CampaignIndex } from '../../model/campaign';
 import { campaignPackLabel, PACK_TYPE_LABELS } from '../../model/pack';
 import { PACK_TYPES, type Pack, type PackLink, type PackType } from '../../model/types';
 import * as actions from '../actions';
-import { addCampaignPack, renameCampaign, showCampaignPack, startCampaign } from '../campaign';
+import { addCampaignPack, removalOf, removeCampaignPack, renameCampaign, showCampaignPack, startCampaign } from '../campaign';
 import { campaignEntries, campaignIndexOf, useStore } from '../store';
 import { TextField } from './Fields';
+
+const packLabel = (p: Pack) => `${p.type === 'expedition' ? 'Expédition' : 'Pack'} ${p.number} « ${p.title || 'Sans titre'} »`;
+
+/** The confirmation before removing a pack: what loses its target, and when its folder is erased. */
+export function removalMessage(r: NonNullable<ReturnType<typeof removalOf>>): string {
+  const lines = [`Supprimer ${packLabel(r.pack)} de la campagne ?`];
+  if (r.referredBy.length) {
+    const n = r.referredBy.length;
+    lines.push(
+      `${n > 1 ? `${n} autres packs y renvoient` : 'Un autre pack y renvoie'} (${r.referredBy.map(packLabel).join(', ')}) : ces renvois s'afficheront comme « pack absent ».`,
+    );
+  }
+  lines.push(
+    r.folder
+      ? `Son dossier « ${r.folder} » sera effacé du disque au prochain enregistrement de la campagne.`
+      : "Le pack n'a pas encore été enregistré dans un dossier : il sera perdu.",
+  );
+  lines.push('La suppression ne peut pas être annulée avec Ctrl+Z.');
+  return lines.join('\n\n');
+}
+
+function confirmRemoval(index: number): void {
+  const r = removalOf(index);
+  if (r && confirm(removalMessage(r))) removeCampaignPack(index);
+}
 
 /** Top of the tree when a campaign is open: its name, then its packs; a click shows another pack. */
 export function CampaignTree() {
@@ -40,6 +65,17 @@ export function CampaignTree() {
                 <small>{campaignPackLabel(p)}</small> {p.shortTitle.trim() || p.title || 'Sans titre'}
                 {e.dirty && <span class="dot dot--dirty" title="Non enregistré" aria-label="non enregistré" />}
               </button>
+              {entries.length > 1 && (
+                <button
+                  type="button"
+                  class="icon danger tree-campaign-remove"
+                  title={`Supprimer « ${p.title || 'Sans titre'} » de la campagne`}
+                  aria-label={`Supprimer « ${p.title || 'Sans titre'} » de la campagne`}
+                  onClick={() => confirmRemoval(i)}
+                >
+                  ×
+                </button>
+              )}
             </li>
           );
         })}

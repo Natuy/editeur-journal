@@ -103,9 +103,12 @@ export async function save(chooseAnother = false): Promise<void> {
   try {
     if (campaign) {
       const folder = (chooseAnother ? undefined : campaign.folder) ?? (await files.chooseFolder());
-      await files.saveCampaignToFolder(folder, campaignToSave(), getGame());
+      // Removed packs are erased only from the folder that holds them.
+      const removed = campaign.folder && (await campaign.folder.isSameEntry(folder)) ? (campaign.removedDirs ?? []) : [];
+      await files.saveCampaignToFolder(folder, campaignToSave(), getGame(), removed);
       markCampaignSaved(folder);
-      notify(`Campagne enregistrée dans le dossier « ${folder.name} » (fichier du jeu et un sous-dossier par pack).`);
+      const erased = removed.length ? ` ${removed.length > 1 ? `Dossiers effacés : ${removed.map((d) => `« ${d} »`).join(', ')}` : `Dossier « ${removed[0]} » effacé`} (pack supprimé).` : '';
+      notify(`Campagne enregistrée dans le dossier « ${folder.name} » (fichier du jeu et un sous-dossier par pack).${erased}`);
       return;
     }
     let folder = chooseAnother ? undefined : getState().folder;

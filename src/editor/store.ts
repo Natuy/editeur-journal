@@ -43,6 +43,8 @@ export interface CampaignState {
   entries: CampaignEntry[];
   /** Index in `entries` of the pack being edited. */
   current: number;
+  /** Sub-folders of packs removed from the campaign: erased from its folder at the next save. */
+  removedDirs?: string[];
 }
 
 export interface EditorState {
