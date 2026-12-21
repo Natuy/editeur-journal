@@ -13,7 +13,7 @@ export type SkeletonId = 'simpleDay' | 'combatDay' | 'longDay' | 'threeDays' | '
 export interface DaySkeleton {
   id: SkeletonId;
   label: string;
-  /** One line for the menu: what the sheet holds, and the prototype day it follows. */
+  /** One line for the menu: what the sheet holds. */
   description: string;
   template: TemplateId;
   /** Number of days the sheet covers. */
