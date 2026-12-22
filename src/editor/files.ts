@@ -5,6 +5,8 @@
  *   and saved in place (pack.json + images/).
  * - Every browser: import a folder or a pack.json, export a self-contained
  *   pack.json with the images embedded.
+ *
+ * Online storage (github.ts) reads and writes the same folders.
  */
 import { PACK_FILE_NAME, parse, serialize, toFile, usedImages, type PackFile } from '../model/file';
 import { parseGame, serializeGame, type Game } from '../model/game';
@@ -82,23 +84,56 @@ async function fileIn(dir: FileSystemDirectoryHandle, path: string): Promise<Fil
   }
 }
 
-async function packInFolder(folder: FileSystemDirectoryHandle): Promise<LoadedPack | undefined> {
-  const json = await fileIn(folder, PACK_FILE_NAME);
-  return json ? load(parse(await json.text()), (path) => fileIn(folder, path)) : undefined;
+/** Reads a file of a folder, on disk or online, by its relative path; undefined when it does not exist. */
+export type ReadFile = (path: string) => Promise<Blob | undefined>;
+
+/** The pack of a folder; undefined when it has no pack.json. */
+export async function loadPackFrom(read: ReadFile): Promise<LoadedPack | undefined> {
+  const json = await read(PACK_FILE_NAME);
+  return json
+    ? load(parse(await json.text()), async (path) => {
+        const image = await read(path);
+        // Online files come without their image type.
+        return image && (image.type.startsWith('image/') ? image : new Blob([image], { type: imageType(path) }));
+      })
+    : undefined;
+}
+
+/** The campaign of a folder: its game file and the packs of the given sub-folders (those without a pack are skipped). */
+export async function loadCampaignFrom(title: string, dirs: string[], read: ReadFile): Promise<LoadedCampaign> {
+  const packs: LoadedCampaign['packs'] = [];
+  for (const dir of dirs) {
+    const loaded = await loadPackFrom((path) => read(`${dir}/${path}`));
+    if (loaded) packs.push({ ...loaded, dir });
+  }
+  const gameFile = await read(GAME_FILE_NAME);
+  return { title, packs, ...(gameFile ? { game: parseGame(await gameFile.text()) } : {}) };
+}
+
+/** The files of a saved pack: its images, then pack.json. */
+export function packFiles(pack: Pack, assets: AssetMap): { path: string; data: Blob | string }[] {
+  const images = usedImages(pack).flatMap((path) => {
+    const asset = assets.get(path);
+    return asset ? [{ path, data: asset.blob }] : [];
+  });
+  return [...images, { path: PACK_FILE_NAME, data: serialize(pack) }];
+}
+
+/** The files of a saved campaign: the game file, then every pack in its sub-folder. */
+export function campaignFiles(packs: { dir: string; pack: Pack; assets: AssetMap }[], game: Game): { path: string; data: Blob | string }[] {
+  return [
+    { path: GAME_FILE_NAME, data: serializeGame(game) },
+    ...packs.flatMap((p) => packFiles(p.pack, p.assets).map((f) => ({ ...f, path: `${p.dir}/${f.path}` }))),
+  ];
 }
 
 type Iterable = FileSystemDirectoryHandle & { values(): AsyncIterable<FileSystemHandle> };
 
 /** Reads a campaign folder: its game file and every sub-folder that holds a pack. */
 async function campaignInFolder(folder: FileSystemDirectoryHandle): Promise<LoadedCampaign> {
-  const packs: LoadedCampaign['packs'] = [];
-  for await (const handle of (folder as Iterable).values()) {
-    if (handle.kind !== 'directory') continue;
-    const loaded = await packInFolder(handle as FileSystemDirectoryHandle);
-    if (loaded) packs.push({ ...loaded, dir: handle.name });
-  }
-  const gameFile = await fileIn(folder, GAME_FILE_NAME);
-  return { title: folder.name, packs, ...(gameFile ? { game: parseGame(await gameFile.text()) } : {}) };
+  const dirs: string[] = [];
+  for await (const handle of (folder as Iterable).values()) if (handle.kind === 'directory') dirs.push(handle.name);
+  return loadCampaignFrom(folder.name, dirs, (path) => fileIn(folder, path));
 }
 
 export type OpenedFolder =
@@ -108,7 +143,7 @@ export type OpenedFolder =
 /** Opens a pack folder (with a pack.json) or a campaign folder (with packs in sub-folders). */
 export async function openFolder(): Promise<OpenedFolder> {
   const folder = await window.showDirectoryPicker!({ id: 'pack', mode: 'readwrite' });
-  const loaded = await packInFolder(folder);
+  const loaded = await loadPackFrom((path) => fileIn(folder, path));
   if (loaded) return { kind: 'pack', folder, ...loaded };
   const campaign = await campaignInFolder(folder);
   if (!campaign.packs.length) throw new Error(`Ce dossier ne contient ni ${PACK_FILE_NAME} ni sous-dossier de pack.`);
@@ -128,14 +163,6 @@ async function writeFile(dir: FileSystemDirectoryHandle, path: string, data: Blo
   await writable.close();
 }
 
-async function writePack(folder: FileSystemDirectoryHandle, pack: Pack, assets: AssetMap): Promise<void> {
-  for (const path of usedImages(pack)) {
-    const asset = assets.get(path);
-    if (asset) await writeFile(folder, path, asset.blob);
-  }
-  await writeFile(folder, PACK_FILE_NAME, serialize(pack));
-}
-
 async function canWrite(folder: FileSystemDirectoryHandle): Promise<void> {
   if (!(await ensurePermission(folder as DirectoryHandle, 'readwrite'))) {
     throw new Error("L'éditeur n'a pas le droit d'écrire dans ce dossier.");
@@ -145,7 +172,7 @@ async function canWrite(folder: FileSystemDirectoryHandle): Promise<void> {
 /** Writes pack.json and the images it uses into the folder. */
 export async function saveToFolder(folder: FileSystemDirectoryHandle, pack: Pack, assets: AssetMap): Promise<void> {
   await canWrite(folder);
-  await writePack(folder, pack, assets);
+  for (const f of packFiles(pack, assets)) await writeFile(folder, f.path, f.data);
 }
 
 /** Writes the game file and every pack in its sub-folder. */
@@ -164,8 +191,7 @@ export async function saveCampaignToFolder(
       if (!(e instanceof DOMException && e.name === 'NotFoundError')) throw e;
     }
   }
-  await writeFile(folder, GAME_FILE_NAME, serializeGame(game));
-  for (const p of packs) await writePack(await folder.getDirectoryHandle(p.dir, { create: true }), p.pack, p.assets);
+  for (const f of campaignFiles(packs, game)) await writeFile(folder, f.path, f.data);
 }
 
 // ---- Import and export (every browser) ----

@@ -9,6 +9,8 @@ import { createPack } from '../model/pack';
 import type { Pack } from '../model/types';
 import type { OverflowResult } from '../layout/overflow';
 import type { AssetMap } from './assets';
+import type { RemoteLink } from './github';
+import type { OnlineDialog } from './online';
 
 export interface ViewRef {
   sheetId: string;
@@ -81,6 +83,10 @@ export interface EditorState {
   blockSizes: ReadonlyMap<string, number>;
   /** Folder the pack was opened from or saved to (File System Access API). */
   folder?: FileSystemDirectoryHandle;
+  /** Where the pack or the campaign is stored online; it then has no folder. */
+  remote?: RemoteLink;
+  /** Step of the online storage shown in a dialog. */
+  online?: OnlineDialog;
   /**
    * Increased when the pack changes from outside the fields (undo, redo,
    * opening a pack): fields then reload their value. Fields never reload on

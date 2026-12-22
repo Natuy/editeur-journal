@@ -5,6 +5,7 @@ import * as actions from '../actions';
 import { getState, PANEL_WIDTH, useStore } from '../store';
 import { Canvas } from './Canvas';
 import { Inspector } from './Inspector';
+import { OnlineDialogs } from './Online';
 import { PackRender } from './PackRender';
 import { Toolbar } from './Toolbar';
 import { Tree } from './Tree';
@@ -90,6 +91,7 @@ export function App() {
           </div>
         </aside>
         <Notice />
+        <OnlineDialogs />
       </div>
       <PackRender />
     </>

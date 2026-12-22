@@ -11,6 +11,7 @@ import { loadPack, notify } from './actions';
 import { loadCampaign, markCampaignSaved } from './campaign';
 import * as files from './files';
 import { adoptGame } from './game';
+import { saveOnline } from './online';
 import { anyDirty, campaignEntries, campaignIndexOf, getState, pack, setState } from './store';
 
 function report(error: unknown): void {
@@ -18,12 +19,12 @@ function report(error: unknown): void {
   notify(error instanceof Error ? error.message : String(error), 'error');
 }
 
-function confirmDiscard(): boolean {
+export function confirmDiscard(): boolean {
   return !anyDirty() || confirm('Les modifications non enregistrées seront perdues. Continuer ?');
 }
 
 /** Reported once, when a pack made by an older version is opened: it is saved in the new format from then on. */
-function migrationNotice(versions: (number | undefined)[]): string {
+export function migrationNotice(versions: (number | undefined)[]): string {
   const old = versions.filter((v): v is number => v !== undefined);
   if (!old.length) return '';
   const n = old.length;
@@ -32,7 +33,7 @@ function migrationNotice(versions: (number | undefined)[]): string {
   } à jour au format ${FILE_VERSION}, sans rien changer à ${n > 1 ? 'leur' : 'son'} contenu. Enregistre pour garder le nouveau format.`;
 }
 
-function openCampaign(c: files.LoadedCampaign, folder?: FileSystemDirectoryHandle, from = ''): void {
+export function openCampaign(c: files.LoadedCampaign, folder?: FileSystemDirectoryHandle, from = ''): void {
   if (c.game) adoptGame(c.game);
   loadCampaign(c.title, c.packs, folder);
   const migrated = migrationNotice(c.packs.map((p) => p.migratedFrom));
@@ -82,7 +83,7 @@ export async function openFolder(): Promise<void> {
  * references to the other packs brought up to date. The editor keeps these
  * versions (no undo step: nothing the author typed changes).
  */
-function campaignToSave(): { dir: string; pack: ReturnType<typeof pack>; assets: ReturnType<typeof getState>['assets'] }[] {
+export function campaignToSave(): { dir: string; pack: ReturnType<typeof pack>; assets: ReturnType<typeof getState>['assets'] }[] {
   const s = getState();
   const index = campaignIndexOf(s)!;
   const entries = campaignEntries(s).map((e) => {
@@ -94,7 +95,12 @@ function campaignToSave(): { dir: string; pack: ReturnType<typeof pack>; assets:
   return entries.map((e) => ({ dir: e.dir, pack: e.history.present, assets: e.assets }));
 }
 
+/** Saves where the pack is: its folder, or online. */
 export async function save(chooseAnother = false): Promise<void> {
+  if (getState().remote && !chooseAnother) {
+    await saveOnline();
+    return;
+  }
   const campaign = getState().campaign;
   if (!files.canUseFolders()) {
     await exportFile();
@@ -107,6 +113,7 @@ export async function save(chooseAnother = false): Promise<void> {
       const removed = campaign.folder && (await campaign.folder.isSameEntry(folder)) ? (campaign.removedDirs ?? []) : [];
       await files.saveCampaignToFolder(folder, campaignToSave(), getGame(), removed);
       markCampaignSaved(folder);
+      setState({ remote: undefined });
       const erased = removed.length ? ` ${removed.length > 1 ? `Dossiers effacés : ${removed.map((d) => `« ${d} »`).join(', ')}` : `Dossier « ${removed[0]} » effacé`} (pack supprimé).` : '';
       notify(`Campagne enregistrée dans le dossier « ${folder.name} » (fichier du jeu et un sous-dossier par pack).${erased}`);
       return;
@@ -114,7 +121,7 @@ export async function save(chooseAnother = false): Promise<void> {
     let folder = chooseAnother ? undefined : getState().folder;
     folder ??= await files.chooseFolder();
     await files.saveToFolder(folder, pack(), getState().assets);
-    setState({ folder, dirty: false });
+    setState({ folder, remote: undefined, dirty: false });
     notify(`Enregistré dans le dossier « ${folder.name} ».`);
   } catch (e) {
     report(e);
@@ -147,7 +154,8 @@ export async function exportFile(): Promise<void> {
   try {
     const blob = await files.exportSelfContained(pack(), getState().assets);
     files.download(blob, files.exportName(pack()));
-    if (!files.canUseFolders()) setState({ dirty: false });
+    // Without folders, the download is the save, unless the pack is saved online.
+    if (!files.canUseFolders() && !getState().remote) setState({ dirty: false });
     notify('Pack exporté (fichier autonome, images comprises).');
   } catch (e) {
     report(e);
@@ -171,7 +179,7 @@ export async function exportCampaign(): Promise<void> {
   try {
     const blob = await files.exportCampaignFile(campaign.title, campaignToSave(), getGame());
     files.download(blob, files.campaignExportName(campaign.title));
-    if (!files.canUseFolders()) markCampaignSaved();
+    if (!files.canUseFolders() && !getState().remote) markCampaignSaved();
     notify('Campagne exportée (un seul fichier : fichier du jeu et tous les packs, images comprises).');
   } catch (e) {
     report(e);

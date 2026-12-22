@@ -23,9 +23,10 @@ Ne modifie pas ces fichiers sauf si la tâche le demande. Si une décision prise
 
 ## Décisions techniques
 
-- Application web **statique**, hébergée sur **GitHub Pages**. Aucun serveur, aucun compte : tout s'exécute dans le navigateur.
+- Application web **statique**, hébergée sur **GitHub Pages**. Aucun serveur, aucun compte propres à l'éditeur : tout s'exécute dans le navigateur.
 - Un seul utilisateur à la fois, interface en français, pas de traduction.
 - Les packs sont des **fichiers JSON** sur la machine de l'auteur, avec leurs images. Ouverture et enregistrement par l'API File System Access (Chrome, Edge) ; import et export de fichiers sur les autres navigateurs.
+- **Stockage en ligne** facultatif : les mêmes dossiers dans un dépôt GitHub privé de l'auteur, par l'API GitHub (`src/editor/github.ts`). Le jeton d'accès reste dans le `localStorage` : jamais dans l'état de l'éditeur, un pack, un export ou un journal.
 - Rendu en **HTML et CSS** : chaque face est un bloc de 210 × 297 mm. Le débordement se détecte en comparant la hauteur du contenu à celle du bloc, en direct pendant la saisie.
 - Le même rendu sert à l'aperçu, au mode test et à l'export web.
 - L'impression est reportée au lot 5. Pour l'instant, le PDF passe par l'impression du navigateur.

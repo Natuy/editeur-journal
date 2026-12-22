@@ -80,6 +80,7 @@ export function loadPack(next: Pack, assets: AssetMap, folder?: FileSystemDirect
     history: initHistory(next),
     assets,
     folder,
+    remote: undefined,
     dirty: false,
     selectedBlockId: undefined,
     dataPanel: false,

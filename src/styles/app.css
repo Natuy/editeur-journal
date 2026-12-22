@@ -795,6 +795,91 @@ button.primary {
   }
 }
 
+/* ---- Dialog (online storage) ---- */
+.dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 1.2rem 1.4rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  box-shadow: 0 12px 40px #0008;
+}
+.dialog::backdrop {
+  background: #0007;
+}
+.dialog h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.25rem;
+}
+.dialog p,
+.dialog ol {
+  margin: 0 0 0.8rem;
+}
+.dialog ol {
+  padding-left: 1.3rem;
+}
+.dialog a {
+  color: var(--ui-accent);
+}
+.dialog label {
+  display: block;
+  margin-bottom: 0.8rem;
+  font-weight: 700;
+}
+.dialog input {
+  display: block;
+  width: 100%;
+  min-height: 2.1rem;
+  margin-top: 0.2rem;
+  padding: 0 0.5rem;
+}
+.dialog input,
+.dialog button {
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ui-ink);
+}
+.dialog .dialog-main {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+  color: #fff;
+}
+.dialog-hint {
+  color: var(--ui-mute);
+  font-size: 0.9rem;
+}
+.dialog-error {
+  color: var(--ui-bad-ink);
+  font-weight: 700;
+}
+.dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.dialog-list {
+  max-height: 50vh;
+  margin: 0 0 0.8rem;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.dialog-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  margin-bottom: 0.3rem;
+  text-align: start;
+}
+.dialog-list small {
+  color: var(--ui-mute);
+}
+
 /* ---- Print rendering of the whole pack (measured, printed) ---- */
 .pack-render {
   position: absolute;

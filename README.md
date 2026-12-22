@@ -45,6 +45,18 @@ Un pack est un dossier : `pack.json` (le contenu) et `images/` (les illustration
 - La copie de travail est sauvegardée automatiquement dans le navigateur.
 - Les fichiers des formats 1 et 2 (lots 1 et 2) s'ouvrent toujours : ils sont convertis au format 3 à l'ouverture, et reçoivent une chemise par défaut.
 
+## Stockage en ligne (GitHub)
+
+Facultatif : l'éditeur peut lire et enregistrer les packs dans un dépôt GitHub privé, pour les retrouver sur un autre ordinateur, depuis n'importe quel navigateur.
+
+1. Créer un [dépôt](https://github.com/new) **privé**, réservé aux packs, avec un fichier README (un dépôt vide est refusé).
+2. Créer un [jeton d'accès](https://github.com/settings/personal-access-tokens/new) limité à ce dépôt (*Only select repositories*), avec la seule permission *Contents : Read and write*.
+3. Dans l'éditeur, *Importer → Ouvrir en ligne (GitHub)…* ou *Exporter → Enregistrer en ligne (GitHub)…*, puis saisir le dépôt et le jeton. À refaire sur chaque ordinateur, et quand le jeton expire.
+
+- Un pack ouvert ou enregistré en ligne y reste lié : *Enregistrer* (Ctrl+S) crée un commit dans le dépôt. *Enregistrer sous…* le lie à un dossier de l'ordinateur à la place.
+- Si le dossier a changé en ligne depuis son ouverture, rien n'est écrasé : l'éditeur propose de recharger la version en ligne ou d'enregistrer la sienne comme copie.
+- Le jeton est gardé en clair par le navigateur, dans un espace commun à tous les sites de la même adresse (`natuy.github.io`). *Importer → Se déconnecter de GitHub* l'efface ; il se révoque sur GitHub.
+
 ## Interface
 
 - **Arborescence** à gauche : le pack, ses données, puis la section repliable *Outils* (Contrôles, Carte des étapes, Graphe des repères, Équilibrage, Texte du pack), la chemise, les feuilles et les rabats.
@@ -90,6 +102,7 @@ Le rabat personnage et la bibliothèque des échos des packs publiés sont commu
 | `src/styles/components.css` | Charte graphique des composants, reprise du prototype, en pt et mm |
 | `src/styles/app.css` | Interface de l'éditeur (écran seulement) |
 | `src/editor/` | Interface : arborescence, palette, panneau de paramètres (onglet Effets), données du pack, texte riche avec autocomplétion « @ » et « / », fichiers, sauvegarde automatique |
+| `src/editor/github.ts`, `src/editor/online.ts` | Stockage en ligne : appels à l'API GitHub ; ouverture, enregistrement et conflits |
 | `src/model/texts.ts`, `src/model/typography.ts` | Index de tous les textes du pack (relecture, recherche et remplacement), typographie française |
 | `src/model/balance.ts` | Équilibrage : chances des tests, lecture et simulation des blocs ennemis, ressources jour après jour |
 | `src/layout/overflow.ts` | Mesure du débordement des faces |
