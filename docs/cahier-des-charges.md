@@ -289,7 +289,7 @@ Le pack est stocké dans un format de données ouvert (JSON par exemple), sépar
 | Sujet | Décision | Conséquence pour l’éditeur |
 | --- | --- | --- |
 | Format papier | Feuilles A4 | Une face = une page A4 : c’est la surface du contrôle de débordement. Une double page = un A3 plié. |
-| Plateforme | Application web statique hébergée sur GitHub Pages | Aucun serveur ni compte : tout s’exécute dans le navigateur. Les packs restent des fichiers sur la machine de l’auteur. |
+| Plateforme | Application web statique hébergée sur GitHub Pages | Aucun serveur ni compte propres à l’éditeur : tout s’exécute dans le navigateur. Les packs sont des fichiers sur la machine de l’auteur ou, s’il le choisit, dans son dépôt GitHub privé. |
 | Utilisateurs | Un seul auteur à la fois | Pas de collaboration en temps réel, de commentaires ni de gestion de droits. |
 | Traduction | Pas pour le moment | Textes saisis dans une seule langue, sans système de traduction. |
 | Catalogue de composants | Fixé dans un premier temps | Les 41 composants sont codés dans l’éditeur ; l’auteur ne peut pas en créer. Le code reste organisé pour en ajouter facilement plus tard. |
@@ -300,7 +300,8 @@ Le pack est stocké dans un format de données ouvert (JSON par exemple), sépar
 | Rendu des composants | Le prototype Creuxval sert de référence | Polices, couleurs et styles repris du CSS du prototype, regroupés dans une feuille de style unique remplaçable plus tard. |
 | Moteur de mise en page | HTML et CSS rendus dans le navigateur | Chaque face est un bloc fixe de 210 × 297 mm ; le débordement se détecte en comparant la hauteur du contenu à celle du bloc. Le même rendu sert à l’aperçu et à l’export web. Le PDF passe d’abord par l’impression du navigateur ; si l’imprimeur l’exige, une GitHub Action pourra le produire plus tard avec Chromium. |
 | Impression | Reportée au lot 5 | Un changement d’imprimeur ou de format ne doit toucher que la configuration et l’export. Trois règles dès le lot 1 : les dimensions des gabarits et la zone de sécurité sont des paramètres de configuration ; le CSS des composants n’utilise que des unités d’impression (mm, pt) ou relatives ; l’export passe par une interface unique « pack → PDF » dont l’impression du navigateur est la première implémentation. |
-| Enregistrement | Dossiers de pack sur la machine de l’auteur, ouverts depuis le navigateur | API File System Access sous Chrome et Edge (ouvrir et enregistrer directement un dossier) ; import et export de fichiers sur les autres navigateurs. |
+| Enregistrement | Dossiers de pack sur la machine de l’auteur, ouverts depuis le navigateur ; stockage en ligne facultatif | API File System Access sous Chrome et Edge (ouvrir et enregistrer directement un dossier) ; import et export de fichiers sur les autres navigateurs. |
+| Stockage en ligne | Facultatif, dans un dépôt GitHub privé de l’auteur | Mêmes dossiers que sur sa machine, lus et écrits par l’API GitHub depuis tous les navigateurs. Un enregistrement = un commit. Si le dossier a changé en ligne depuis son ouverture, l’éditeur n’écrase rien : il propose de recharger ou d’enregistrer une copie, sans fusionner. Le jeton d’accès, limité à ce dépôt, reste dans le navigateur. |
 | Développement | Dépôt GitHub, Claude Code en sessions cloud, déploiement sur GitHub Pages | Chaque tâche produit une branche puis une PR ; la fusion sur main redéploie le site par GitHub Actions. Le cahier des charges est versionné dans le dépôt (docs/) et résumé dans CLAUDE.md. |
 
 ### Questions ouvertes

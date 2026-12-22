@@ -20,7 +20,7 @@ export function removalMessage(r: NonNullable<ReturnType<typeof removalOf>>): st
   }
   lines.push(
     r.folder
-      ? `Son dossier « ${r.folder} » sera effacé du disque au prochain enregistrement de la campagne.`
+      ? `Son dossier « ${r.folder} » sera effacé ${r.online ? 'du dépôt en ligne' : 'du disque'} au prochain enregistrement de la campagne.`
       : "Le pack n'a pas encore été enregistré dans un dossier : il sera perdu.",
   );
   lines.push('La suppression ne peut pas être annulée avec Ctrl+Z.');

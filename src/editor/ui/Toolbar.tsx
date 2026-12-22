@@ -7,6 +7,8 @@ import { packFormat, PACK_TYPE_LABELS } from '../../model/pack';
 import * as actions from '../actions';
 import * as fileActions from '../fileActions';
 import { canUseFolders } from '../files';
+import { readSettings } from '../github';
+import * as online from '../online';
 import { anyDirty, pack, useStore } from '../store';
 
 /** Imports the chosen files, then clears the input so the same files can be chosen again. */
@@ -54,6 +56,16 @@ function Item({ onClick, title, children }: { onClick: () => void; title?: strin
   );
 }
 
+/** Shown only when this browser keeps an access token (read each time the menu opens). */
+function DisconnectItem() {
+  const settings = readSettings();
+  return settings ? (
+    <Item onClick={online.disconnect} title={`Effacer de ce navigateur le jeton d'accès au dépôt « ${settings.repo} »`}>
+      Se déconnecter de GitHub
+    </Item>
+  ) : null;
+}
+
 /** The errors of the checks block the exports (warnings do not); saving is never blocked. */
 function exportAllowed(): boolean {
   const errors = currentIssues().filter((i) => i.level === 'error').length;
@@ -89,6 +101,8 @@ export function Toolbar() {
   const dirty = useStore((s) => anyDirty(s));
   const campaign = useStore((s) => s.campaign);
   const folder = useStore((s) => s.campaign?.folder ?? s.folder);
+  const remote = useStore((s) => s.remote);
+  const place = remote ? `En ligne « ${remote.dir} »` : folder ? `Dossier « ${folder.name} »` : 'Pas encore enregistré dans un dossier';
   const title = useStore((s) => s.history.present.title);
   const type = useStore((s) => s.history.present.type);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -105,12 +119,12 @@ export function Toolbar() {
           {title || 'Sans titre'}
         </span>
         <small
-          title={`${campaign ? `Campagne « ${campaign.title} » · ` : ''}${folder ? `Dossier « ${folder.name} »` : 'Pas encore enregistré dans un dossier'} · ${
+          title={`${campaign ? `Campagne « ${campaign.title} » · ` : ''}${place}${remote ? ` (${remote.repo})` : ''} · ${
             dirty ? 'modifications non enregistrées' : 'enregistré'
           } · la copie de travail est sauvegardée automatiquement dans le navigateur`}
         >
           {campaign ? 'Campagne · ' : ''}
-          {folder ? `« ${folder.name} »` : 'Hors dossier'} · {dirty ? 'non enregistré' : 'enregistré'} · copie auto
+          {remote ? `En ligne « ${remote.dir} »` : folder ? `« ${folder.name} »` : 'Hors dossier'} · {dirty ? 'non enregistré' : 'enregistré'} · copie auto
         </small>
       </h1>
       <div class="toolbar-group" role="group" aria-label="Fichier">
@@ -141,6 +155,11 @@ export function Toolbar() {
             Importer un fichier…
           </Item>
           <hr />
+          <Item onClick={() => void online.openOnline()} title="Ouvrir un pack ou une campagne de ton dépôt GitHub">
+            Ouvrir en ligne (GitHub)…
+          </Item>
+          <DisconnectItem />
+          <hr />
           <Item onClick={() => void fileActions.openExample()} title="Le pack 1 complet, repris du prototype">
             Exemple : Creuxval
           </Item>
@@ -149,10 +168,15 @@ export function Toolbar() {
           </Item>
         </Menu>
         <Menu label="Exporter">
-          <Item onClick={() => void fileActions.save()} title={folders ? 'Enregistrer dans le dossier du pack (Ctrl+S)' : 'Télécharger le pack (Ctrl+S)'}>
+          <Item onClick={() => void fileActions.save()} title={remote ? 'Enregistrer en ligne, dans ton dépôt GitHub (Ctrl+S)' : folders ? 'Enregistrer dans le dossier du pack (Ctrl+S)' : 'Télécharger le pack (Ctrl+S)'}>
             Enregistrer
           </Item>
           {folders && <Item onClick={() => void fileActions.save(true)}>Enregistrer sous…</Item>}
+          {!remote && (
+            <Item onClick={() => void online.saveOnline()} title="Enregistrer dans ton dépôt GitHub, pour retrouver le pack sur un autre ordinateur">
+              Enregistrer en ligne (GitHub)…
+            </Item>
+          )}
           {campaign ? (
             <>
               <Item onClick={() => void fileActions.exportCampaign()} title="Télécharger toute la campagne en un seul fichier : fichier du jeu et packs, images comprises">

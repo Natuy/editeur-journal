@@ -90,7 +90,7 @@ export function loadCampaign(title: string, packs: CampaignPackToLoad[], folder?
   const entries: CampaignEntry[] = sorted.map((p) => ({ dir: p.dir, history: initHistory(p.pack), assets: p.assets, dirty: false }));
   const current = Math.max(0, sorted.findIndex((p) => p.pack.id === currentId));
   enter({ title, folder, entries, current }, current);
-  setState({ dirty: false });
+  setState({ dirty: false, remote: undefined });
 }
 
 /** Puts back the campaign kept by the automatic save, with each pack's « not saved » state. */
@@ -122,6 +122,7 @@ export function startCampaign(): void {
   setState({
     campaign: { title: 'Campagne', entries: [{ dir: packDir(p), history: s.history, assets: s.assets, dirty: s.dirty }], current: 0 },
     folder: undefined,
+    remote: undefined,
     dirty: true,
   });
   notify('Campagne créée avec ce pack : ajoute les autres packs, puis enregistre-la dans un dossier.');
@@ -143,7 +144,7 @@ export function addCampaignPack(type: PackType = 'linear'): void {
 }
 
 /** What removing a pack of the campaign entails, for the confirmation: the other packs that refer to it. */
-export function removalOf(index: number): { pack: Pack; referredBy: Pack[]; folder?: string } | undefined {
+export function removalOf(index: number): { pack: Pack; referredBy: Pack[]; folder?: string; online?: boolean } | undefined {
   const s = getState();
   const entries = campaignEntries(s);
   const entry = entries[index];
@@ -152,7 +153,8 @@ export function removalOf(index: number): { pack: Pack; referredBy: Pack[]; fold
   return {
     pack,
     referredBy: packsReferringTo(entries.map((e) => e.history.present), pack.id),
-    folder: s.campaign.folder && entry.dir,
+    folder: s.campaign.folder || s.remote ? entry.dir : undefined,
+    online: s.remote !== undefined,
   };
 }
 
@@ -170,8 +172,9 @@ export function removeCampaignPack(index: number): void {
   if (!c || !removed || entries.length < 2) return;
   const rest = entries.filter((_, i) => i !== index);
   const current = c.current === index ? Math.min(index, rest.length - 1) : c.current > index ? c.current - 1 : c.current;
-  // Only a folder the campaign was opened from or saved to holds the pack's sub-folder.
-  const removedDirs = c.folder ? [...(c.removedDirs ?? []), removed.dir] : c.removedDirs;
+  // Only a folder (on disk or online) the campaign was opened from or saved to holds the pack's sub-folder.
+  const stored = c.folder !== undefined || s.remote !== undefined;
+  const removedDirs = stored ? [...(c.removedDirs ?? []), removed.dir] : c.removedDirs;
   const campaign: CampaignState = { ...c, entries: rest, current, ...(removedDirs ? { removedDirs } : {}) };
   // Another pack removed: the pack shown stays as it is, view included.
   if (c.current === index) enter(campaign, current);
@@ -179,7 +182,7 @@ export function removeCampaignPack(index: number): void {
   revokeAll(removed.assets);
   setState({ dirty: true });
   const p = removed.history.present;
-  notify(`Pack ${p.number} « ${p.title || 'Sans titre'} » supprimé de la campagne.${c.folder ? ` Son dossier « ${removed.dir} » sera effacé au prochain enregistrement.` : ''}`);
+  notify(`Pack ${p.number} « ${p.title || 'Sans titre'} » supprimé de la campagne.${stored ? ` Son dossier « ${removed.dir} » sera effacé au prochain enregistrement.` : ''}`);
 }
 
 /** Renames the campaign (its folder name when it is saved to a new folder). */

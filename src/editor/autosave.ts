@@ -5,6 +5,7 @@
  */
 import { parse, serialize } from '../model/file';
 import { makeAsset, type Asset } from './assets';
+import type { RemoteLink } from './github';
 import { campaignEntries, getState, subscribe, type EditorState } from './store';
 import type { Pack } from '../model/types';
 
@@ -21,6 +22,7 @@ interface SavedPack {
 
 interface Saved extends SavedPack {
   folder?: FileSystemDirectoryHandle;
+  remote?: RemoteLink;
   /** Open campaign: every pack (the one shown is also the main entry). */
   campaign?: { title: string; folder?: FileSystemDirectoryHandle; current: number; entries: (SavedPack & { dir: string })[]; removedDirs?: string[] };
 }
@@ -49,6 +51,7 @@ async function write(s: EditorState): Promise<void> {
     json: serialize(s.history.present),
     assets: [...s.assets].map(([path, a]) => [path, a.blob]),
     folder: s.folder,
+    remote: s.remote,
     dirty: s.dirty,
     ...(c
       ? {
@@ -94,6 +97,7 @@ export interface Restored {
   pack: Pack;
   assets: Map<string, Asset>;
   folder?: FileSystemDirectoryHandle;
+  remote?: RemoteLink;
   dirty: boolean;
   campaign?: RestoredCampaign;
 }
@@ -102,7 +106,7 @@ export async function restore(): Promise<Restored | undefined> {
   try {
     const saved = await run<Saved | undefined>('readonly', (store) => store.get(KEY));
     if (!saved) return undefined;
-    const restored: Restored = { pack: parse(saved.json).pack, assets: await assetsOf(saved.assets), folder: saved.folder, dirty: saved.dirty };
+    const restored: Restored = { pack: parse(saved.json).pack, assets: await assetsOf(saved.assets), folder: saved.folder, remote: saved.remote, dirty: saved.dirty };
     const c = saved.campaign;
     if (c?.entries.length) {
       const entries = [];
@@ -125,6 +129,7 @@ export function startAutosave(): void {
       s.history.present === last.history.present &&
       s.assets === last.assets &&
       s.folder === last.folder &&
+      s.remote === last.remote &&
       s.dirty === last.dirty &&
       s.campaign === last.campaign
     )

@@ -13,7 +13,7 @@ import { restore, startAutosave } from './editor/autosave';
 import { restoreCampaign } from './editor/campaign';
 import { save } from './editor/fileActions';
 import { loadSavedGame, startGameSave } from './editor/game';
-import { setState } from './editor/store';
+import { getState, setState } from './editor/store';
 import { App } from './editor/ui/App';
 import { requestSearchFocus } from './editor/ui/TextPage';
 import { setSuggestProvider } from './editor/suggest';
@@ -27,6 +27,11 @@ document.addEventListener(
   'keydown',
   (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    // The online dialog blocks the editor, shortcuts included: its fields keep the browser's own.
+    if (getState().online) {
+      if (e.key.toLowerCase() === 's') e.preventDefault();
+      return;
+    }
     const key = e.key.toLowerCase();
     if (key === 'z') {
       e.preventDefault();
@@ -53,9 +58,10 @@ async function start(): Promise<void> {
   const saved = await restore();
   if (saved?.campaign) {
     restoreCampaign(saved.campaign);
+    setState({ remote: saved.remote });
   } else if (saved) {
     loadPack(saved.pack, saved.assets, saved.folder);
-    setState({ dirty: saved.dirty });
+    setState({ dirty: saved.dirty, remote: saved.remote });
   } else {
     const { pack, assets } = await loadExample();
     loadPack(pack, assets);

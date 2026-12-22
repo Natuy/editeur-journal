@@ -11,7 +11,7 @@ Les évolutions s’ajoutent à l’éditeur sans rien retirer : un pack linéai
 - **Référence :** le prototype Creuxval, avec ses trois nouveaux packs, reste la référence visuelle et le test de réception. Chaque lot se termine quand l’éditeur reproduit une partie de plus de ces packs à l’identique.
 - **Définition d’un composant inchangée :** un bloc qu’on place et dont l’affichage ne varie jamais ; l’auteur ne saisit que ses paramètres.
 - **Règles d’architecture inchangées :** dimensions en configuration, unités d’impression, export derrière une interface unique, contenu séparé de la charte.
-- **Plateforme inchangée :** application web statique sur GitHub Pages, un seul utilisateur, fichiers sur la machine de l’auteur.
+- **Plateforme inchangée :** application web statique sur GitHub Pages, un seul utilisateur, fichiers sur la machine de l’auteur ou, s’il le choisit, dans son dépôt GitHub privé.
 
 ## Campagne et liens entre packs
 
