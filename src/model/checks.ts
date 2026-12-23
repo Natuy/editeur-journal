@@ -276,6 +276,12 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       if (names.length > 1) dataIssue(`Plusieurs événements tombent le jour ${day} : ${names.map((n) => `« ${n} »`).join(', ')}.`, `Données du pack · Événements`);
   }
 
+  // ---- Feuille vide ----
+  // One message instead of one per missing component; a pack not started yet has nothing wrong in it.
+  const isEmpty = (sheet: Sheet) => sheet.faces.every((f) => !f.blocks.length);
+  const blank = pack.sheets.every(isEmpty);
+  if (blank) add('warning', 'Le pack est encore vide : ajoute des composants sur ses feuilles.', pack.sheets[0] ?? pack.folder, 0);
+
   // ---- Un jour n'a pas d'en-tête ou pas de bandeau de fin ----
   const days = new Map<number, { header: boolean; banner: boolean; sheet: Sheet; faceIndex: number }>();
   for (const sheet of pack.sheets) {
@@ -296,7 +302,13 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       }),
     );
   }
+  if (!blank)
+    for (const sheet of pack.sheets.filter(isEmpty)) {
+      const missing = [...days.values()].some((d) => d.sheet === sheet && !(d.header && d.banner));
+      add(missing ? 'error' : 'warning', missing ? "La feuille est vide : il manque l'en-tête de jour et le bandeau de fin." : 'La feuille est vide.', sheet, 0);
+    }
   for (const [day, entry] of [...days].sort((a, b) => a[0] - b[0])) {
+    if (isEmpty(entry.sheet)) continue;
     if (!entry.header) add('error', `Le jour ${day} n'a pas d'en-tête de jour.`, entry.sheet, entry.faceIndex);
     if (!entry.banner) add('error', `Le jour ${day} n'a pas de bandeau de fin.`, entry.sheet, entry.faceIndex);
   }

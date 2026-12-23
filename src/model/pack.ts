@@ -378,6 +378,12 @@ export function removeBlock(pack: Pack, id: string): Pack {
   });
 }
 
+/** Moves a block, its children included, to a position counted once it is taken out. */
+export function moveBlockTo(pack: Pack, id: string, at: InsertPosition): Pack {
+  const loc = findBlock(pack, id);
+  return loc ? insertBlock(removeBlock(pack, id), loc.block, at) : pack;
+}
+
 function withNewIds(block: Block): Block {
   const copy = { ...block, id: newId() } as Block;
   if (block.children) copy.children = block.children.map(withNewIds);

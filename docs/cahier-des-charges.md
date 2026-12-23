@@ -259,7 +259,8 @@ L’éditeur signale les problèmes en continu, dans une liste cliquable qui mè
 | --- | --- |
 | Une face déborde de sa surface imprimable | Erreur |
 | Un renvoi vise une étape, un repère ou un écho qui n’existe pas | Erreur |
-| Un jour n’a pas d’en-tête ou pas de bandeau de fin | Erreur |
+| Un jour n’a pas d’en-tête ou pas de bandeau de fin | Erreur (une seule si la feuille est vide) |
+| Une feuille autre qu’un jour, ou le pack entier, est vide | Avertissement |
 | Le badge de défaite d’un jour renvoie à un encart absent | Erreur |
 | Une ligne d’écho n’a pas de règle d’attribution sur la face bilan | Avertissement |
 | Un repère est testé avant d’avoir pu être obtenu | Avertissement |

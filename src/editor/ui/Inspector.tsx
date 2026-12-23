@@ -94,16 +94,16 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
       <header class="panel-head">
         <h2 title={DESCRIPTIONS[block.type]}>{def.label}</h2>
         <div class="panel-actions">
-          <button type="button" class="icon" title="Monter" disabled={loc.index === 0} onClick={() => actions.moveSelected(-1)}>
+          <button type="button" class="icon" title="Monter (Alt+↑)" disabled={loc.index === 0} onClick={() => actions.moveSelected(-1)}>
             ↑
           </button>
-          <button type="button" class="icon" title="Descendre" disabled={loc.index === loc.list.length - 1} onClick={() => actions.moveSelected(1)}>
+          <button type="button" class="icon" title="Descendre (Alt+↓)" disabled={loc.index === loc.list.length - 1} onClick={() => actions.moveSelected(1)}>
             ↓
           </button>
-          <button type="button" class="small" onClick={actions.duplicateSelected}>
+          <button type="button" class="small" title="Dupliquer (Ctrl+D)" onClick={actions.duplicateSelected}>
             Dupliquer
           </button>
-          <button type="button" class="small danger" onClick={actions.removeSelected}>
+          <button type="button" class="small danger" title="Supprimer (Suppr)" onClick={actions.removeSelected}>
             Supprimer
           </button>
           {LIBRARY_TYPES.includes(block.type) && (

@@ -273,9 +273,13 @@ export interface DropTarget {
  * (innermost first) and which half of it the pointer is in: into that block
  * if it accepts the type, else before or after it, else the same around
  * its container, and so on up to the face. Over empty space: end of the face.
+ * `movedId`: the block is already in the pack; positions are counted without it.
  */
-export function dropTarget(type: BlockType, faceId: string, chain: { id: string; after: boolean }[]): DropTarget | undefined {
-  const p = pack();
+export function dropTarget(type: BlockType, faceId: string, chain: { id: string; after: boolean }[], movedId?: string): DropTarget | undefined {
+  // A block dropped on itself stays where it is.
+  if (movedId && chain.some((c) => c.id === movedId)) return undefined;
+  const p = movedId ? ops.removeBlock(pack(), movedId) : pack();
+  const valid = (at: ops.InsertPosition) => (movedId ? canMove(movedId, at) : validAt(type, at));
   const found = ops.findFace(p, faceId);
   if (!found) return undefined;
   for (const { id, after } of chain) {
@@ -283,23 +287,41 @@ export function dropTarget(type: BlockType, faceId: string, chain: { id: string;
     if (!loc || loc.face.id !== faceId) continue;
     if (CATALOG[loc.block.type].accepts?.includes(type)) {
       const at = { faceId, parentId: loc.block.id, index: loc.block.children?.length ?? 0 };
-      if (validAt(type, at)) return marked(at);
+      if (valid(at)) return marked(p, at);
     }
     const index = loc.index + (after ? 1 : 0);
     const at = loc.parent ? { faceId, parentId: loc.parent.id, index } : clampToFace(loc.face.blocks, type, { faceId, index });
-    if (validAt(type, at)) return marked(at);
+    if (valid(at)) return marked(p, at);
   }
   const at = clampToFace(found.face.blocks, type, { faceId, index: found.face.blocks.length });
-  return validAt(type, at) ? marked(at) : undefined;
+  return valid(at) ? marked(p, at) : undefined;
 }
 
 /** The drop indicator of a position: before the block it precedes, after the last one, or into an empty container. */
-function marked(at: ops.InsertPosition): DropTarget {
-  const p = pack();
+function marked(p: Pack, at: ops.InsertPosition): DropTarget {
   const list = at.parentId ? (ops.findBlock(p, at.parentId)?.block.children ?? []) : (ops.findFace(p, at.faceId)?.face.blocks ?? []);
   if (at.index < list.length) return { at, blockId: list[at.index].id, where: 'before' };
   if (list.length) return { at, blockId: list[list.length - 1].id, where: 'after' };
   return { at, blockId: at.parentId, where: 'into' };
+}
+
+/** Whether a block of the pack can move to this position (counted without it) without breaking a rule. */
+function canMove(id: string, at: ops.InsertPosition): boolean {
+  const current = pack();
+  const block = ops.findBlock(current, id)?.block;
+  const found = ops.findFace(current, at.faceId);
+  if (!block || !found) return false;
+  const parent = at.parentId ? ops.findBlock(current, at.parentId)?.block : undefined;
+  if (!allowedTypes(surfaceOf(found.sheet, found.faceIndex), parent).includes(block.type)) return false;
+  return issueCount(ops.moveBlockTo(current, id, at)) <= issueCount(current);
+}
+
+/** Moves a block dropped on a face (position counted without it), and selects it. */
+export function moveBlockTo(id: string, at: ops.InsertPosition): void {
+  const loc = ops.findBlock(pack(), id);
+  if (!loc) return;
+  const same = loc.face.id === at.faceId && loc.parent?.id === at.parentId && loc.index === at.index;
+  if (same || apply(ops.moveBlockTo(pack(), id, at))) selectBlock(id);
 }
 
 /** Changes parameters of a block; the « §N » and « jour N » written in its texts become renvois. */
@@ -353,6 +375,18 @@ export function duplicateSelected(): void {
 export function moveSelected(delta: -1 | 1): void {
   const id = getState().selectedBlockId;
   if (id) apply(ops.moveBlock(pack(), id, delta));
+}
+
+/** Selects the block before or after the selected one, in reading order on the faces shown. */
+export function selectNeighbour(delta: -1 | 1): void {
+  const { selectedBlockId, view } = getState();
+  const sheet = view && ops.allSheets(pack()).find((s) => s.id === view.sheetId);
+  if (!sheet || !selectedBlockId) return;
+  const ids: string[] = [];
+  const walk = (blocks: Block[]) => blocks.forEach((b) => (ids.push(b.id), walk(b.children ?? [])));
+  for (const i of viewFaces(sheet.template)[view.view] ?? []) walk(sheet.faces[i].blocks);
+  const at = ids.indexOf(selectedBlockId);
+  if (at >= 0 && ids[at + delta]) selectBlock(ids[at + delta]);
 }
 
 // ---- Sheets and pack ----
