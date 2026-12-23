@@ -40,7 +40,7 @@ Cinq composants demandent une décision ou un jet au joueur. Ce qui change d’u
 
 | Composant | Affichage fixe | Paramètres saisis | Exemples |
 | --- | --- | --- | --- |
-| Choix | Phrase d’amorce, puis liste d’options ; libellé en gras facultatif devant chaque option | Amorce (« Choisis une seule action »…), options (libellé, texte), option « ne rien faire » | §1, §6, §11, §14 |
+| Choix | Phrase d’amorce, puis liste d’options ; libellé en gras facultatif devant chaque option | Amorce (« Choisis une seule action »…), options (libellé, texte, effets), option « ne rien faire » | §1, §6, §11, §14 |
 | Choix en cartes | Cartes côte à côte, titre en petites capitales et description | Cartes (titre, description) | Traits du §0 |
 | Table de résultats | Liste dont chaque ligne commence par une plage de dé en gras (« 1–2 : ») | Dé (1d6…), lignes (plage, résultat), règle de relance facultative | Rumeurs du §4, cristal du §14 |
 | Boutique | Tableau à deux colonnes, prix alignés à droite en gras | Articles (nom, précision, prix) | Magasin de la veuve Ferrand (§3) |
@@ -245,6 +245,8 @@ Une ligne d’effet comporte quatre champs, une condition facultative et une cas
 
 - La **présence** d’un test ou d’un combat est lue dans les Balises de test et les Blocs ennemis de l’étape. Ce qu’ils **produisent** se déclare : les conséquences d’un test ou d’un combat sont des effets avec une condition (« −1 PV, Si échec : Force ND 8 »), et le combat lui-même se déclare dans l’onglet « Effets » du Bloc ennemi (voir Combat). Un test est désigné par sa caractéristique et son ND dans l’étape.
 - Un Encart de conséquences peut aussi porter les conséquences des tests et combats de l’étape précédente (« Si tu as tué le rampeur »).
+- Les **options d'un Choix** portent chacune leurs effets, dans l'onglet « Effets » du Choix : le joueur n'en choisit qu'une. « Toujours » y veut dire « chaque fois que l'option est choisie », et une condition de test ou de combat peut s'y ajouter. Ce qui ne dépend pas du choix reste sur l'étape, et un effet déjà déclaré sur l'étape peut être déplacé vers une option. L'option « ne rien faire » n'a pas d'effet. Les effets d'option sont facultatifs : un pack qui n'en a pas garde son comportement.
+- Pour les contrôles et l'équilibrage, un Choix compte pour une seule option : la pire que le joueur peut payer pour la valeur la plus basse, la meilleure pour la plus haute. Une ressource n'y passe sous zéro que si aucune option ne peut être payée. La simulation tire une option au hasard parmi celles que le joueur peut payer.
 - Un **Encart de conséquences** et une **Liste de nuit** portent aussi des effets. L’encart est rattaché à l’étape qui le suit sur la face ; la nuit est rattachée à son jour.
 - Quand un Mot-clé apparaît dans une étape sans effet correspondant, l’éditeur propose d’en créer un.
 - Ces effets alimentent les contrôles de cohérence, la carte des étapes et l’équilibrage : leurs symboles + obtenu, − consommé, « si » requis et ± obtenu puis peut-être perdu correspondent aux quatre verbes. La carte des étapes laisse de côté les effets « Si échec » et « Si défaite », comme celle du prototype ; l’équilibrage les compte.

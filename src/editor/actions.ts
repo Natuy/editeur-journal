@@ -480,6 +480,14 @@ export function setEffects(id: string, effects: Effect[], field: string): void {
   apply(ops.setEffects(pack(), id, effects), `${id}:effects:${field}`);
 }
 
+export function setOptionEffects(id: string, option: number, effects: Effect[], field: string): void {
+  apply(ops.setOptionEffects(pack(), id, option, effects), `${id}:options:${option}:effects:${field}`);
+}
+
+export function moveEffectToOption(id: string, option: number, effectIndex: number): void {
+  apply(ops.moveEffectToOption(pack(), id, option, effectIndex));
+}
+
 export function setNightRows(rows: Pack['nightRows'], field: string): void {
   apply(ops.updatePack(pack(), { nightRows: rows }), `pack:nightRows:${field}`);
 }

@@ -12,7 +12,7 @@ import { newId } from './ids';
 import { linkBlock, refIndex } from './refs';
 import { refNumbers } from './refs';
 import { resolveInline } from './richtext';
-import type { Block, BlockType, DefeatBox, EnemyCombat, Inline, Pack, PackData, RichText } from './types';
+import type { Block, BlockType, ChoiceOption, DefeatBox, EnemyCombat, Inline, Pack, PackData, RichText } from './types';
 
 /** Components that can be kept in the library. */
 export const LIBRARY_TYPES: BlockType[] = ['enemy', 'consequences', 'rulesBox'];
@@ -76,6 +76,7 @@ export function detachBlock(block: Block, pack: Pack): Block {
     if (c.variant) c.variant.landmark = name(c.variant.landmark);
     if (c.preparation) c.preparation.landmark = name(c.preparation.landmark);
   }
+  if (block.type === 'choice') for (const option of params.options as ChoiceOption[]) delete option.effects;
   const out = { id: block.id, type: block.type, params } as Block;
   if (block.children) out.children = block.children.map((c) => detachBlock(c, pack));
   return out;

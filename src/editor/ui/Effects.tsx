@@ -1,8 +1,9 @@
 /** « Effets » tab: what a step (or consequences, or night) gives, consumes or requires. */
-import { conditionChoices, conditionLabel, conditionValue } from '../../model/balance';
+import { conditionChoices, conditionLabel, conditionValue, effectSummary } from '../../model/balance';
 import { EFFECT_TARGET_LABELS, EFFECT_VERB_LABELS, EFFECT_VERB_SYMBOLS, effectTargetName, effectTargets } from '../../model/data';
-import { proposedEffects, readChecks } from '../../model/effects';
-import { EFFECT_VERBS, type Block, type Effect, type EffectTargetKind, type Pack } from '../../model/types';
+import { declaredEffects, optionName, proposedEffects, proposedOptionEffects, readChecks } from '../../model/effects';
+import { findBlock } from '../../model/pack';
+import { EFFECT_VERBS, type Block, type BlockOf, type Effect, type EffectTargetKind, type Pack } from '../../model/types';
 import * as actions from '../actions';
 import { campaignIndexOf, useStore } from '../store';
 import { CombatEditor } from './CombatEditor';
@@ -17,8 +18,9 @@ function parseTarget(key: string): Effect['target'] {
   return target;
 }
 
-export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
-  const effects = block.effects ?? [];
+/** Editable list of effects: those of a block, or of one option of a Choix. `set` receives the new list and the field changed. */
+function EffectList(props: { effects: Effect[]; blockId: string; pack: Pack; proposals: Effect[]; set: (next: Effect[], field: string) => void }) {
+  const { effects, blockId, pack, proposals, set } = props;
   const campaign = useStore((s) => campaignIndexOf(s));
   const targets = effectTargets(pack, campaign);
   // One group per kind, then one per kind and other pack of the campaign.
@@ -29,9 +31,8 @@ export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
     const label = EFFECT_TARGET_LABELS[kind as EffectTargetKind];
     return other ? `${label} · ${campaign?.packs.get(other)?.shortTitle ?? 'autre pack'}` : label;
   };
-  const set = (next: Effect[], field: string) => actions.setEffects(block.id, next, field);
   const update = (i: number, patch: Partial<Effect>) => set(effects.map((e, j) => (j === i ? { ...e, ...patch } : e)), `${i}`);
-  const choices = conditionChoices(pack, block.id);
+  const choices = conditionChoices(pack, blockId);
   /** Sets the « Certitude » menu: a condition makes the effect possible. */
   const setCertainty = (i: number, value: string) => {
     const choice = choices.find((c) => c.value === value);
@@ -40,18 +41,9 @@ export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
     const next: Effect = choice.condition ? { ...rest, certainty: 'possible', condition: choice.condition } : { ...rest, certainty: value as Effect['certainty'] };
     set(effects.map((e, j) => (j === i ? next : e)), `${i}`);
   };
-  const proposals = proposedEffects(block);
-  const checks = readChecks(block);
 
   return (
-    <div class="effects">
-      {block.type === 'enemy' && <CombatEditor block={block} pack={pack} />}
-      {block.type === 'enemy' && <h3 class="effects-title">Autres effets</h3>}
-      <p class="muted small">
-        Le texte reste libre : ces effets servent aux contrôles de cohérence, à la carte des étapes et à l'équilibrage. Symboles : + donne, −
-        consomme, si requiert, ± donne puis peut retirer. La conséquence d'un test ou d'un combat de l'étape se déclare avec la condition
-        « Si réussite », « Si échec », « Si victoire » ou « Si défaite ».
-      </p>
+    <>
       {effects.map((e, i) => (
         <div class="effect" key={i}>
           <span class="effect-symbol" aria-hidden="true">
@@ -131,6 +123,90 @@ export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
           ))}
         </div>
       )}
+    </>
+  );
+}
+
+/** « Effets » of a Choix: one list per option, since the player picks only one. */
+function ChoiceEffects({ block, pack }: { block: BlockOf<'choice'>; pack: Pack }) {
+  const step = findBlock(pack, block.id)?.parent;
+  const stepEffects = step?.effects ?? [];
+  return (
+    <div class="effects">
+      <p class="muted small">
+        Le joueur ne choisit qu'une option : déclare ici ce que chacune donne, consomme ou requiert, y compris ce qu'un encart de conséquences
+        révèle plus tard. « Toujours » veut dire : chaque fois que cette option est choisie. Ce qui ne dépend pas du choix se déclare sur l'étape.
+      </p>
+      {block.params.options.map((option, i) => (
+        <section class="option-effects" key={i} aria-label={`Effets de l'option ${i + 1}`}>
+          <h3 class="effects-title">
+            Option {i + 1} · {optionName(block, i)}
+          </h3>
+          <EffectList
+            effects={option.effects ?? []}
+            blockId={block.id}
+            pack={pack}
+            proposals={proposedOptionEffects(option, stepEffects)}
+            set={(next, field) => actions.setOptionEffects(block.id, i, next, field)}
+          />
+          {stepEffects.length > 0 && (
+            <select
+              class="option-move"
+              aria-label={`Déplacer un effet de l'étape vers l'option ${i + 1}`}
+              value=""
+              onChange={(e) => {
+                const at = e.currentTarget.value;
+                e.currentTarget.value = '';
+                if (at) actions.moveEffectToOption(block.id, i, Number(at));
+              }}
+            >
+              <option value="">Déplacer ici un effet de l'étape…</option>
+              {stepEffects.map((e, j) => (
+                <option key={j} value={j}>
+                  {effectSummary(pack, e)}
+                </option>
+              ))}
+            </select>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** The Choix a block holds, to open them from its step. */
+const choicesOf = (block: Block): BlockOf<'choice'>[] => (block.children ?? []).filter((c): c is BlockOf<'choice'> => c.type === 'choice');
+
+export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
+  if (block.type === 'choice') return <ChoiceEffects block={block} pack={pack} />;
+  const checks = readChecks(block);
+  return (
+    <div class="effects">
+      {block.type === 'enemy' && <CombatEditor block={block} pack={pack} />}
+      {block.type === 'enemy' && <h3 class="effects-title">Autres effets</h3>}
+      <p class="muted small">
+        Le texte reste libre : ces effets servent aux contrôles de cohérence, à la carte des étapes et à l'équilibrage. Symboles : + donne, −
+        consomme, si requiert, ± donne puis peut retirer. La conséquence d'un test ou d'un combat de l'étape se déclare avec la condition
+        « Si réussite », « Si échec », « Si victoire » ou « Si défaite ».
+      </p>
+      {choicesOf(block).map((c) => {
+        const n = declaredEffects(c).length;
+        return (
+          <p class="notice-inline" key={c.id}>
+            Ce que donne chaque option se déclare sur le Choix ({n ? `${n} effet${n > 1 ? 's' : ''}` : 'aucun effet pour l’instant'}).{' '}
+            <button type="button" class="small" onClick={() => actions.selectBlock(c.id)}>
+              Effets des options
+            </button>
+          </p>
+        );
+      })}
+      <EffectList
+        effects={block.effects ?? []}
+        blockId={block.id}
+        pack={pack}
+        proposals={proposedEffects(block)}
+        set={(next, field) => actions.setEffects(block.id, next, field)}
+      />
       {checks.length > 0 && (
         <p class="muted small">
           Tests et combats lus dans le texte : {checks.join(', ')}. Déclare leurs conséquences avec les conditions « Si réussite », « Si échec »,

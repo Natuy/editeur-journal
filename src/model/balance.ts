@@ -12,7 +12,7 @@
 import { enemyCard, enemyCount } from './enemies';
 import { ownEffects } from './hub';
 import { effectTargetName, findResource, GAME_RESOURCES } from './data';
-import { richTexts } from './effects';
+import { choiceOutcomes, optionName, richTexts } from './effects';
 import { stepNumbers } from './pack';
 import { toPlain } from './richtext';
 import { columnLabel, groupOf, stepUnits } from './stepmap';
@@ -392,6 +392,45 @@ export function combatCost(block: BlockOf<'enemy'>, pack: Pack): Effect[] {
   return [block.params.combat?.approximate ? { ...cost, approximate: true } : cost];
 }
 
+/** An effect read in order, or a Choix: the effects of each option, of which the player picks one. */
+export type FlowItem = Effect | Effect[][];
+
+/** The declared effects of a block, its options kept apart. */
+export function effectFlow(block: Block): FlowItem[] {
+  const outcomes = choiceOutcomes(block);
+  return [...(block.effects ?? []), ...(outcomes ? [outcomes] : [])];
+}
+
+/**
+ * Lowest value of a resource after an effect: only certain gains count, a
+ * possible spending happens only when the player has what it takes. On a
+ * Choix, the worst option they can pay for; below zero only when they can
+ * pay for none.
+ */
+export function lowAfter(low: number, item: FlowItem, id: string): number {
+  if (Array.isArray(item)) {
+    const floor = Math.min(0, low);
+    const values = item.map((effects) => effects.reduce((v, e) => lowAfter(v, e, id), low));
+    const best = Math.max(...values);
+    return best < floor ? best : Math.max(floor, Math.min(...values));
+  }
+  if (item.target.kind !== 'resource' || item.target.id !== id) return low;
+  const q = amounts(item.quantity);
+  if (item.verb === 'gives' && item.certainty === 'always') return low + Math.min(...q);
+  if (item.verb !== 'consumes') return low;
+  const left = low - Math.max(...q);
+  return item.certainty === 'always' ? left : Math.min(low, Math.max(0, left));
+}
+
+/** Highest value of a resource after an effect: every gain counts, only certain spendings; on a Choix, the best option. */
+export function highAfter(high: number, item: FlowItem, id: string): number {
+  if (Array.isArray(item)) return Math.max(...item.map((effects) => effects.reduce((v, e) => highAfter(v, e, id), high)));
+  if (item.target.kind !== 'resource' || item.target.id !== id) return high;
+  const q = amounts(item.quantity);
+  if (item.verb === 'gives' || item.verb === 'givesMaybeRemoves') return high + Math.max(...q);
+  return item.verb === 'consumes' && item.certainty === 'always' ? high - Math.min(...q) : high;
+}
+
 export interface ResourceRange {
   id: string;
   name: string;
@@ -409,13 +448,14 @@ export interface ResourceCurve {
  * Range of each resource at the end of each day. Worst path: only certain
  * gains count and every spending happens (a possible one only when the
  * player has what it takes, as in the checks). Best path: every gain,
- * only certain spendings. The nights add their effects, those of the
+ * only certain spendings. A Choix counts for one option only (see lowAfter
+ * and highAfter). The nights add their effects, those of the
  * common night rows included (« +2 fatigue » on an obligatory row is certain).
  */
 export function resourceCurve(pack: Pack): ResourceCurve {
   const groups: string[] = [];
-  const effects = new Map<string, Effect[]>();
-  const add = (group: string, list: Effect[]) => {
+  const effects = new Map<string, FlowItem[]>();
+  const add = (group: string, list: FlowItem[]) => {
     if (!effects.has(group)) {
       effects.set(group, []);
       groups.push(group);
@@ -430,7 +470,7 @@ export function resourceCurve(pack: Pack): ResourceCurve {
         if (top.type === 'dayHeader') day = top.params.day;
         const group = groupOf(sheet, day);
         const visit = (b: Block) => {
-          add(group, b.effects ?? []);
+          add(group, effectFlow(b));
           if (b.type === 'enemy') add(group, combatCost(b, pack));
           if (b.type === 'nightList') add(group, [...(b.params.common ? common : []), ...b.params.rows.flatMap((r) => nightRowEffects(r, pack))]);
           b.children?.forEach(visit);
@@ -440,7 +480,7 @@ export function resourceCurve(pack: Pack): ResourceCurve {
   }
 
   const ids = new Set<string>();
-  for (const list of effects.values()) for (const e of list) if (e.target.kind === 'resource') ids.add(e.target.id);
+  for (const list of effects.values()) for (const e of list.flat(2)) if (e.target.kind === 'resource') ids.add(e.target.id);
   const resources: ResourceRange[] = [];
   for (const id of [...GAME_RESOURCES.map((r) => r.id), ...pack.data.resources.map((r) => r.id)]) {
     if (!ids.has(id)) continue;
@@ -449,19 +489,10 @@ export function resourceCurve(pack: Pack): ResourceCurve {
     let high = r.start;
     let approximate = false;
     const ranges = groups.map((g) => {
-      for (const e of effects.get(g)!) {
-        if (e.target.kind !== 'resource' || e.target.id !== id) continue;
-        if (e.approximate) approximate = true;
-        const q = amounts(e.quantity);
-        const [min, max] = [Math.min(...q), Math.max(...q)];
-        if (e.verb === 'gives') {
-          if (e.certainty === 'always') low += min;
-          high += max;
-        } else if (e.verb === 'givesMaybeRemoves') high += max;
-        else if (e.verb === 'consumes') {
-          low = e.certainty === 'always' ? low - max : Math.min(low, Math.max(0, low - max));
-          if (e.certainty === 'always') high -= min;
-        }
+      for (const item of effects.get(g)!) {
+        if ([item].flat(2).some((e) => e.approximate && e.target.kind === 'resource' && e.target.id === id)) approximate = true;
+        low = lowAfter(low, item, id);
+        high = highAfter(high, item, id);
       }
       return { low, high, approximate };
     });
@@ -569,6 +600,10 @@ export function listApproximations(pack: Pack): Approximation[] {
       const visit = (b: Block) => {
         if (b.type === 'enemy' && b.params.combat?.approximate) out.push({ where: whereOf(b, fallback), what: `Combat contre ${b.params.name}`, blockId: b.id });
         for (const e of b.effects ?? []) if (e.approximate) out.push({ where: whereOf(b, fallback), what: effectSummary(pack, e), blockId: b.id });
+        if (b.type === 'choice')
+          b.params.options.forEach((o, i) => {
+            for (const e of o.effects ?? []) if (e.approximate) out.push({ where: whereOf(b, fallback), what: `${optionName(b, i)} : ${effectSummary(pack, e)}`, blockId: b.id });
+          });
         b.children?.forEach(visit);
       };
       face.blocks.forEach(visit);

@@ -8,7 +8,7 @@ import { emptyData } from './data';
 import { characterFlapCopy } from './game';
 import { newId } from './ids';
 import { showRefs } from './richtext';
-import type { Block, BlockParams, BlockType, Face, HubEvent, Location, NightRow, Pack, PackData, PackType, Sheet, SheetRole, TemplateId } from './types';
+import type { Block, BlockParams, BlockType, Effect, Face, HubEvent, Location, NightRow, Pack, PackData, PackType, Sheet, SheetRole, TemplateId } from './types';
 
 export { newId };
 
@@ -439,6 +439,30 @@ export function setEffects(pack: Pack, id: string, effects: Block['effects']): P
     if (!loc) return;
     if (effects?.length) loc.block.effects = clone(effects);
     else delete loc.block.effects;
+  });
+}
+
+/** Sets the effects of one option of a Choix. */
+export function setOptionEffects(pack: Pack, id: string, index: number, effects: Effect[]): Pack {
+  return produce(pack, (draft) => {
+    const block = findBlock(draft, id)?.block;
+    const option = block?.type === 'choice' ? block.params.options[index] : undefined;
+    if (!option) return;
+    if (effects.length) option.effects = clone(effects);
+    else delete option.effects;
+  });
+}
+
+/** Moves an effect declared on the step of a Choix to one of its options: it is certain once the option is picked, unless it has a condition. */
+export function moveEffectToOption(pack: Pack, id: string, index: number, effectIndex: number): Pack {
+  return produce(pack, (draft) => {
+    const loc = findBlock(draft, id);
+    const option = loc?.block.type === 'choice' ? loc.block.params.options[index] : undefined;
+    const effect = loc?.parent?.effects?.[effectIndex];
+    if (!loc?.parent?.effects || !option || !effect) return;
+    loc.parent.effects.splice(effectIndex, 1);
+    if (!loc.parent.effects.length) delete loc.parent.effects;
+    option.effects = [...(option.effects ?? []), effect.condition ? effect : { ...effect, certainty: 'always' }];
   });
 }
 

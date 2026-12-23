@@ -15,6 +15,7 @@
  * alone), and they are brought up to date when the campaign is saved.
  */
 import { refName } from './data';
+import { declaredEffects } from './effects';
 import { faceDirectory, ownEffects } from './hub';
 import { allSheets, replacedLocation } from './pack';
 import type { Block, DataRef, Effect, Inline, Pack, PackData, PackLinks, PackType, Resource, RichText, SheetRole } from './types';
@@ -289,7 +290,7 @@ export function blockCrossRefs(block: Block, richTexts: RichText[]): CrossRef[] 
         });
     }
   }
-  for (const effect of block.effects ?? []) {
+  for (const effect of declaredEffects(block)) {
     const t = effect.target;
     if (!t.pack) continue;
     out.push({

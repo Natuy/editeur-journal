@@ -6,6 +6,7 @@
  */
 import { TEMPLATES, type Template } from '../config/formats';
 import type { CampaignIndex, CampaignPack } from './campaign';
+import { declaredEffects } from './effects';
 import { allSheets, formatDays, readingSheets, sheetEvent, sheetLocation } from './pack';
 import type { Block, Effect, Location, Pack, PackData, Sheet } from './types';
 
@@ -214,7 +215,7 @@ export function shopEffects(block: Block): Effect[] {
     .map((item) => ({ verb: 'gives' as const, target: { kind: 'resource' as const, id: item.resource! }, quantity: '1', certainty: 'possible' as const }));
 }
 
-/** Effects of a block: declared, plus those a Boutique generates. */
+/** Effects of a block: declared (options of a Choix included), plus those a Boutique generates. */
 export function ownEffects(block: Block): Effect[] {
-  return [...(block.effects ?? []), ...shopEffects(block)];
+  return [...declaredEffects(block), ...shopEffects(block)];
 }

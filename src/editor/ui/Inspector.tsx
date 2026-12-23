@@ -1,4 +1,5 @@
 /** Parameter panel: the selected component, or the sheet, or the pack. */
+import { declaredEffects } from '../../model/effects';
 import { sameNameEnemy } from '../../model/enemies';
 import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS } from '../../model/catalog';
 import { DATA_SECTIONS, refName } from '../../model/data';
@@ -132,7 +133,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
             Paramètres
           </button>
           <button type="button" role="tab" aria-selected={effectsTab} onClick={() => setTab('effects')}>
-            Effets{block.effects?.length ? ` (${block.effects.length})` : ''}
+            Effets{declaredEffects(block).length ? ` (${declaredEffects(block).length})` : ''}
           </button>
         </div>
       )}

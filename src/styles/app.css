@@ -722,6 +722,14 @@ button.primary {
 .effect .icon {
   justify-self: end;
 }
+.option-effects {
+  margin-bottom: 1.2rem;
+}
+.option-move {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+}
 .proposals {
   margin-top: 0.8rem;
 }

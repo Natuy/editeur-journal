@@ -805,4 +805,4 @@ export const NIGHT_STATUS_LABELS: Record<string, string> = Object.fromEntries(
 );
 
 /** Components that carry effects (« Effets » tab). */
-export const EFFECT_TYPES: BlockType[] = ['step', 'consequences', 'nightList', 'enemy'];
+export const EFFECT_TYPES: BlockType[] = ['step', 'choice', 'consequences', 'nightList', 'enemy'];

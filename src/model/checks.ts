@@ -5,11 +5,11 @@
  */
 import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
-import { amounts, enemyOf, listTests } from './balance';
+import { effectFlow, enemyOf, listTests, lowAfter, type FlowItem } from './balance';
 import { blockCrossRefs, echoReads, otherPack, parseCrossKey, type CampaignIndex } from './campaign';
 import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
-import { richTexts } from './effects';
+import { declaredEffects, richTexts } from './effects';
 import { allSheets, faceName, sheetLabel, stepNumbers, sheetLocation } from './pack';
 import { faceDirectory, lockNoticeText, ownEffects, parseTarget } from './hub';
 import type { Block, Effect, Inline, Pack, RichText, Sheet } from './types';
@@ -115,7 +115,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     if (block.type === 'track' && block.params.track && !data.tracks.some((t) => t.id === block.params.track)) err('La piste vise une piste supprimée.');
     if (block.type === 'counter' && block.params.resource && !block.params.resource.startsWith('@') && !findResource(data, block.params.resource))
       err('Le compteur vise une ressource supprimée.');
-    for (const effect of block.effects ?? []) {
+    for (const effect of declaredEffects(block)) {
       if (effect.target.pack) continue; // checked with the references to other packs
       if (effectTargetName(pack, effect.target) === undefined) err('Un effet vise un élément supprimé des données du pack.');
       else if (effect.target.kind === 'echo' && effect.target.outcome && !data.echoes.find((e) => e.id === effect.target.id)?.outcomes.includes(effect.target.outcome))
@@ -343,13 +343,19 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
 
   // ---- Effects in reading order: landmarks and resources ----
   const ordered: { effect: Effect; place: Place; index: number }[] = [];
+  /** The same, the options of a Choix kept apart: the player picks one. */
+  const flow: { item: FlowItem; place: Place }[] = [];
   let index = 0;
   for (const sheet of readingSheets(pack)) {
     sheet.faces.forEach((face, faceIndex) => {
       for (const top of face.blocks) {
         // A step and what it holds are read at once: they share an index.
         const i = index++;
-        walk([top], (block) => (block.effects ?? []).forEach((effect) => ordered.push({ effect, place: { sheet, faceIndex, top, block }, index: i })));
+        walk([top], (block) => {
+          const place = { sheet, faceIndex, top, block };
+          declaredEffects(block).forEach((effect) => ordered.push({ effect, place, index: i }));
+          effectFlow(block).forEach((item) => flow.push({ item, place }));
+        });
       }
     });
   }
@@ -428,23 +434,18 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   // ---- Une ressource peut passer sous zéro sur un chemin possible ----
   // Worst path: only certain gains count; a possible spending happens only
   // when the player has what it takes (« si tu as… »), a certain one always.
+  // On a Choix, only when no option can be paid for.
   for (const resource of [...GAME_RESOURCES, ...data.resources]) {
     let low = resource.start;
-    for (const { effect, place } of ordered) {
-      if (effect.target.kind !== 'resource' || effect.target.id !== resource.id) continue;
-      const q = amounts(effect.quantity);
-      if (effect.verb === 'gives' && effect.certainty === 'always') low += Math.min(...q);
-      if (effect.verb === 'consumes') {
-        const spent = Math.max(...q);
-        if (effect.certainty === 'always') {
-          if (low - spent < 0) {
-            const { sheet, faceIndex, top, block } = place;
-            add('warning', `« ${resource.name} » peut passer sous zéro ici (${low} au pire, −${spent}).`, sheet, faceIndex, top, block);
-            break;
-          }
-          low -= spent;
-        } else low = Math.max(0, low - spent);
+    for (const { item, place } of flow) {
+      const next = lowAfter(low, item, resource.id);
+      if (next < 0) {
+        const { sheet, faceIndex, top, block } = place;
+        const cost = Array.isArray(item) ? `chaque option en coûte plus que ce qu'il reste au pire, ${low}` : `${low} au pire, −${low - next}`;
+        add('warning', `« ${resource.name} » peut passer sous zéro ici (${cost}).`, sheet, faceIndex, top, block);
+        break;
       }
+      low = next;
     }
   }
 
