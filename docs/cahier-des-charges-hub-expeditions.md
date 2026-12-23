@@ -1,6 +1,6 @@
 # Éditeur de packs — évolutions hub et expéditions
 
-Version du 19 décembre 2026.
+Version du 23 décembre 2026. Elle simplifie les liens entre le hub et ses expéditions (voir « Échos, réactions et remplacements ») ; ces changements forment le lot 11.
 
 L’éditeur actuel produit des packs linéaires comme Creuxval. Ces évolutions lui permettent de produire aussi les trois nouveaux packs du prototype : le hub de Salicorne et les expéditions du Gué-Noir et des Varlet, reliés en une campagne.
 
@@ -8,7 +8,7 @@ L’éditeur actuel produit des packs linéaires comme Creuxval. Ces évolutions
 
 Les évolutions s’ajoutent à l’éditeur sans rien retirer : un pack linéaire existant doit s’ouvrir, s’afficher et s’exporter exactement comme aujourd’hui.
 
-- **Référence :** le prototype Creuxval, avec ses trois nouveaux packs, reste la référence visuelle et le test de réception. Chaque lot se termine quand l’éditeur reproduit une partie de plus de ces packs à l’identique.
+- **Référence :** le prototype Creuxval, avec ses trois nouveaux packs, reste la référence visuelle et le test de réception. Chaque lot se termine quand l’éditeur reproduit une partie de plus de ces packs à l’identique, aux « Écarts voulus avec le prototype » près.
 - **Définition d’un composant inchangée :** un bloc qu’on place et dont l’affichage ne varie jamais ; l’auteur ne saisit que ses paramètres.
 - **Règles d’architecture inchangées :** dimensions en configuration, unités d’impression, export derrière une interface unique, contenu séparé de la charte.
 - **Plateforme inchangée :** application web statique sur GitHub Pages, un seul utilisateur, fichiers sur la machine de l’auteur ou, s’il le choisit, dans son dépôt GitHub privé.
@@ -20,20 +20,35 @@ Les nouveaux packs se renvoient les uns aux autres : l’éditeur doit passer d�
 - **Campagne :** un dossier qui contient le fichier du jeu actuel (rabat personnage commun, bibliothèque) et un sous-dossier par pack. L’arborescence affiche la campagne en haut, puis ses packs ; on passe d’un pack à l’autre sans fermer l’éditeur.
 - **Ouvrir un pack seul** reste possible : ses références vers d’autres packs s’affichent alors comme « pack absent » sans bloquer l’édition.
 - **Dépendances :** une expédition déclare le hub dont elle part. Le hub déclare ses expéditions, avec le jour qui les débloque.
-- **Références entre packs :** un Mot-clé, un Renvoi d’écho, une ligne d’effet ou une condition peuvent viser un repère, un écho, un état ou une ressource d’un autre pack de la campagne. L’affichage ajoute le titre court du pack d’origine : « Contact au port (Salicorne) ».
+- **Références entre packs :** un Mot-clé, un Renvoi d’écho, une ligne d’effet ou une condition peuvent viser un repère, un écho ou une ressource d’un autre pack de la campagne. L’affichage ajoute le titre court du pack d’origine : « Contact au port (Salicorne) ».
 - **Ressources partagées :** une ressource du hub peut être marquée « partagée ». Elle apparaît alors dans les rabats quêtes des expéditions qui en dépendent, avec la même valeur (exemple : le sel béni).
-- **Ordre libre :** un réglage de l’expédition dit ce qui change quand elle est jouée en second, par exemple « chaque ennemi a +2 PV ». Le texte est repris automatiquement sur la face défaite et dans les blocs ennemis concernés.
+- **Ordre des expéditions :** une expédition est la même quel que soit l’ordre dans lequel on la joue. Elle peut réagir ponctuellement à des échos, comme tout autre pack. Il n’y a pas de réglage « ordre libre ».
 - **Renommage :** un renommage dans un pack se reporte dans tous les packs ouverts de la campagne qui y renvoient.
+
+## Échos, réactions et remplacements
+
+Ce qu’un pack change dans un autre passe par un seul mécanisme, l’écho, et par une seule exception, la feuille de remplacement.
+
+- **Écho :** un sujet et une ou plusieurs issues, dont une seule est cochée à la fois. Rien de coché = situation de départ. Il n’y a pas de donnée « état du hub » : les échos du hub en tiennent lieu.
+- **Écho modifiable :** une expédition peut cocher un écho de son hub, et une autre le changer plus tard. La consigne est alors « efface l’ancienne case et coche la nouvelle ». Pour revenir à la situation de départ, le joueur efface la case.
+- **Petit impact sur un lieu :** la feuille du lieu, dans le hub, réagit à l’écho (« si les convois sont sécurisés, les prix sont normaux »). Le hub ne peut réagir qu’aux échos prévus à son impression.
+- **Gros impact sur un lieu :** l’expédition fournit une feuille de remplacement, qui prend la place de la feuille du lieu dans la chemise du hub. C’est aussi le moyen, pour une expédition publiée après le hub, d’y apporter un changement qu’il n’avait pas prévu.
+- **Rangement :** tant que le joueur doit revenir au hub, la feuille de remplacement reste dans la chemise du hub, à la place de l’ancienne, qui attend dans la pochette du hub. Une fois le hub quitté pour de bon, la feuille de remplacement retourne avec son expédition et l’ancienne reprend sa place : chaque pack est de nouveau complet.
+- **Deux remplacements du même lieu :** la dernière expédition jouée l’emporte ; l’éditeur en avertit l’auteur.
+- **Réaction d’une expédition :** une étape, un test ou un objet peut dépendre d’un écho du hub ou d’une autre expédition, avec un Renvoi d’écho dans le texte et l’écho requis dans les effets.
+- **Quantités :** une quantité se compte à l’intérieur d’un pack, et une Table de paliers peut en donner l’effet. Si la suite doit s’en souvenir, le résultat devient un écho (« Otages : tous, certains, aucun »). Seules les ressources partagées passent d’un pack à l’autre avec leur valeur.
+
+Deux règles d’écriture : le texte doit fonctionner **sans aucun écho coché**, car le joueur n’a peut-être pas l’autre pack ; une réaction reste **locale** et ne change pas toute l’aventure.
 
 ## Types de pack et gabarits
 
-Chaque pack porte un type, choisi à sa création et modifiable dans la fiche du pack. Le type décide des rôles de feuille proposés et du rôle de la face 3 de la chemise.
+Une expédition est un pack linéaire qui part d’un hub, y revient par une feuille de retour et peut remplacer des feuilles de lieu. Chaque pack porte un type, choisi à sa création et modifiable dans la fiche du pack. Le type décide des rôles de feuille proposés et du rôle de la face 3 de la chemise.
 
 | Type | Exemple | Feuilles proposées | Face 3 de la chemise |
 | --- | --- | --- | --- |
 | Linéaire | Creuxval | Création, jours | Bilan (inchangé) |
 | Hub | Salicorne | Référence, lieux, événements datés (l’arrivée est l’événement du jour 1) | Départ : choix de l’expédition, la chemise reste ouverte |
-| Expédition | Gué-Noir, Varlet | Jours, retour | Bilan, puis renvoi vers la feuille de retour |
+| Expédition | Gué-Noir, Varlet | Jours, retour, remplacement | Bilan, puis renvoi vers la feuille de retour |
 
 Nouveaux rôles de feuille, qui s’ajoutent à « jours » et « création » :
 
@@ -42,7 +57,10 @@ Nouveaux rôles de feuille, qui s’ajoutent à « jours » et « création » :
 | Feuille de référence | 2 ou 4 | Ne se joue pas, se consulte à tout moment (règles du séjour, carte, index des lieux, calendrier, nuits). Pas de règle recto puis verso. |
 | Feuille de lieu | 2 | Le recto se lit à la première visite, le verso aux visites suivantes. L’ordre des lieux n’est pas imposé. Peut être verrouillée par une condition. |
 | Feuille d’événement | 2 | Rattachée à un jour du calendrier : recto lu ce jour-là avant la première visite, verso lu le lendemain matin. |
-| Feuille de retour | 4 | Appartient à une expédition mais se joue dans le hub. Ses encarts modifient des lieux du hub. Numérotation de ses étapes à part (R1, R2…). |
+| Feuille de retour | 4 | Appartient à une expédition mais se joue dans le hub. Elle dit quels échos du hub cocher et quelles feuilles de lieu remplacer. Numérotation de ses étapes à part (R1, R2…). |
+| Feuille de remplacement | 2 | Appartient à une expédition et remplace la feuille d’un lieu du hub : l’auteur choisit le lieu et, s’il le veut, une condition (issue d’un écho). Sans condition, le remplacement a lieu à chaque retour. Elle garde le numéro et le nom du lieu. Le recto se lit à la première visite après le remplacement, le verso aux suivantes. Elle peut réagir aux échos. Numérotation de ses étapes à part, comme celles du retour. |
+
+La consigne de remplacement est générée sur la feuille de retour : « Si la crypte est ouverte, remplace la feuille du Lieu 4 ».
 
 L’arborescence d’un hub regroupe les feuilles par rôle (Référence, Lieux, Événements) plutôt que dans un ordre unique. Les lieux et les événements gardent leur numéro de lieu ou leur jour, affiché dans l’arborescence.
 
@@ -52,20 +70,20 @@ Ces types s’ajoutent aux données du pack. Comme les autres, on les déclare u
 
 | Type | Ce qu’on déclare | Utilisé par |
 | --- | --- | --- |
-| Lieu | Numéro, nom, symbole de défaite, condition d’accès facultative (« dès le jour 4 », « après E2 ») | Feuille de lieu, En-tête de lieu, Index des lieux, Encart de lieu modifié, Mention de verrou |
+| Lieu | Numéro, nom, symbole de défaite, condition d’accès facultative (« dès le jour 4 », « après E2 ») | Feuille de lieu, En-tête de lieu, Index des lieux, Feuille de remplacement, Mention de verrou |
 | Événement | Jour, nom, feuille, effet résumé | Feuille d’événement, Calendrier |
-| État du hub | Sujet, issues, issue de départ ; peut changer plusieurs fois au fil des retours | Ligne d’écho en variante « état », conditions, encarts de lieu modifié |
 | Ennemi | Nom, PV, attaque, table d’intention, préparation | Bloc ennemi par renvoi : une modification de l’ennemi se reporte dans tous les blocs qui le citent |
 | Expédition liée (hub) | Pack visé, jour de déblocage, récompense affichée | Calendrier, Choix d’expédition |
 
-Deux types existants changent :
+Trois types existants changent :
 
 - **Encart de défaite :** symbole libre, choisi dans une liste élargie (● ◆ ▲ ■ ◌ ✕ ◐ et autres) ou saisi.
+- **Écho :** une issue peut être cochée ou changée par un autre pack de la campagne (voir Échos, réactions et remplacements).
 - **Ressource :** une case « partagée avec les expéditions » (voir Campagne).
 
 ## Nouveaux composants
 
-Dix composants entrent au catalogue, qui passe de 41 à 51. Leur rendu de référence est celui des pages correspondantes du prototype.
+Neuf composants entrent au catalogue, qui passe de 41 à 50. Leur rendu de référence est celui des pages correspondantes du prototype.
 
 | Composant | Affichage fixe | Paramètres saisis | Exemple dans le prototype |
 | --- | --- | --- | --- |
@@ -73,8 +91,7 @@ Dix composants entrent au catalogue, qui passe de 41 à 51. Leur rendu de réfé
 | Index des lieux | Une ligne par lieu : case « visité », numéro et nom, condition d’accès, renvois Recto et Verso | Lieux listés (par défaut tous) | Feuille 0, face 3 |
 | Créneaux du jour | Titre, cases nommées, consigne de remise à zéro | Noms des créneaux, consigne | « Visites du jour : Matin, Après-midi » |
 | Calendrier | Tableau Jour · À lire avant la première visite · Effet ; la feuille est un renvoi | Lignes générées depuis les événements, jours libres compris | Feuille 0, face 4 |
-| Table de paliers | Tableau à deux colonnes : palier en gras, effet | Valeur suivie (compteur ou piste), paliers (plage, effet) | Éveil de l’aïeul → PV d’Aymar ; otages ramenés → arrivée au port |
-| Encart de lieu modifié | Encart titré « Les lieux qui ont changé », une entrée par lieu avec son nom en gras | Entrées (lieu visé, condition, texte) | Retour à Salicorne, faces 2–3 |
+| Table de paliers | Tableau à deux colonnes : palier en gras, effet | Valeur suivie (compteur ou piste), paliers (plage, effet) | Éveil de l’aïeul → PV d’Aymar ; otages ramenés → arrivée au port. La valeur suivie appartient au pack |
 | Choix d’expédition | Liste numérotée d’étapes ; la première propose les expéditions en renvois ; consigne de repli | Expéditions proposées (données), texte de chaque étape, repli si aucun pack | Chemise de Salicorne, face 3 |
 | Liste numérotée | Liste 1, 2, 3, début de chaque élément en gras facultatif | Éléments (amorce en gras, texte) | « Choisis ton expédition », « Fais ton sac » |
 | Renvoi vers une face | Bouton dans la version web ; « → Feuille 7, recto » à l’impression | Cible : face, feuille ou pack ; libellé facultatif | « Retour à la carte », « Partir pour la crypte des Varlet » |
@@ -82,18 +99,17 @@ Dix composants entrent au catalogue, qui passe de 41 à 51. Leur rendu de réfé
 
 ## Évolutions des composants existants
 
-Sept composants gagnent des paramètres. Leurs paramètres actuels gardent le même sens, et les nouveaux ont une valeur par défaut qui reproduit l’affichage d’aujourd’hui.
+Six composants gagnent des paramètres. Leurs paramètres actuels gardent le même sens, et les nouveaux ont une valeur par défaut qui reproduit l’affichage d’aujourd’hui.
 
 | Composant | Évolution | Pour |
 | --- | --- | --- |
 | Bloc ennemi | Nombre d’ennemis : une piste de PV par ennemi et la mention « une intention par ennemi debout » ; nombre variable sous condition (« 2, ou 3 avec Camp alerté ») | Bandits, deux Salés |
 | Bloc ennemi | Renvoi vers un ennemi déclaré dans les données, au lieu d’une copie ; la bibliothèque actuelle devient la source de ces ennemis | « Salé errant : même carte qu’au jour 2 » |
 | Bloc ennemi | Ennemi appelé en cours de combat : piste annexe avec ses propres PV | Salé relevé par Aymar (4 PV) |
-| Boutique | Colonne « Effet » facultative ; note de prix variable liée à un état ou à un événement (« +1 or si…, −1 or le jour de la foire ») ; articles reliés aux ressources, qui génèrent leurs effets | Marché du sel |
+| Boutique | Colonne « Effet » facultative ; note de prix variable liée à un écho ou à un événement (« +1 or si…, −1 or le jour de la foire ») ; articles reliés aux ressources, qui génèrent leurs effets | Marché du sel |
 | Boutique | Variante « services » : prix, effet et limite d’usage (par visite, par jour, par séjour) | Soins, étude, entraînement |
 | Encart de défaite | Symbole libre (voir Nouvelles données) | ◌ ✕ ◐ des expéditions |
 | Encart de règles | Autorisé sur la face défaite et sur les feuilles de référence | Brume, Salés, Éveil, séjour à Salicorne |
-| Ligne d’écho | Variante « état du hub », sous un titre « Coché au fil des retours » | État de la ville au dos de la chemise de Salicorne |
 | Mot-clé et Renvoi d’écho | Cible possible dans un autre pack de la campagne, avec le pack d’origine affiché | « Contact au port (Salicorne) » |
 
 La **Liste de nuit** convient déjà : le choix du logement passe par des lignes « l’un ou l’autre ». Seul ajout : un sous-titre libre au-dessus du groupe (« Où dors-tu ? »), en plus du sous-titre de quête.
@@ -105,13 +121,13 @@ Les règles d’emplacement actuelles restent valables ; ce tableau ajoute les n
 | Surface | Composants autorisés |
 | --- | --- |
 | Feuille de référence | Titre de page, Chapeau, Mention de face, Illustration, Paragraphe, Encart de règles, Index des lieux, Créneaux du jour, Calendrier, Bandeau de fin, Liste de nuit (plusieurs nuits par face) |
-| Feuille de lieu, recto | En-tête de lieu, Mention de verrou, Titre de page, Étape, Bloc ennemi, Consigne de tourne, Renvoi vers une face |
-| Feuille de lieu, verso | En-tête de lieu, Titre de page, Liste, Boutique (y compris services), Paragraphe, Renvoi vers une face |
+| Feuille de lieu ou de remplacement, recto | En-tête de lieu, Mention de verrou, Titre de page, Étape, Bloc ennemi, Consigne de tourne, Renvoi vers une face |
+| Feuille de lieu ou de remplacement, verso | En-tête de lieu, Titre de page, Liste, Boutique (y compris services), Paragraphe, Renvoi vers une face |
 | Feuille d’événement | Les composants d’une face de jour, plus Renvoi vers une face |
-| Feuille de retour | Les composants d’une face de jour, plus Encart de lieu modifié, Table de paliers et Renvoi vers une face |
+| Feuille de retour | Les composants d’une face de jour, plus Table de paliers et Renvoi vers une face |
 | Chemise de hub, face 3 | Mention de face, Titre de page, Choix d’expédition, Liste numérotée |
 | Chemise, défaite (tous types) | Composants actuels, plus Encart de règles |
-| Chemise, dos (hub) | Composants actuels ; la Ligne d’écho y accepte la variante « état » |
+| Chemise, dos (hub) | Composants actuels |
 | Étape (conteneur) | Enfants actuels, plus Table de paliers, Liste numérotée et Renvoi vers une face |
 
 Le Bloc ennemi garde sa règle actuelle : il se place sur une face ou dans une étape.
@@ -124,21 +140,24 @@ Les outils existants doivent comprendre un hub, qui ne se lit pas dans l’ordre
 
 | Contrôle | Niveau |
 | --- | --- |
-| Une référence vise un pack, un repère, un écho ou un état absent de la campagne | Erreur si le pack est dans la campagne, avertissement s’il n’est pas ouvert |
+| Une référence vise un pack, un repère ou un écho absent de la campagne | Erreur si le pack est dans la campagne, avertissement s’il n’est pas ouvert |
 | Un renvoi vers une face vise une face supprimée | Erreur |
 | Un lieu verrouillé n’a aucun événement ni effet qui le déverrouille | Erreur |
 | Un événement n’a pas de jour, ou deux événements ont le même jour | Erreur |
 | Une expédition liée n’a pas de feuille de retour | Avertissement |
-| Un état du hub est modifié par un retour mais lu nulle part | Avertissement |
+| Un écho du hub est coché par une expédition mais lu nulle part | Avertissement |
+| Une feuille de remplacement ne vise aucun lieu, ou vise un lieu supprimé | Erreur |
+| Une feuille de remplacement vise un lieu dont le hub n’est pas ouvert | Avertissement |
+| Deux expéditions de la campagne remplacent le même lieu | Avertissement |
 | Une ressource partagée est consommée dans une expédition sans être obtenable dans le hub | Avertissement |
 
 **Carte des étapes** — pour un hub, une colonne par lieu (recto, verso) et par événement, groupées par rôle plutôt que par jour. Les lignes d’une expédition peuvent afficher les repères du hub qu’elle requiert.
 
 **Graphe des repères** — un mode « campagne » affiche les flèches entre packs (repère obtenu dans le hub, requis dans une expédition).
 
-**Équilibrage** — pour un hub, la simulation tire des visites au hasard parmi les lieux ouverts (deux par jour, une le jour 1) au lieu de suivre un ordre. Une simulation de campagne enchaîne hub, expédition 1, retour, expédition 2 et retour, dans les deux ordres.
+**Équilibrage** — pour un hub, la simulation tire des visites au hasard parmi les lieux ouverts (deux par jour, une le jour 1) au lieu de suivre un ordre. Une simulation de campagne enchaîne hub, expédition 1, retour, expédition 2 et retour, dans les deux ordres. Elle montre l’écart de difficulté entre les deux ordres, que rien ne compense automatiquement.
 
-**Mode test** — navigation par l’index des lieux et les renvois, créneaux du jour, lieux verrouillés grisés jusqu’à leur déblocage, passage d’un pack à l’autre par le choix d’expédition en gardant le rabat personnage et les ressources partagées.
+**Mode test** — navigation par l’index des lieux et les renvois, créneaux du jour, lieux verrouillés grisés jusqu’à leur déblocage, passage d’un pack à l’autre par le choix d’expédition en gardant le rabat personnage, les échos et les ressources partagées. Un lieu remplacé ouvre sa nouvelle feuille.
 
 **Exports** — export imprimable par pack (inchangé) ; export web jouable de toute la campagne, avec un sélecteur de pack comme dans le prototype.
 
@@ -150,11 +169,25 @@ Un fichier de pack créé avec la version actuelle doit s’ouvrir sans action d
 - Un pack sans type devient **linéaire**. Ses feuilles gardent leur rôle actuel.
 - Les ennemis copiés depuis la bibliothèque restent des copies ; l’éditeur propose de les convertir en renvois quand il trouve un ennemi de même nom.
 - Les symboles de défaite actuels restent valides tels quels.
+- **États du hub (lot 11) :** ils deviennent des échos, avec leurs renvois et leurs effets. Leur issue de départ est retirée, puisque rien de coché la remplace ; si un texte, un effet ou une condition la cite, elle est gardée et signalée à l’auteur.
+- **Ordre libre (lot 11) :** un texte déjà saisi devient une règle ordinaire de la face défaite, pour ne rien perdre, et il est signalé à l’auteur.
+- **Encarts de lieu modifié (lot 11) :** ceux d’un ancien pack restent affichés et supprimables, mais le composant n’est plus proposé. L’éditeur les signale : leur texte est à déplacer à la main dans les feuilles de lieu du hub ou dans une feuille de remplacement.
 - Un pack ouvert seul, hors campagne, reste entièrement éditable ; seules ses références vers d’autres packs sont signalées.
+
+## Écarts voulus avec le prototype
+
+`docs/prototype/campagne.html` n’est pas modifié. Les écarts suivants ne comptent pas comme des erreurs au test de réception :
+
+| Prototype | Éditeur |
+| --- | --- |
+| « État de la ville » au dos de la chemise de Salicorne, avec des issues de départ | Lignes d’écho ordinaires, sans issue de départ |
+| « Les lieux qui ont changé » sur les deux feuilles de retour | Réactions aux échos sur les feuilles de lieu de Salicorne |
+| « Ordre libre » sur la face défaite des deux expéditions | Retiré |
+| Au tableau du Guet : « ses ennemis ont +2 PV », et 2 cases du compte à rebours de la Pie si les Varlet sont joués d’abord | Retirés |
 
 ## Lots
 
-Les lots poursuivent la numérotation du premier cahier des charges, à partir de 6. Chacun se termine par une reproduction à l’identique d’une partie des nouveaux packs du prototype.
+Les lots 6 à 10 sont décrits tels qu’ils ont été définis ; le lot 11 en remplace les états du hub, l’Encart de lieu modifié et le réglage « ordre libre ». Les lots poursuivent la numérotation du premier cahier des charges, à partir de 6. Chacun se termine par une reproduction à l’identique d’une partie des nouveaux packs du prototype.
 
 | Lot | Contenu | Terminé quand | Dépend de |
 | --- | --- | --- | --- |
@@ -163,6 +196,7 @@ Les lots poursuivent la numérotation du premier cahier des charges, à partir d
 | 8 · Composants du hub | En-tête de lieu, Index des lieux, Créneaux du jour, Calendrier, Choix d’expédition, Liste numérotée, Renvoi vers une face, Mention de verrou ; Boutique étendue, Encart de règles sur défaite et référence, Ligne d’écho « état », sous-titre de nuit | Salicorne est reproduit en entier | Lot 7 |
 | 9 · Expéditions et retours | Bloc ennemi étendu (groupe, renvoi, appel), Table de paliers, Encart de lieu modifié, feuilles de retour | Le Gué-Noir et les Varlet sont reproduits, retours compris | Lot 7 (peut avancer en parallèle du lot 8) |
 | 10 · Outils de campagne | Nouveaux contrôles, carte des étapes d’un hub, graphe de campagne, équilibrage hub et campagne, mode test de campagne, export web de campagne | L’export web de la campagne se joue comme le prototype, et ses contrôles ne signalent aucune erreur | Lots 8 et 9 |
+| 11 · Échos et remplacements | États du hub fondus dans les échos, feuille de remplacement, retrait de l’Encart de lieu modifié et de l’ordre libre, migration, contrôles et mode test ; Salicorne, le Gué-Noir et les Varlet réécrits selon ces règles | Les trois packs sont reproduits aux écarts voulus près, un ancien pack s’ouvre sans perte, et les contrôles de la campagne ne signalent aucune erreur | Lot 10 |
 
 ## Questions ouvertes
 
