@@ -754,7 +754,20 @@ button.primary {
   margin: 0 0 0.3rem;
 }
 .proposals button {
+  text-align: start;
+  white-space: normal;
   margin: 0 0.3rem 0.3rem 0;
+}
+.proposals {
+  border-left: 3px solid var(--ui-accent);
+  padding-left: 0.7rem;
+}
+.proposals-all {
+  font-weight: 700;
+}
+.proposals-differ {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
 }
 .data-section {
   border-top: 1px solid var(--ui-line);

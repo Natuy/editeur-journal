@@ -12,7 +12,7 @@ import { addDefeatFromLibrary, exportGame, importGame, library, publishPackEchoe
 import { LIBRARY_TYPES } from '../../model/library';
 import { getGame } from '../../model/game';
 import { campaignIndexOf, useStore } from '../store';
-import { EffectsEditor } from './Effects';
+import { EffectsEditor, TextLinkOfBlock } from './Effects';
 import { PackCampaignFields } from './Campaign';
 import { FieldEditor, ListField, NumberField, RefTextField, TextField, visibleFields } from './Fields';
 import { useRef, useState } from 'preact/hooks';
@@ -152,6 +152,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
               onChange={(value, fieldKey) => actions.updateBlock(block.id, { [field.key]: value }, fieldKey)}
             />
           ))}
+          <TextLinkOfBlock block={block} pack={pack} />
         </div>
       )}
       {!effectsTab && def.accepts && (

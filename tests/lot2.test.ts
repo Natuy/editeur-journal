@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { proposedEffects, readChecks } from '../src/model/effects';
+import { readChecks } from '../src/model/effects';
+import { compareEffects } from '../src/model/effectText';
 import { FILE_VERSION, parse, serialize } from '../src/model/file';
 import { createBlock, createPack, findBlock, insertBlock, topBlock } from '../src/model/pack';
 import { checkFace } from '../src/model/placement';
@@ -99,12 +100,13 @@ describe('effects', () => {
       createBlock('enemy', { name: 'Rampeur' }),
     ];
     expect(readChecks(step)).toEqual(['Test Esprit ND 9', 'Combat : Rampeur']);
-    expect(proposedEffects(step).map((e) => [e.verb, e.target.id])).toEqual([
+    const proposed = () => compareEffects(createPack(), step).toDeclare.map((m) => m.effect);
+    expect(proposed().map((e) => [e.verb, e.target.id])).toEqual([
       ['gives', 'lm'],
       ['requires', 'other'],
     ]);
     step.effects = [{ verb: 'gives', target: { kind: 'landmark', id: 'lm' }, quantity: '', certainty: 'always' }];
-    expect(proposedEffects(step).map((e) => e.target.id)).toEqual(['other']);
+    expect(proposed().map((e) => e.target.id)).toEqual(['other']);
   });
 
   it('carries the effects of the prototype map in the example', () => {

@@ -1,8 +1,11 @@
 /** « Effets » tab: what a step (or consequences, or night) gives, consumes or requires. */
+import { EFFECT_TYPES } from '../../model/catalog';
 import { conditionChoices, conditionLabel, conditionValue, effectSummary } from '../../model/balance';
 import { EFFECT_TARGET_LABELS, EFFECT_VERB_LABELS, EFFECT_VERB_SYMBOLS, effectTargetName, effectTargets } from '../../model/data';
-import { declaredEffects, optionName, proposedEffects, proposedOptionEffects, readChecks } from '../../model/effects';
+import { declaredEffects, optionName, readChecks } from '../../model/effects';
+import { compareEffects, effectSentences } from '../../model/effectText';
 import { findBlock } from '../../model/pack';
+import { toPlain } from '../../model/richtext';
 import { EFFECT_VERBS, type Block, type BlockOf, type Effect, type EffectTargetKind, type Pack } from '../../model/types';
 import * as actions from '../actions';
 import { campaignIndexOf, useStore } from '../store';
@@ -19,8 +22,8 @@ function parseTarget(key: string): Effect['target'] {
 }
 
 /** Editable list of effects: those of a block, or of one option of a Choix. `set` receives the new list and the field changed. */
-function EffectList(props: { effects: Effect[]; blockId: string; pack: Pack; proposals: Effect[]; set: (next: Effect[], field: string) => void }) {
-  const { effects, blockId, pack, proposals, set } = props;
+function EffectList(props: { effects: Effect[]; blockId: string; pack: Pack; set: (next: Effect[], field: string) => void }) {
+  const { effects, blockId, pack, set } = props;
   const campaign = useStore((s) => campaignIndexOf(s));
   const targets = effectTargets(pack, campaign);
   // One group per kind, then one per kind and other pack of the campaign.
@@ -113,18 +116,93 @@ function EffectList(props: { effects: Effect[]; blockId: string; pack: Pack; pro
         Ajouter un effet
       </button>
       {targets.length === 0 && <p class="muted small">Déclare d'abord des éléments dans « Données du pack ».</p>}
-      {proposals.length > 0 && (
-        <div class="proposals">
-          <h3>Mots-clés sans effet</h3>
-          {proposals.map((p) => (
-            <button type="button" class="small" key={targetKey(p.target)} onClick={() => set([...effects, p], 'add')}>
-              + {EFFECT_VERB_LABELS[p.verb]} : {effectTargetName(pack, p.target, campaign) ?? '?'}
-            </button>
-          ))}
-        </div>
-      )}
     </>
   );
+}
+
+/**
+ * The text and the effects of a block (or of one option), side by side: what
+ * the text says and is not declared, the quantities that differ, and what is
+ * declared and missing from the text. One click brings either up to date.
+ * `only`: shown under the text of that block, for what this text says.
+ */
+export function TextLink({ holder, option, pack, only, title }: { holder: Block; option?: number; pack: Pack; only?: string; title?: string }) {
+  const campaign = useStore((s) => campaignIndexOf(s));
+  const found = compareEffects(pack, holder, option, campaign);
+  const effects = actions.effectsAt(holder.id, option);
+  const toDeclare = found.toDeclare.filter((m) => !only || m.blockId === only);
+  const differing = found.differing.filter((d) => !only || d.mention.blockId === only);
+  const toWrite = only ? [] : found.toWrite.map((i) => effects[i]);
+  if (!toDeclare.length && !differing.length && !toWrite.length) return null;
+  const name = (e: Effect) => effectTargetName(pack, e.target, campaign) ?? '?';
+  const label = (e: Effect) =>
+    `${EFFECT_VERB_LABELS[e.verb]} : ${e.quantity ? `${e.quantity} ` : ''}${name(e)}${e.condition ? ` · ${conditionLabel(pack, e.condition)}` : ''}`;
+  const declare = (added: Effect[]) => actions.declareEffects(holder.id, option, [...effects, ...added]);
+  return (
+    <div class="proposals">
+      {title && <h3>{title}</h3>}
+      {toDeclare.length > 0 && (
+        <>
+          <h3>Lu dans le texte, pas encore déclaré</h3>
+          {toDeclare.map((m, i) => (
+            <button type="button" class="small" key={i} title="Ajouter cet effet, à vérifier ensuite dans la liste" onClick={() => declare([m.effect])}>
+              + {label(m.effect)}
+            </button>
+          ))}
+          {toDeclare.length > 1 && (
+            <button type="button" class="small proposals-all" onClick={() => declare(toDeclare.map((m) => m.effect))}>
+              Tout déclarer ({toDeclare.length})
+            </button>
+          )}
+        </>
+      )}
+      {differing.map(({ index, mention }) => {
+        const declared = effects[index].quantity.trim();
+        return (
+          <p class="proposals-differ" key={index}>
+            <b>{name(mention.effect)}</b> : le texte dit {mention.effect.quantity}, l'effet {declared || 'ne le précise pas'}.{' '}
+            <button
+              type="button"
+              class="small"
+              onClick={() => actions.declareEffects(holder.id, option, effects.map((e, j) => (j === index ? { ...e, quantity: mention.effect.quantity } : e)))}
+            >
+              Mettre {mention.effect.quantity} dans l'effet
+            </button>
+            {declared && mention.at && (
+              <button type="button" class="small" onClick={() => actions.correctTextQuantity(mention.at!, declared)}>
+                Mettre {declared.replace(/^[+−-]/, '')} dans le texte
+              </button>
+            )}
+          </p>
+        );
+      })}
+      {toWrite.length > 0 && (
+        <>
+          <h3>Déclaré, mais absent du texte</h3>
+          {effectSentences(pack, toWrite, campaign).map(({ text, effects: said }, i) => (
+            <button type="button" class="small" key={i} title="Ajouter cette phrase à la fin du texte, à reformuler ensuite" onClick={() => actions.writeEffectsInText(holder.id, option, said)}>
+              Écrire : « {toPlain(text)} »
+            </button>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The same under the parameters of a block, where the author writes: its own texts, or those of the step that holds it. */
+export function TextLinkOfBlock({ block, pack }: { block: Block; pack: Pack }) {
+  if (block.type === 'choice')
+    return (
+      <>
+        {block.params.options.map((_, i) => (
+          <TextLink key={i} holder={block} option={i} pack={pack} title={`Option ${i + 1} · ${optionName(block, i)}`} />
+        ))}
+      </>
+    );
+  let holder: Block | undefined = block;
+  while (holder && !EFFECT_TYPES.includes(holder.type)) holder = findBlock(pack, holder.id)?.parent;
+  return holder ? <TextLink holder={holder} pack={pack} only={holder.id === block.id ? undefined : block.id} /> : null;
 }
 
 /** « Effets » of a Choix: one list per option, since the player picks only one. */
@@ -146,9 +224,9 @@ function ChoiceEffects({ block, pack }: { block: BlockOf<'choice'>; pack: Pack }
             effects={option.effects ?? []}
             blockId={block.id}
             pack={pack}
-            proposals={proposedOptionEffects(option, stepEffects)}
             set={(next, field) => actions.setOptionEffects(block.id, i, next, field)}
           />
+          <TextLink holder={block} option={i} pack={pack} />
           {stepEffects.length > 0 && (
             <select
               class="option-move"
@@ -204,9 +282,9 @@ export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
         effects={block.effects ?? []}
         blockId={block.id}
         pack={pack}
-        proposals={proposedEffects(block)}
         set={(next, field) => actions.setEffects(block.id, next, field)}
       />
+      <TextLink holder={block} pack={pack} />
       {checks.length > 0 && (
         <p class="muted small">
           Tests et combats lus dans le texte : {checks.join(', ')}. Déclare leurs conséquences avec les conditions « Si réussite », « Si échec »,

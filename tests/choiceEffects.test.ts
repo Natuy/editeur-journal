@@ -2,10 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { listApproximations, lowAfter, highAfter, resourceCurve } from '../src/model/balance';
 import { runChecks } from '../src/model/checks';
-import { choiceOutcomes, declaredEffects, proposedEffects, proposedOptionEffects } from '../src/model/effects';
+import { choiceOutcomes, declaredEffects } from '../src/model/effects';
+import { compareEffects } from '../src/model/effectText';
 import { parse, serialize } from '../src/model/file';
 import { detachBlock } from '../src/model/library';
-import { createBlock, createPack, moveEffectToOption, setOptionEffects } from '../src/model/pack';
+import { createBlock, createPack, findBlock, moveEffectToOption, setEffects, setOptionEffects, updateParams } from '../src/model/pack';
+import { patchAt } from '../src/model/paths';
 import { text } from '../src/model/richtext';
 import { simulateHub } from '../src/model/simulation';
 import { buildStepMap } from '../src/model/stepmap';
@@ -67,11 +69,16 @@ describe('effects by option', () => {
   });
 
   it('proposes the keywords of an option on that option, not on the step', () => {
-    const { choice, step } = packWith([[], []]);
-    choice.params.options[1].text = [...text('Coche '), { type: 'keyword', label: 'Ami', ref: { kind: 'landmark', id: 'lm' } }];
-    expect(proposedEffects(step)).toEqual([]);
-    expect(proposedOptionEffects(choice.params.options[1], [])).toMatchObject([{ verb: 'gives', target: { id: 'lm' } }]);
-    expect(proposedOptionEffects(choice.params.options[1], [{ verb: 'gives', target: { kind: 'landmark', id: 'lm' }, quantity: '', certainty: 'possible' }])).toEqual([]);
+    const base = packWith([[], []]);
+    const pack = updateParams(base.pack, base.choice.id, patchAt(base.choice.params, 'options.1.text', [...text('Coche '), { type: 'keyword', label: 'Ami', ref: { kind: 'landmark', id: 'lm' } }]));
+    const choice = findBlock(pack, base.choice.id)!.block;
+    const step = findBlock(pack, base.step.id)!.block;
+    const proposed = (p: Pack, block: Block, option?: number) => compareEffects(p, block, option).toDeclare.map((m) => m.effect);
+    expect(proposed(pack, step)).toEqual([]);
+    expect(proposed(pack, choice, 1)).toMatchObject([{ verb: 'gives', target: { id: 'lm' } }]);
+    // Declared on the step: covers the option too.
+    const declared = setEffects(pack, step.id, [{ verb: 'gives', target: { kind: 'landmark', id: 'lm' }, quantity: '', certainty: 'possible' }]);
+    expect(proposed(declared, choice, 1)).toEqual([]);
   });
 
   it('moves an effect of the step to an option, certain once it is picked', () => {

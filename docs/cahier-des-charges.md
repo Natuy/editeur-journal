@@ -230,7 +230,7 @@ Les caractéristiques, ressources et objets de la fiche personnage sont déclar�
 
 ### Effets des étapes
 
-L’auteur déclare pour chaque étape ce qu’elle donne, consomme ou requiert. Le texte reste libre ; ces effets sont une donnée à part, saisie dans un onglet « Effets » du panneau de paramètres.
+L’auteur déclare pour chaque étape ce qu’elle donne, consomme ou requiert. Le texte reste libre ; ces effets sont une donnée à part, saisie dans un onglet « Effets » du panneau de paramètres. Pour éviter la double saisie, l’éditeur compare les deux et propose, en un clic, de déclarer ce que le texte dit, d’écrire dans le texte ce qui est déclaré, ou d’aligner deux quantités différentes. Il n’ajoute rien de lui-même.
 
 Une ligne d’effet comporte quatre champs, une condition facultative et une case « approximatif » :
 

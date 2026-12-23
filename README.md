@@ -81,6 +81,14 @@ Les tests et les combats se déclarent comme des **effets**, à part du texte im
 - **Combat d'un Bloc ennemi** : son onglet *Effets* déclare l'attaque (2d6 + caractéristique ≥ seuil, dégâts), la variante liée à un repère, la préparation (cases cochées d'office si l'on a, ou n'a pas, un repère), et pour chaque ligne de la table d'intention les PV que tu perds, ceux qu'il regagne et le modificateur de ta prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. *Remplir d'après le texte* propose une déclaration à vérifier.
 - **Approximatif** : une case, sur chaque effet et sur le combat déclaré, dit que la déclaration ne représente pas complètement ce qui a lieu (« au bout de 3 réussites », une piste annexe…). La page *Équilibrage* liste ces déclarations en tête et marque d'un ≈ chaque chiffre qui en dépend.
 
+**Texte et effets, sans saisir deux fois.** Sous le texte qu'on écrit comme dans l'onglet *Effets*, l'éditeur compare les deux :
+
+- *Lu dans le texte, pas encore déclaré* : « Si tu échoues, perds 1 PV », « +2 fatigue », « coche Ami d'Aubin et Carte de la mine »… Un clic déclare l'effet, avec sa quantité et sa condition ; *Tout déclarer* les ajoute d'un coup.
+- *Déclaré, mais absent du texte* : un clic ajoute la phrase au texte de l'option ou de l'étape, à reformuler ensuite.
+- Quantités différentes : un clic met celle du texte dans l'effet, ou celle de l'effet dans le texte.
+
+Rien n'est ajouté sans clic : le texte peut dire les choses autrement, et une phrase inhabituelle n'est pas toujours reconnue.
+
 Les contrôles signalent un combat non déclaré, une intention sans effet et un test sans conséquence (avertissements). La carte des étapes laisse de côté les effets « Si échec » et « Si défaite », comme celle du prototype.
 
 La page *Équilibrage* (section *Outils* de l'arborescence) calcule ce que les dés font du pack, à partir de ces déclarations :

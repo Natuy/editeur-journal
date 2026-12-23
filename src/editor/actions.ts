@@ -9,6 +9,7 @@ import { CATALOG } from '../model/catalog';
 import { commit, initHistory, redo as redoHistory, undo as undoHistory } from '../model/history';
 import * as ops from '../model/pack';
 import { allowedTypes, checkFace, surfaceOf } from '../model/placement';
+import { correctQuantity, writeEffects, type QuantityPlace } from '../model/effectText';
 import { newId } from '../model/ids';
 import { linkBlock, linkData, refIndex } from '../model/refs';
 import { setText, type TextEntry, type TextValue } from '../model/texts';
@@ -516,6 +517,31 @@ export function setEffects(id: string, effects: Effect[], field: string): void {
 
 export function setOptionEffects(id: string, option: number, effects: Effect[], field: string): void {
   apply(ops.setOptionEffects(pack(), id, option, effects), `${id}:options:${option}:effects:${field}`);
+}
+
+/** The effects of a block, or of one option of a Choix. */
+export function effectsAt(id: string, option?: number): Effect[] {
+  const block = ops.findBlock(pack(), id)?.block;
+  return (option === undefined ? block?.effects : block?.type === 'choice' ? block.params.options[option]?.effects : undefined) ?? [];
+}
+
+/** Declares effects read in the text, or corrected from it, in one undo step; the fields reload. */
+export function declareEffects(id: string, option: number | undefined, effects: Effect[]): void {
+  if (apply(option === undefined ? ops.setEffects(pack(), id, effects) : ops.setOptionEffects(pack(), id, option, effects))) reloadFields();
+}
+
+/** Writes in the text effects declared first. */
+export function writeEffectsInText(id: string, option: number | undefined, effects: Effect[]): void {
+  if (apply(writeEffects(pack(), id, option, effects, campaignIndexOf()))) reloadFields();
+}
+
+/** Puts the declared quantity in the text. */
+export function correctTextQuantity(at: QuantityPlace, quantity: string): void {
+  if (apply(correctQuantity(pack(), at, quantity))) reloadFields();
+}
+
+function reloadFields(): void {
+  setState((s) => ({ externalRevision: s.externalRevision + 1 }));
 }
 
 export function moveEffectToOption(id: string, option: number, effectIndex: number): void {
