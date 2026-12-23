@@ -33,6 +33,8 @@ Ce qu’un pack change dans un autre passe par un seul mécanisme, l’écho, et
 - **Écho modifiable :** une expédition peut cocher un écho de son hub, et une autre le changer plus tard. La consigne est alors « efface l’ancienne case et coche la nouvelle ». Pour revenir à la situation de départ, le joueur efface la case.
 - **Petit impact sur un lieu :** la feuille du lieu, dans le hub, réagit à l’écho (« si les convois sont sécurisés, les prix sont normaux »). Le hub ne peut réagir qu’aux échos prévus à son impression.
 - **Gros impact sur un lieu :** l’expédition fournit une feuille de remplacement, qui prend la place de la feuille du lieu dans la chemise du hub. C’est aussi le moyen, pour une expédition publiée après le hub, d’y apporter un changement qu’il n’avait pas prévu.
+- **Rangement :** tant que le joueur doit revenir au hub, la feuille de remplacement reste dans la chemise du hub, à la place de l’ancienne, qui attend dans la pochette du hub. Une fois le hub quitté pour de bon, la feuille de remplacement retourne avec son expédition et l’ancienne reprend sa place : chaque pack est de nouveau complet.
+- **Deux remplacements du même lieu :** la dernière expédition jouée l’emporte ; l’éditeur en avertit l’auteur.
 - **Réaction d’une expédition :** une étape, un test ou un objet peut dépendre d’un écho du hub ou d’une autre expédition, avec un Renvoi d’écho dans le texte et l’écho requis dans les effets.
 - **Quantités :** une quantité se compte à l’intérieur d’un pack, et une Table de paliers peut en donner l’effet. Si la suite doit s’en souvenir, le résultat devient un écho (« Otages : tous, certains, aucun »). Seules les ressources partagées passent d’un pack à l’autre avec leur valeur.
 
@@ -56,7 +58,7 @@ Nouveaux rôles de feuille, qui s’ajoutent à « jours » et « création » :
 | Feuille de lieu | 2 | Le recto se lit à la première visite, le verso aux visites suivantes. L’ordre des lieux n’est pas imposé. Peut être verrouillée par une condition. |
 | Feuille d’événement | 2 | Rattachée à un jour du calendrier : recto lu ce jour-là avant la première visite, verso lu le lendemain matin. |
 | Feuille de retour | 4 | Appartient à une expédition mais se joue dans le hub. Elle dit quels échos du hub cocher et quelles feuilles de lieu remplacer. Numérotation de ses étapes à part (R1, R2…). |
-| Feuille de remplacement | 2 | Appartient à une expédition et remplace la feuille d’un lieu du hub : l’auteur choisit le lieu et, s’il le veut, une condition (issue d’un écho). Sans condition, le remplacement a lieu à chaque retour. Elle garde le numéro et le nom du lieu. Le recto se lit à la première visite après le remplacement, le verso aux suivantes. Elle peut réagir aux échos. |
+| Feuille de remplacement | 2 | Appartient à une expédition et remplace la feuille d’un lieu du hub : l’auteur choisit le lieu et, s’il le veut, une condition (issue d’un écho). Sans condition, le remplacement a lieu à chaque retour. Elle garde le numéro et le nom du lieu. Le recto se lit à la première visite après le remplacement, le verso aux suivantes. Elle peut réagir aux échos. Numérotation de ses étapes à part, comme celles du retour. |
 
 La consigne de remplacement est générée sur la feuille de retour : « Si la crypte est ouverte, remplace la feuille du Lieu 4 ».
 
@@ -204,6 +206,3 @@ Les lots 6 à 10 sont décrits tels qu’ils ont été définis ; le lot 11 en r
 - [ ] Les versions deviennent urgentes : si on corrige Salicorne après publication, que deviennent les références des expéditions déjà publiées ?
 - [ ] Le format de la chemise est toujours à trancher, et la chemise de hub reste ouverte pendant les expéditions : faut-il un format différent ?
 - [ ] Le prochain hub de la campagne (« une caravane vers le nord ») : un hub peut-il dépendre d’un autre hub, et faut-il le prévoir dès le lot 6 ?
-- [ ] Où va la feuille de lieu remplacée : au rebut, ou dans la pochette de l’expédition ?
-- [ ] Comment numéroter les étapes d’une feuille de remplacement : à part comme celles du retour, ou à la suite de l’expédition ?
-- [ ] Si deux expéditions remplacent le même lieu, la dernière jouée l’emporte-t-elle toujours ?
