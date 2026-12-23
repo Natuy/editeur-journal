@@ -31,8 +31,8 @@ export const SURFACE_LABELS: Record<SurfaceKind, string> = {
   folderBack: 'Chemise, dos',
   folderDeparture: 'Chemise de hub, départ',
   referenceFace: 'Feuille de référence',
-  locationRecto: 'Feuille de lieu, recto',
-  locationVerso: 'Feuille de lieu, verso',
+  locationRecto: 'Feuille de lieu ou de remplacement, recto',
+  locationVerso: 'Feuille de lieu ou de remplacement, verso',
   eventFace: "Feuille d'événement",
   returnFace: 'Feuille de retour',
   questFlap: 'Rabat quêtes',
@@ -90,6 +90,9 @@ export const SURFACE_ALLOWED: Record<SurfaceKind, BlockType[]> = {
   characterFlap: ['faceNote', 'sectionTitle', 'traitBox', 'counter', 'gauge', 'checkbox', 'helpBox', 'freeText', 'columnBreak'],
 };
 
+/** Components an old pack may still hold, shown and removable, but no longer offered (lot 11). */
+export const RETIRED: readonly BlockType[] = ['locationChange'];
+
 const FOLDER_SURFACES: Record<string, SurfaceKind> = {
   cover: 'folderCover',
   defeat: 'folderDefeat',
@@ -110,6 +113,7 @@ export function surfaceOf(sheet: Pick<Sheet, 'role' | 'template'>, faceIndex = 0
     case 'reference':
       return 'referenceFace';
     case 'location':
+    case 'replacement':
       return faceIndex === 0 ? 'locationRecto' : 'locationVerso';
     case 'event':
       return 'eventFace';
@@ -127,7 +131,7 @@ export function surfaceOf(sheet: Pick<Sheet, 'role' | 'template'>, faceIndex = 0
 /** Types allowed at a position: on the face itself or inside a container. */
 export function allowedTypes(surface: SurfaceKind, parent?: Block): BlockType[] {
   if (parent) return CATALOG[parent.type].accepts ?? [];
-  return SURFACE_ALLOWED[surface];
+  return SURFACE_ALLOWED[surface].filter((t) => !RETIRED.includes(t));
 }
 
 export interface PlacementIssue {

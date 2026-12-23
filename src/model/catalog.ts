@@ -17,7 +17,6 @@ export type DataSource =
   | 'defeats'
   | 'echoes'
   | 'events'
-  | 'hubStates'
   | 'packs'
   | 'locations'
   | 'expeditions'
@@ -373,7 +372,6 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
         ],
         newItem: () => ({ range: '', text: [] }),
       },
-      { kind: 'boolean', key: 'freeOrder', label: "Rappeler l'« ordre libre » du pack (fiche du pack)" },
     ],
     defaults: () => ({
       name: 'Ennemi',
@@ -388,7 +386,6 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
         { range: '5–6', text: text('Tu perds 3 PV.'), effect: { damage: 3, heal: 0, nextAttack: 0 } },
       ],
       combat: { stat: 'Force', threshold: 7, damage: 2, variant: null, preparation: null },
-      freeOrder: false,
     }),
     accepts: ['track'],
   },
@@ -496,14 +493,13 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
   },
   echoLine: {
     type: 'echoLine',
-    note: 'Le sujet et les issues se saisissent dans « Données du pack », rubrique Échos (ou États du hub, pour la variante « état »).',
+    note: 'Le sujet et les issues se saisissent dans « Données du pack », rubrique Échos.',
     label: "Ligne d'écho",
     family: 'Chemise',
     fields: [
-      { kind: 'data', key: 'echo', label: 'Écho déclaré', source: 'echoes', none: 'Choisir un écho', when: (v) => !v.state },
-      { kind: 'data', key: 'state', label: 'Variante « état » : état du hub', source: 'hubStates', none: 'Aucun (ligne d’écho)' },
+      { kind: 'data', key: 'echo', label: 'Écho déclaré', source: 'echoes', none: 'Choisir un écho' },
     ],
-    defaults: () => ({ echo: '', state: '' }),
+    defaults: () => ({ echo: '' }),
   },
   sortColumns: {
     type: 'sortColumns',
@@ -679,7 +675,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
   },
   locationChange: {
     type: 'locationChange',
-    note: 'Les lieux sont ceux du hub dont part l’expédition (fiche du pack) : ouvre la campagne pour les choisir.',
+    note: 'Ce composant n’est plus proposé : fais réagir les feuilles de lieu du hub à un écho, ou ajoute une feuille de remplacement, puis supprime-le.',
     label: 'Encart de lieu modifié',
     family: 'Hub',
     fields: [

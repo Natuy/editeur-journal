@@ -106,7 +106,7 @@ export function campaignPackLabel(pack: Pick<Pack, 'type' | 'number'>): string {
 export const SHEET_ROLES: Record<PackType, SheetRole[]> = {
   linear: ['creation', 'day'],
   hub: ['reference', 'location', 'event'],
-  expedition: ['day', 'return'],
+  expedition: ['day', 'return', 'replacement'],
 };
 
 export const ROLE_LABELS: Partial<Record<SheetRole, string>> = {
@@ -116,6 +116,7 @@ export const ROLE_LABELS: Partial<Record<SheetRole, string>> = {
   location: 'Feuille de lieu',
   event: "Feuille d'événement",
   return: 'Feuille de retour',
+  replacement: 'Feuille de remplacement',
 };
 
 /** Templates a role may use: a reference sheet has 2 or 4 faces, a location or an event 2, a return 4. */
@@ -126,10 +127,15 @@ export const ROLE_TEMPLATES: Partial<Record<SheetRole, TemplateId[]>> = {
   location: ['single'],
   event: ['single'],
   return: ['double'],
+  replacement: ['single'],
 };
 
 /** Next free number among items (« Lieu 8 »). */
 const next = (values: number[], first = 1) => (values.length ? Math.max(...values) + 1 : first);
+
+/** Both faces of a location start with their En-tête de lieu (première visite, visites courantes). */
+const startLocationFaces = (sheet: Sheet, title: string) =>
+  sheet.faces.forEach((face) => face.blocks.push(createBlock('locationHeader'), createBlock('pageTitle', { text: title })));
 
 /** A new location of a hub: declared in the pack data, with its sheet. */
 export function addLocation(pack: Pack): { pack: Pack; sheet: Sheet } {
@@ -143,8 +149,7 @@ export function addLocation(pack: Pack): { pack: Pack; sheet: Sheet } {
     lockEvent: '',
   };
   const sheet = { ...createSheet('single', 'location'), item: location.id };
-  // Both faces start with their En-tête de lieu (première visite, visites courantes).
-  sheet.faces.forEach((face) => face.blocks.push(createBlock('locationHeader'), createBlock('pageTitle', { text: location.name })));
+  startLocationFaces(sheet, location.name);
   return { pack: { ...pack, data: { ...pack.data, locations: [...pack.data.locations, location] }, sheets: [...pack.sheets, sheet] }, sheet };
 }
 
@@ -165,6 +170,7 @@ export function createRoleSheet(pack: Pack, role: SheetRole, template: TemplateI
   const sheet = createSheet(template, role);
   if (role === 'reference') sheet.name = 'Référence';
   if (role === 'return') sheet.name = pack.links.hub ? `Retour à ${pack.links.hub.title}` : 'Retour';
+  if (role === 'replacement') startLocationFaces(sheet, 'Nouveau visage du lieu');
   return sheet;
 }
 
@@ -173,8 +179,14 @@ export function setPackType(pack: Pack, type: PackType): Pack {
   return { ...pack, type, folder: { ...pack.folder, template: type === 'hub' ? 'hubFolder' : 'folder' } };
 }
 
-/** The location or event a sheet is for. */
+/** The hub's location as a replacement sheet keeps it: its lock is left out, the player has been there. */
+export function replacedLocation(location: Location): Location {
+  return { ...location, lockKind: '', lockDay: 1, lockEvent: '' };
+}
+
+/** The location or event a sheet is for; a replacement sheet has the hub's location. */
 export function sheetLocation(pack: Pick<Pack, 'data'>, sheet: Sheet): Location | undefined {
+  if (sheet.role === 'replacement') return sheet.item ? sheet.location : undefined;
   return sheet.role === 'location' ? pack.data.locations.find((l) => l.id === sheet.item) : undefined;
 }
 export function sheetEvent(pack: Pick<Pack, 'data'>, sheet: Sheet): HubEvent | undefined {
@@ -198,6 +210,10 @@ export function sheetLabel(pack: Pack, sheet: Sheet): string {
       return sheet.name?.trim() || 'Référence';
     case 'return':
       return sheet.name?.trim() || 'Retour';
+    case 'replacement': {
+      const l = sheetLocation(pack, sheet);
+      return l ? `Remplace le Lieu ${l.number} · ${l.name}` : 'Remplacement sans lieu';
+    }
     case 'location': {
       const l = sheetLocation(pack, sheet);
       return l ? `Lieu ${l.number} · ${l.name}` : 'Lieu non déclaré';
@@ -243,7 +259,6 @@ export function createPack(type: PackType = 'linear'): Pack {
     synopsis: '',
     newRule: '',
     links: { hub: null },
-    freeOrder: '',
     firstStepNumber: 0,
     nightRows: defaultNightRows(),
     data: emptyData(),
@@ -448,7 +463,7 @@ export function moveSheet(pack: Pack, sheetId: string, toIndex: number): Pack {
   });
 }
 
-export function updateSheet(pack: Pack, sheetId: string, patch: Partial<Pick<Sheet, 'days' | 'role' | 'item' | 'name' | 'template'>>): Pack {
+export function updateSheet(pack: Pack, sheetId: string, patch: Partial<Pick<Sheet, 'days' | 'role' | 'item' | 'location' | 'condition' | 'name' | 'template'>>): Pack {
   return produce(pack, (draft) => {
     const sheet = draft.sheets.find((s) => s.id === sheetId);
     if (sheet) Object.assign(sheet, clone(patch));
@@ -497,22 +512,26 @@ export function dayNumbers(pack: Pack): Map<string, number> {
 export function stepNumbers(pack: Pack): Map<string, number> {
   const numbers = new Map<string, number>();
   let n = pack.firstStepNumber;
-  // The steps of a return sheet are numbered apart: R1, R2… (see returnSteps).
+  // The steps of the return and replacement sheets are numbered apart: R1, R2…, N1, N2… (see apartSteps).
   let r = 1;
+  let replaced = 1;
   for (const sheet of readingSheets(pack)) {
     for (const face of sheet.faces) {
       for (const block of face.blocks) {
-        if (block.type === 'step') numbers.set(block.id, sheet.role === 'return' ? r++ : n++);
+        if (block.type === 'step') numbers.set(block.id, sheet.role === 'return' ? r++ : sheet.role === 'replacement' ? replaced++ : n++);
       }
     }
   }
   return numbers;
 }
 
-/** Ids of the steps of the return sheets, numbered R1, R2… apart from the others. */
-export function returnSteps(pack: Pack): Set<string> {
+/** Letter before the step numbers of a sheet numbered apart: R1 (return), N1 (replacement, « nouvelle feuille »). */
+export const stepPrefix = (sheet: Pick<Sheet, 'role'> | undefined): string => (sheet?.role === 'return' ? 'R' : sheet?.role === 'replacement' ? 'N' : '');
+
+/** Ids of the steps numbered apart from the others: R1, R2… on the return sheets, N1, N2… on the replacement sheets. */
+export function apartSteps(pack: Pack): Set<string> {
   const out = new Set<string>();
-  for (const sheet of pack.sheets) if (sheet.role === 'return') for (const face of sheet.faces) for (const b of face.blocks) if (b.type === 'step') out.add(b.id);
+  for (const sheet of pack.sheets) if (stepPrefix(sheet)) for (const face of sheet.faces) for (const b of face.blocks) if (b.type === 'step') out.add(b.id);
   return out;
 }
 

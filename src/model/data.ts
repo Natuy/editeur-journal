@@ -18,7 +18,6 @@ export function emptyData(): PackData {
     echoes: [],
     locations: [],
     events: [],
-    hubStates: [],
     enemies: [],
     expeditions: [],
   };
@@ -163,18 +162,6 @@ export const DATA_SECTIONS: DataSection[] = [
     newItem: () => ({ id: newId(), day: 1, code: '', name: 'Nouvel événement', summary: '' }),
   },
   {
-    kind: 'hubStates',
-    label: 'États du hub',
-    itemLabel: 'État',
-    types: ['hub'],
-    fields: [
-      { kind: 'text', key: 'subject', label: 'Sujet' },
-      { kind: 'textlist', key: 'outcomes', label: 'Issues', itemLabel: 'Issue' },
-      { kind: 'text', key: 'start', label: 'Issue de départ (vide : aucune)' },
-    ],
-    newItem: () => ({ id: newId(), subject: 'Nouvel état', outcomes: [], start: '' }),
-  },
-  {
     kind: 'expeditions',
     label: 'Expéditions liées (hub)',
     itemLabel: 'Expédition',
@@ -300,7 +287,6 @@ export const EFFECT_TARGET_LABELS: Record<EffectTargetKind, string> = {
   track: 'Piste',
   questStep: 'Étape de quête',
   echo: 'Écho',
-  state: 'État du hub',
 };
 
 export interface EffectTarget {
@@ -328,7 +314,6 @@ function campaignTargets(pack: Pack, campaign: CampaignIndex): EffectTarget[] {
       out.push({ kind: 'echo', id: e.id, name: `${e.subject} (toute issue) (${other.title})`, pack: other.id });
       for (const o of e.outcomes) out.push({ kind: 'echo', id: e.id, name: `${e.subject} : ${o} (${other.title})`, outcome: o, pack: other.id });
     }
-    for (const h of other.data.hubStates) for (const o of h.outcomes) out.push({ kind: 'state', id: h.id, name: of(`${h.subject} : ${o}`), outcome: o, pack: other.id });
   }
   return out;
 }
@@ -345,7 +330,6 @@ export function effectTargets(pack: Pack, campaign?: CampaignIndex): EffectTarge
       { kind: 'echo' as const, id: e.id, name: `${e.subject} (toute issue)` },
       ...e.outcomes.map((o) => ({ kind: 'echo' as const, id: e.id, name: `${e.subject} : ${o}`, outcome: o })),
     ]),
-    ...d.hubStates.flatMap((h) => h.outcomes.map((o) => ({ kind: 'state' as const, id: h.id, name: `${h.subject} : ${o}`, outcome: o }))),
     ...(campaign ? campaignTargets(pack, campaign) : []),
   ];
 }

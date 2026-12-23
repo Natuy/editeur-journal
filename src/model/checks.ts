@@ -6,11 +6,11 @@
 import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
 import { amounts, enemyOf, listTests } from './balance';
-import { blockCrossRefs, otherPack, parseCrossKey, type CampaignIndex } from './campaign';
+import { blockCrossRefs, echoReads, otherPack, parseCrossKey, type CampaignIndex } from './campaign';
 import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
 import { richTexts } from './effects';
-import { allSheets, faceName, sheetLabel, stepNumbers } from './pack';
+import { allSheets, faceName, sheetLabel, stepNumbers, sheetLocation } from './pack';
 import { faceDirectory, lockNoticeText, ownEffects, parseTarget } from './hub';
 import type { Block, Effect, Inline, Pack, RichText, Sheet } from './types';
 
@@ -108,9 +108,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     const p = block.params as Record<string, unknown>;
     if (block.type === 'checkbox' && block.params.ref && refName(data, block.params.ref) === undefined)
       err(`La case « ${block.params.label || 'à cocher'} » renvoie à un élément supprimé des données du pack.`);
-    if (block.type === 'echoLine' && block.params.state) {
-      if (!data.hubStates.some((h) => h.id === block.params.state)) err("La ligne d'écho vise un état du hub supprimé.");
-    } else if (block.type === 'echoLine' && !echoIds.has(block.params.echo)) err("La ligne d'écho ne vise aucun écho des données du pack.");
+    if (block.type === 'echoLine' && !echoIds.has(block.params.echo)) err("La ligne d'écho ne vise aucun écho des données du pack.");
     if (block.type === 'defeatBox' && !data.defeats.some((d) => d.id === block.params.defeat)) err("L'encart de défaite ne vise aucun encart des données du pack.");
     if (block.type === 'dayHeader' && p.environment && !data.environments.some((e) => e.id === p.environment))
       err("L'en-tête de jour vise un environnement supprimé.");
@@ -122,8 +120,6 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       if (effectTargetName(pack, effect.target) === undefined) err('Un effet vise un élément supprimé des données du pack.');
       else if (effect.target.kind === 'echo' && effect.target.outcome && !data.echoes.find((e) => e.id === effect.target.id)?.outcomes.includes(effect.target.outcome))
         err(`Un effet vise l'issue « ${effect.target.outcome} », qui n'existe plus.`);
-      else if (effect.target.kind === 'state' && effect.target.outcome && !data.hubStates.find((h) => h.id === effect.target.id)?.outcomes.includes(effect.target.outcome))
-        err(`Un effet vise l'état « ${effect.target.outcome} », qui n'existe plus.`);
     }
   }
 
@@ -186,6 +182,26 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   for (const row of pack.nightRows) for (const message of new Set(allStrings(row).flatMap((t) => brokenRefs(t, refIdx, refNums, calendarDays)))) dataIssue(message, 'Fiche du pack · lignes de nuit communes');
   for (const message of brokenRefs(pack.newRule, refIdx, refNums, calendarDays)) dataIssue(message, 'Fiche du pack · règle nouvelle');
 
+  // ---- Une feuille de remplacement vise un lieu du hub et une issue déclarée ; deux expéditions ne remplacent pas le même lieu ----
+  for (const sheet of pack.sheets) {
+    if (sheet.role !== 'replacement') continue;
+    const link = pack.links.hub;
+    const hub = link ? otherPack(campaign, link.pack) : undefined;
+    if (!link) add('error', "La feuille de remplacement ne peut viser aucun lieu : ce pack ne part d'aucun hub (fiche du pack).", sheet, 0);
+    else if (!sheet.item) add('error', 'La feuille de remplacement ne vise aucun lieu : choisis-le dans les paramètres de la feuille.', sheet, 0);
+    else if (!hub) add('warning', `La feuille de remplacement vise un lieu d'un hub absent${campaign ? ' de la campagne' : ' : ouvre la campagne pour le vérifier'}.`, sheet, 0);
+    else if (!hub.data.locations.some((l) => l.id === sheet.item)) add('error', `La feuille de remplacement vise un lieu qui n'existe plus dans « ${hub.title} ».`, sheet, 0);
+    else {
+      const rivals = [...campaign!.packs.values()].filter((o) => o.id !== pack.id && o.links.hub?.pack === hub.id && o.replaces.includes(sheet.item!));
+      if (rivals.length)
+        add('warning', `${rivals.map((o) => `« ${o.title} »`).join(' et ')} remplace${rivals.length > 1 ? 'nt' : ''} aussi ce lieu : la dernière expédition jouée l'emporte.`, sheet, 0);
+    }
+    const c = sheet.condition;
+    const owner = c?.pack ? otherPack(campaign, c.pack)?.data : data;
+    if (c && owner && !owner.echoes.find((e) => e.id === c.id)?.outcomes.includes(c.outcome))
+      add('error', `La condition du remplacement vise l'issue « ${c.subject} : ${c.outcome} », qui n'existe plus.`, sheet, 0);
+  }
+
   // ---- Une feuille de lieu ou d'événement vise un lieu ou un événement déclaré ----
   for (const sheet of pack.sheets) {
     if (sheet.role === 'location' && !data.locations.some((l) => l.id === sheet.item))
@@ -197,16 +213,17 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   // ---- Composants du hub : renvoi vers une face supprimée, lieu introuvable ----
   // A renvoi to another pack follows the rule of the references between packs.
   const directory = faceDirectory(pack, campaign);
-  const sheetLocationOf = (sheet: Sheet) => (sheet.role === 'location' ? data.locations.find((l) => l.id === sheet.item) : undefined);
+  const sheetLocationOf = (sheet: Sheet) => sheetLocation(pack, sheet);
   for (const { sheet, faceIndex, top, block } of places) {
     if (block.type === 'faceLink') {
       const target = parseTarget(block.params.target);
+      const elsewhere = target?.pack && target.pack !== pack.id ? target.pack : undefined;
       if (!target) add('error', 'Le renvoi vers une face ne vise aucune face : choisis sa cible.', sheet, faceIndex, top, block);
-      else if (target.kind === 'face' && !directory.names.has(block.params.target)) add('error', 'Un renvoi vers une face vise une face supprimée.', sheet, faceIndex, top, block);
-      else if (target.kind === 'pack' && target.pack !== pack.id && !otherPack(campaign, target.pack))
+      else if (elsewhere && !otherPack(campaign, elsewhere))
         add('warning', `Un renvoi vers une face vise un pack absent${campaign ? ' de la campagne' : ' : ouvre la campagne pour le vérifier'}.`, sheet, faceIndex, top, block);
+      else if (target.kind === 'face' && !directory.names.has(block.params.target)) add('error', 'Un renvoi vers une face vise une face supprimée.', sheet, faceIndex, top, block);
     }
-    if (block.type === 'locationHeader') {
+    if (block.type === 'locationHeader' && sheet.role !== 'replacement') {
       const id = block.params.location || sheetLocationOf(sheet)?.id;
       if (!data.locations.some((l) => l.id === id)) add('error', "L'en-tête de lieu ne vise aucun lieu des données du pack.", sheet, faceIndex, top, block);
     }
@@ -220,7 +237,8 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       else if (!data.tracks.some((t) => t.id === v) && !data.resources.some((r) => r.id === v))
         add('error', 'La table de paliers suit une piste ou une ressource supprimée.', sheet, faceIndex, top, block);
     }
-    if (block.type === 'locationChange')
+    if (block.type === 'locationChange') {
+      add('warning', "L'encart de lieu modifié n'est plus proposé : déplace son texte dans les feuilles de lieu du hub (réactions à un écho) ou dans une feuille de remplacement, puis supprime-le.", sheet, faceIndex, top, block);
       for (const entry of block.params.entries) {
         const ref = parseCrossKey(entry.location);
         if (!ref) continue;
@@ -228,6 +246,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
         if (!hub) add('warning', `Le lieu « ${entry.label || '?'} » est celui d'un hub absent${campaign ? ' de la campagne' : ' : ouvre la campagne pour le vérifier'}.`, sheet, faceIndex, top, block);
         else if (!hub.data.locations.some((l) => l.id === ref.id)) add('error', `Le lieu « ${entry.label || '?'} » n'est plus déclaré dans « ${hub.title} ».`, sheet, faceIndex, top, block);
       }
+    }
     if (block.type === 'locationIndex' || block.type === 'calendar') {
       const missing =
         block.type === 'locationIndex'
@@ -289,8 +308,8 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     // A day header may leave out its badge (second face of a day: « Jour 1 · ◌ Brume »).
     if (block.type === 'dayHeader' && block.params.defeatSymbol.trim()) symbols.add(block.params.defeatSymbol);
     for (const rt of richTexts({ ...block, children: undefined } as Block)) for (const item of rt) if (item.type === 'defeat') symbols.add(item.symbol);
-    // A return sheet is read in the hub: its badges point to the hub's encarts, placed on the hub's folder.
-    if (sheet.role === 'return' && pack.links.hub?.pack) {
+    // A return or replacement sheet is read in the hub: its badges point to the hub's encarts, placed on the hub's folder.
+    if ((sheet.role === 'return' || sheet.role === 'replacement') && pack.links.hub?.pack) {
       const hub = otherPack(campaign, pack.links.hub.pack);
       if (hub)
         for (const symbol of symbols)
@@ -316,7 +335,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   for (const { block } of places)
     ownEffects(block).forEach((e) => e.target.kind === 'echo' && e.verb !== 'requires' && e.verb !== 'consumes' && attributed.add(e.target.id));
   for (const { sheet, faceIndex, top, block } of places) {
-    if (block.type !== 'echoLine' || block.params.state || !echoIds.has(block.params.echo) || attributed.has(block.params.echo)) continue;
+    if (block.type !== 'echoLine' || !echoIds.has(block.params.echo) || attributed.has(block.params.echo)) continue;
     if (elsewhere('echo', block.params.echo, ['gives', 'givesMaybeRemoves'])) continue;
     const echo = data.echoes.find((e) => e.id === block.params.echo)!;
     add('warning', `L'écho « ${echo.subject} » n'a pas de règle d'attribution (effet « Donne » sur cet écho, dans les Récompenses par exemple).`, sheet, faceIndex, top, block);
@@ -351,7 +370,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     }
   }
 
-  // ---- Campagne : expédition sans retour, état du hub jamais lu, ressource partagée introuvable dans le hub ----
+  // ---- Campagne : expédition sans retour, écho du hub jamais lu, ressource partagée introuvable dans le hub ----
   if (pack.type === 'expedition' && pack.links.hub?.pack && !pack.sheets.some((s) => s.role === 'return'))
     linkIssue('warning', `Cette expédition part du hub « ${packName(pack.links.hub.pack, pack.links.hub.title)} » mais n'a pas de feuille de retour.`);
   if (campaign && pack.type === 'hub') {
@@ -359,21 +378,22 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       const exp = otherPack(campaign, e.pack);
       if (exp && !exp.hasReturn) linkIssue('warning', `L'expédition « ${exp.title} » n'a pas de feuille de retour.`);
     }
-    // A state is set by the returns of the other packs; it is read by a « Requiert » anywhere in the campaign.
+    // An echo of the hub ticked by an expedition is read by the hub itself, or by any pack of the campaign.
     const others = [...campaign.packs.values()].filter((o) => o.id !== pack.id);
-    const onState = (id: string, verb: (v: Effect['verb']) => boolean, inReturn = false) =>
-      others.some((o) => o.effects.some(({ effect, role }) => effect.target.kind === 'state' && effect.target.pack === pack.id && effect.target.id === id && verb(effect.verb) && (!inReturn || role === 'return')));
-    const readHere = (id: string) => ordered.some((o) => o.effect.target.kind === 'state' && o.effect.target.id === id && o.effect.verb === 'requires');
-    for (const state of data.hubStates)
-      if (onState(state.id, (v) => v !== 'requires', true) && !onState(state.id, (v) => v === 'requires') && !readHere(state.id))
+    const readHere = echoReads(pack);
+    for (const echo of data.echoes) {
+      const key = `${pack.id}/${echo.id}`;
+      const ticked = others.some((o) => o.type === 'expedition' && o.effects.some(({ effect: e }) => e.target.kind === 'echo' && e.target.pack === pack.id && e.target.id === echo.id && e.verb !== 'requires'));
+      if (ticked && !readHere.has(key) && !others.some((o) => o.echoReads.has(key)))
         issues.push({
           level: 'warning',
-          message: `L'état « ${state.subject} » est modifié par un retour d'expédition, mais rien ne le lit (effet « Requiert ») dans la campagne.`,
-          where: `Données du pack · État du hub « ${state.subject} »`,
+          message: `L'écho « ${echo.subject} » est coché par une expédition, mais rien ne le lit dans la campagne (renvoi d'écho ou effet « Requiert »).`,
+          where: `Données du pack · Écho « ${echo.subject} »`,
           data: true,
           sheetId: pack.sheets[0]?.id ?? '',
           faceIndex: 0,
         });
+    }
   }
   if (campaign && pack.links.hub?.pack) {
     const hub = otherPack(campaign, pack.links.hub.pack);

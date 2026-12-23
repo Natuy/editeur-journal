@@ -230,8 +230,6 @@ export interface BlockParams {
     intents: ResultRow[];
     /** The fight, declared (« Effets » tab); null until declared. */
     combat: EnemyCombat | null;
-    /** Shows the pack's « ordre libre » rule (what changes when the pack is played second). */
-    freeOrder?: boolean;
     /** Renvoi to an enemy of the pack data: its card (name, PV, attack, intents) comes from there. */
     enemy?: string;
     /** Group: number of enemies (one PV track each), more under a condition (« 2, ou 3 avec Camp alerté »). */
@@ -266,7 +264,7 @@ export interface BlockParams {
    * Ligne d'écho: one echo of the pack data, or (variant « état », on the
    * back of a hub's chemise) one state of the hub, ticked as the returns go.
    */
-  echoLine: { echo: string; state?: string };
+  echoLine: { echo: string };
   /** Colonnes de tri. */
   sortColumns: { columns: SortColumn[] };
   /** Pochette: the stored sheet's name and text, then the text on the pocket. */
@@ -333,8 +331,7 @@ export type Block = { [T in BlockType]: BlockOf<T> }[BlockType];
 export const EFFECT_VERBS = ['gives', 'consumes', 'requires', 'givesMaybeRemoves'] as const;
 export type EffectVerb = (typeof EFFECT_VERBS)[number];
 
-/** `state`: a state of the hub (« Convois du sel : sécurisés »), set by a return and read anywhere in the campaign. */
-export type EffectTargetKind = 'landmark' | 'resource' | 'track' | 'questStep' | 'echo' | 'state';
+export type EffectTargetKind = 'landmark' | 'resource' | 'track' | 'questStep' | 'echo';
 
 /**
  * When a possible effect happens: on the success or the failure of a test
@@ -350,7 +347,7 @@ export interface Effect {
   target: {
     kind: EffectTargetKind;
     id: string;
-    /** Echo or hub state outcome. */
+    /** Echo outcome. */
     outcome?: string;
     /** Another pack of the campaign (its id), when the element is declared there. */
     pack?: string;
@@ -455,15 +452,6 @@ export interface HubEvent {
   summary: string;
 }
 
-/** State of the hub: an issue ticked, and changed as the returns from the expeditions go. */
-export interface HubState {
-  id: string;
-  subject: string;
-  outcomes: string[];
-  /** Outcome at the start; empty: none ticked. */
-  start: string;
-}
-
 /** Enemy declared once; Blocs ennemis will point to it (lot 9). */
 export interface EnemyData {
   id: string;
@@ -497,7 +485,6 @@ export interface PackData {
   echoes: Echo[];
   locations: Location[];
   events: HubEvent[];
-  hubStates: HubState[];
   enemies: EnemyData[];
   /** Expeditions of a hub (« Expédition liée »). */
   expeditions: LinkedExpedition[];
@@ -520,12 +507,22 @@ export type PackType = (typeof PACK_TYPES)[number];
  * location: a place of a hub, recto at the first visit, verso at the next.
  * event: a dated event of a hub, recto that day, verso the next morning.
  * return: belongs to an expedition, played back in the hub.
+ * replacement: belongs to an expedition, takes the place of a location sheet of its hub.
  */
-export type SheetRole = 'day' | 'creation' | 'reference' | 'location' | 'event' | 'return' | 'folder' | 'questFlap' | 'characterFlap';
+export type SheetRole = 'day' | 'creation' | 'reference' | 'location' | 'event' | 'return' | 'replacement' | 'folder' | 'questFlap' | 'characterFlap';
 
 export interface Face {
   id: string;
   blocks: Block[];
+}
+
+/** When a replacement sheet takes its place: an echo of the pack, or of another one (`pack`), has this outcome. */
+export interface ReplacementCondition {
+  pack?: string;
+  id: string;
+  outcome: string;
+  /** Subject of the echo, kept for when its pack is absent. */
+  subject: string;
 }
 
 export interface Sheet {
@@ -534,8 +531,12 @@ export interface Sheet {
   role: SheetRole;
   /** Days covered by the sheet, e.g. [2, 3, 4]. */
   days: number[];
-  /** Location or event of the pack data the sheet is for (location and event sheets). */
+  /** Location or event of the pack data the sheet is for (location and event sheets); location of the hub (replacement sheets). */
   item?: string;
+  /** Replacement sheets: the hub's location, kept for when the hub is absent (without its lock: it has been open). */
+  location?: Location;
+  /** Replacement sheets: without it, the sheet is replaced at every return. */
+  condition?: ReplacementCondition;
   /** Name shown in the tree (reference and return sheets): « La carte ». */
   name?: string;
   /** 2 faces for a single sheet, 4 for a double sheet. */
@@ -576,8 +577,6 @@ export interface Pack {
   newRule: string;
   /** Packs this one depends on, and those that depend on it. */
   links: PackLinks;
-  /** « Ordre libre »: what changes when the pack is played second (« chaque ennemi a +2 PV »). Empty: nothing. */
-  freeOrder: string;
   /** Number of the first step of the pack (§0 in Creuxval, on the creation sheet). */
   firstStepNumber: number;
   /** Night rows printed at the top of every night list that asks for them. */

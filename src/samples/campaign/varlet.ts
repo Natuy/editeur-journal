@@ -6,8 +6,8 @@
 import { crossKey } from '../../model/campaign';
 import { faceTarget, packTarget } from '../../model/hub';
 import { createBlock, createFolder, createPack, createSheet } from '../../model/pack';
-import { testTag } from '../../model/richtext';
-import type { Block, Effect, NightRow, Pack, RichText, Sheet } from '../../model/types';
+import { echoRef, testTag } from '../../model/richtext';
+import type { Block, Effect, NightRow, Pack, Sheet } from '../../model/types';
 import { LODGING } from './salicorne';
 import {
   bold,
@@ -22,7 +22,6 @@ import {
   hubLm,
   hubEcho,
   hubRequires,
-  hubState,
   list,
   lm,
   nightList,
@@ -133,7 +132,7 @@ function days23(): Sheet {
       para(
         "Si au moins 2 cases d'Éveil sont cochées, les lanternes des Vasières se sont encore éteintes cette nuit : coche « Lanternes : éteintes » au dos de la chemise de Salicorne. Si aucune n'est cochée, le silence de la crypte est total. Tu entends Bastien chanter, quelque part devant toi.",
       ),
-    ], [hubState('gives', 'sa-lanternes', 'éteintes')]),
+    ], [hubEcho('sa-lanternes', 'éteintes')]),
   ];
   return sheet;
 }
@@ -252,9 +251,6 @@ function day5(): Sheet {
   return sheet;
 }
 
-const loc = (id: string) => crossKey(SALICORNE.id, id);
-const change = (id: string, label: string, value: RichText) => ({ location: id ? loc(id) : '', label, condition: '', text: value });
-
 function returnSheet(): Sheet {
   const sheet: Sheet = { ...createSheet('double', 'return'), name: 'Retour à Salicorne' };
   sheet.faces[0].blocks = [
@@ -262,38 +258,34 @@ function returnSheet(): Sheet {
     createBlock('pageTitle', { text: 'Le ponton' }),
     step("L'arrivée", [
       para("Si Bastien est sauvé, Ysolde descend elle-même jusqu'au ponton. Sinon, la maison Varlet tend ses fenêtres de noir."),
-      para('Au dos de la chemise de Salicorne, coche « Crypte des Varlet » selon ton écho, et « Lanternes : rallumées » si la crypte est scellée ou purifiée.'),
+      para('Au dos de la chemise de Salicorne, coche « Crypte des Varlet » selon ton écho, et « Lanternes : rallumées » si la crypte est scellée ou purifiée (efface « éteintes »).'),
     ], [
-      hubState('gives', 'sa-crypte', 'scellée'),
-      hubState('gives', 'sa-crypte', 'purifiée'),
-      hubState('gives', 'sa-crypte', 'ouverte'),
-      hubState('gives', 'sa-lanternes', 'rallumées'),
-      // Read on the next faces: the priory and the market that changed.
-      hubState('requires', 'sa-lanternes', 'rallumées'),
-      hubState('requires', 'sa-crypte', 'ouverte'),
-      hubEcho('sa-quartier', 'ami'),
+      hubEcho('sa-crypte', 'scellée'),
+      hubEcho('sa-crypte', 'purifiée'),
+      hubEcho('sa-crypte', 'ouverte'),
+      hubEcho('sa-lanternes', 'rallumées'),
     ]),
     hint('Tu as 2 jours en ville, 2 visites par jour. Ouvre la double page.'),
   ];
   sheet.faces[1].blocks = [
-    createBlock('locationChange', {
-      title: 'Les lieux qui ont changé',
-      note: 'Lis ces encarts au lieu du verso habituel du lieu.',
-      entries: [
-        change('sa-l7', 'Maison Varlet', text("la récompense t'attend. Si la crypte est scellée et Bastien sauvé, Ysolde te jure une dette : écris « Dette des Varlet » dans tes notes.")),
-        change('sa-l4', 'Prieuré des Lanternes', text('si les lanternes sont rallumées, Mère Aubeline soigne gratuitement pendant ces 2 jours. Si la crypte est ouverte, les soins coûtent 2 or pour 2 PV.')),
-        change('sa-l6', 'Vasières', text('si la crypte est purifiée, les familles du quartier bas récupèrent les salines abandonnées des Varlet. Coche « Le quartier bas : ami » aux échos de Salicorne.')),
-        change('sa-l2', 'Marché', text('le sel béni tombe à 2 or si la crypte est purifiée ou scellée ; il monte à 5 or si elle est ouverte.')),
-        change('', 'Guilde des Sauniers', text('(au port) : si la crypte est purifiée, la Guilde rachète les droits des Varlet et te remercie de 5 or.')),
-      ],
-    }),
-  ];
-  sheet.faces[2].blocks = [
+    step('Ce que la crypte a changé', [
+      para('En ville, le verso de chaque lieu dit ce que tes échos ont changé.'),
+      list(
+        rich('Si tu as ', echoRef('La crypte', 'purifiée', '', 'va-crypte'), ' : la Guilde rachète les droits des Varlet et te remercie de 5 or. Au dos de la chemise de Salicorne, coche « Le quartier bas : ami ».'),
+        text("Ta récompense t'attend à la maison Varlet."),
+      ),
+    ], [
+      { verb: 'requires', target: { kind: 'echo', id: 'va-crypte', outcome: 'purifiée' }, quantity: '', certainty: 'possible' },
+      hubEcho('sa-quartier', 'ami'),
+      gold('gives', '5'),
+    ]),
     createBlock('sectionTitle', { text: 'La première nuit' }),
     para("Si la crypte est ouverte, des Salés errent dans les Vasières. Combat contre un Salé (6 PV, même carte qu'au jour 2), ou dors au Prieuré pour l'éviter."),
     enemy({ name: 'Salé errant', enemy: SALE, compact: true, combat: fight(7) }),
     endBanner('Nuit du retour, jour 1', NIGHT),
     nightList(LODGING, 'Où dors-tu ?'),
+  ];
+  sheet.faces[2].blocks = [
     endBanner('Nuit du retour, jour 2', NIGHT),
     nightList(LODGING, 'Où dors-tu ?'),
   ];
@@ -303,12 +295,12 @@ function returnSheet(): Sheet {
       list(
         rich(
           bold('Les otages du Gué-Noir'),
-          " (Expédition 1), si tu ne l'as pas faite. Pendant ton absence, la rançon n'a pas été payée : avant de commencer, coche 2 cases du compte à rebours de la Pie. Ses ennemis ont +2 PV.",
+          " (Expédition 1), si tu ne l'as pas faite. Pendant ton absence, la rançon n'a pas été payée.",
         ),
         rich(bold('Plus loin'), " : si les deux expéditions sont faites, une caravane de la Guilde part vers le nord. C'est le prochain hub de la campagne."),
       ),
       createBlock('faceLink', { target: packTarget('gue-noir'), label: 'Partir pour le Gué-Noir' }),
-    ], [hubState('requires', 'sa-otages', 'retenus')]),
+    ]),
   ];
   return sheet;
 }
@@ -321,7 +313,6 @@ export function varletPack(): Pack {
   pack.shortTitle = 'Varlet';
   pack.synopsis = 'Les Varlet ne mettent pas leurs morts en terre. Ils les salent, et ils les gardent.';
   pack.newRule = 'les Salés';
-  pack.freeOrder = 'si tu as déjà fini une expédition depuis Salicorne, chaque ennemi a +2 PV.';
   pack.links = { hub: { pack: SALICORNE.id, title: SALICORNE.title, shortTitle: SALICORNE.shortTitle } };
   pack.firstStepNumber = 1;
   pack.nightRows = [
@@ -425,7 +416,7 @@ export function varletPack(): Pack {
     createBlock('pageTitle', { text: pack.title }),
     createBlock('sectionTitle', { text: 'Échos' }),
     createBlock('faceNote', { text: '« Si tu as Bastien : sauvé (La crypte des Varlet)… »' }),
-    ...pack.data.echoes.map((e) => createBlock('echoLine', { echo: e.id, state: '' })),
+    ...pack.data.echoes.map((e) => createBlock('echoLine', { echo: e.id })),
     createBlock('sectionTitle', { text: 'Journal' }),
     createBlock('freeText', { placeholder: "Ce qui s'est passé sous l'île…", lines: 3 }),
     createBlock('pocket', {

@@ -1,4 +1,5 @@
 import { TEMPLATES, type Template } from '../config/formats';
+import type { ReplacementLine } from '../model/hub';
 import { folio } from '../model/pack';
 import type { Sheet } from '../model/types';
 import { BlockView } from './Blocks';
@@ -26,30 +27,51 @@ export function Face({ sheet, faceIndex, side }: FaceProps) {
   const role = template.faceRoles?.[faceIndex];
   if (role) classes.push(`face--${role}`);
   const footer = folio(sheet, faceIndex);
-  // « Ordre libre » of the pack, set in the pack sheet: printed at the end of the defeat face, as a line of rules.
-  const freeOrder = useRender().pack.freeOrder.trim();
-  // When the defeat face has its own rules box, the « ordre libre » closes the last one.
-  const freeOrderIn = role === 'defeat' && freeOrder ? [...face.blocks].reverse().find((b) => b.type === 'rulesBox')?.id : undefined;
+  // The return sheet tells which locations of the hub get a new sheet, before its Consigne de tourne.
+  const replacements = useRender().pack.replacements;
+  const note = replacements && replacements.sheetId === sheet.id && faceIndex === 0 ? <ReplacementNote lines={replacements.lines} /> : undefined;
+  const hint = note && face.blocks[face.blocks.length - 1]?.type === 'turnHint' ? face.blocks.length - 1 : face.blocks.length;
   return (
     <article class={classes.join(' ')} data-face-id={face.id} data-size={template.size}>
       <div class="face-content">
         <div class="face-flow">
           {template.title && <h2 class="flap-title">{template.title}</h2>}
-          <FaceContext.Provider value={{ sheet, faceIndex, freeOrderIn }}>
-            {face.blocks.map((b) => (
+          <FaceContext.Provider value={{ sheet, faceIndex }}>
+            {face.blocks.slice(0, hint).map((b) => (
+              <BlockView key={b.id} block={b} />
+            ))}
+            {note}
+            {face.blocks.slice(hint).map((b) => (
               <BlockView key={b.id} block={b} />
             ))}
           </FaceContext.Provider>
-          {role === 'defeat' && freeOrder && !freeOrderIn && (
-            <div class="rules-box free-order">
-              <p>
-                <b>Ordre libre</b> : {freeOrder}
-              </p>
-            </div>
-          )}
         </div>
       </div>
       {footer && <div class="folio">{footer}</div>}
     </article>
+  );
+}
+
+/** Consigne generated from the replacement sheets of an expedition. */
+function ReplacementNote({ lines }: { lines: ReplacementLine[] }) {
+  const hub = useRender().pack.hubName;
+  return (
+    <div class="rules-box replacement-note">
+      {lines.map((l, i) => (
+        <p key={i}>
+          {l.condition ? (
+            <>
+              Si tu as <b>{l.condition}</b>, remplace
+            </>
+          ) : (
+            'Remplace'
+          )}{' '}
+          la feuille du <b>Lieu {l.number}</b> ({l.name}) par la nouvelle feuille de cette expédition.
+        </p>
+      ))}
+      <p>
+        L’ancienne feuille attend dans la pochette{hub ? ` de ${hub}` : ' du hub'}. Quand tu quittes la ville pour de bon, remets chaque feuille dans son pack.
+      </p>
+    </div>
   );
 }

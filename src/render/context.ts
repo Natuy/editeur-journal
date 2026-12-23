@@ -1,7 +1,7 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { CampaignIndex } from '../model/campaign';
-import type { FaceDirectory } from '../model/hub';
+import { replacementLines, type FaceDirectory, type ReplacementLine } from '../model/hub';
 import { emptyData } from '../model/data';
 import { technicalSheet, technicalSheetText } from '../model/pack';
 import type { Block, Location, NightRow, Pack, PackData, Sheet } from '../model/types';
@@ -30,8 +30,6 @@ export interface PackSheet {
   /** Numéro de pack as printed: « Pack 1 », « Pack 2 · hub », « Expédition 1 ». */
   numberLabel: string;
   title: string;
-  /** « Ordre libre »: what changes when the pack is played second; shown on the defeat face and the enemies that ask for it. */
-  freeOrder: string;
   synopsis: string;
   /** Text of the Fiche technique, computed. */
   techSheet: string;
@@ -39,6 +37,8 @@ export interface PackSheet {
   days: number;
   /** Short name of the hub an expedition leaves from: « Retour à Salicorne ». */
   hubName?: string;
+  /** Expedition with replacement sheets: what the return sheet (its first one) tells to replace in the hub. */
+  replacements?: { sheetId: string; lines: ReplacementLine[] };
 }
 
 /** How an image path of the pack is displayed. */
@@ -79,18 +79,15 @@ export interface RenderContextValue {
   locked?: (location: Location) => boolean;
 }
 
-/**
- * The face being drawn: the En-tête de lieu and the Mention de verrou read its
- * sheet and side; `freeOrderIn`: the rules box that ends with the « ordre libre ».
- */
-export const FaceContext = createContext<{ sheet?: Sheet; faceIndex: number; freeOrderIn?: string }>({ faceIndex: 0 });
+/** The face being drawn: the En-tête de lieu and the Mention de verrou read its sheet and side. */
+export const FaceContext = createContext<{ sheet?: Sheet; faceIndex: number }>({ faceIndex: 0 });
 export const useFace = () => useContext(FaceContext);
 
 export const RenderContext = createContext<RenderContextValue>({
   numbers: new Map(),
   data: emptyData(),
   nightRows: [],
-  pack: { number: 1, numberLabel: 'Pack 1', title: '', freeOrder: '', synopsis: '', techSheet: '', days: 0 },
+  pack: { number: 1, numberLabel: 'Pack 1', title: '', synopsis: '', techSheet: '', days: 0 },
   resolveAsset: () => undefined,
 });
 
@@ -115,14 +112,16 @@ export function packSheetOf(pack: Pack, campaign?: CampaignIndex): PackSheet {
   const hub = pack.links.hub;
   const open = hub ? campaign?.packs.get(hub.pack) : undefined;
   const hubName = hub ? open?.shortTitle.trim() || open?.title || hub.shortTitle?.trim() || hub.title : undefined;
+  const back = pack.sheets.find((s) => s.role === 'return');
+  const lines = replacementLines(pack, campaign);
   return {
     number: pack.number,
     numberLabel: numberLabel(pack, campaign),
     title: pack.title,
-    freeOrder: pack.freeOrder,
     synopsis: pack.synopsis,
     techSheet: technicalSheetText(pack),
     days: technicalSheet(pack).days,
     ...(hubName ? { hubName } : {}),
+    ...(lines.length && back ? { replacements: { sheetId: back.id, lines } } : {}),
   };
 }

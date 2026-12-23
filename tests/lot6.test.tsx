@@ -45,26 +45,25 @@ const echoOf = (p: Pack, outcome: string) => {
 
 describe('schema version and migration', () => {
   it('migrates a format 3 pack to the current format once, and reports it', () => {
-    expect(FILE_VERSION).toBe(5);
+    expect(FILE_VERSION).toBe(6);
     const first = parse(packJson);
     expect(JSON.parse(packJson).version).toBe(3);
     expect(first.migratedFrom).toBe(3);
     expect(first.pack.shortTitle).toBe('');
     expect(first.pack.links).toEqual({ hub: null });
-    expect(first.pack.freeOrder).toBe('');
     expect(first.pack.id).toBe('creuxval');
     const again = parse(serialize(first.pack));
     expect(again.migratedFrom).toBeUndefined();
-    expect(JSON.parse(serialize(first.pack)).version).toBe(5);
+    expect(JSON.parse(serialize(first.pack)).version).toBe(6);
   });
 
   it('adds only the new fields to Creuxval, empty', () => {
     const original = JSON.parse(packJson).pack;
     const saved = JSON.parse(serialize(parse(packJson).pack)).pack;
     // « format » was already completed when opened, before lot 6.
-    expect(Object.keys(saved).filter((k) => !(k in original)).sort()).toEqual(['format', 'freeOrder', 'links', 'setting', 'shortTitle', 'type']);
+    expect(Object.keys(saved).filter((k) => !(k in original)).sort()).toEqual(['format', 'links', 'setting', 'shortTitle', 'type']);
     expect(saved.type).toBe('linear');
-    expect(saved).toMatchObject({ shortTitle: '', links: { hub: null }, freeOrder: '' });
+    expect(saved).toMatchObject({ shortTitle: '', links: { hub: null } });
     expect(saved.data.resources.every((r: { shared?: boolean }) => !r.shared)).toBe(true);
   });
 
@@ -210,19 +209,6 @@ describe('dependencies, shared resources and « ordre libre »', () => {
     expect(runChecks(gn, new Map(), campaignIndex('c', [salicorne, gn])).map((i) => i.message)).toContain(
       "Le compteur vise un élément qui n'existe plus dans « Salicorne, la cité du sel ».",
     );
-  });
-
-  it('prints the « ordre libre » on the defeat face and in the enemies that ask for it', () => {
-    const p = createPack();
-    p.freeOrder = 'si tu as déjà fini une expédition depuis Salicorne, chaque ennemi a +2 PV.';
-    expect(plain(render(p, p.folder, 1))).toContain('Ordre libre : si tu as déjà fini une expédition depuis Salicorne, chaque ennemi a +2 PV.');
-    const enemy = createBlock('enemy', { freeOrder: true });
-    const other = createBlock('enemy', {});
-    p.sheets[0].faces[0].blocks = [enemy, other];
-    const html = plain(render(p, p.sheets[0], 0));
-    expect(html.match(/Ordre libre/g)).toHaveLength(1);
-    p.freeOrder = '';
-    expect(plain(render(p, p.folder, 1))).not.toContain('Ordre libre');
   });
 
   it('keeps the rich text format: a cross keyword is written in rich text like any inline component', () => {

@@ -97,7 +97,7 @@ async function load(settings: github.GitHubSettings, snapshot: github.Snapshot, 
   if (!loaded) throw new Error('Ce dossier ne contient pas de pack.');
   loadPack(loaded.pack, loaded.assets);
   setState({ remote, dirty: loaded.migratedFrom !== undefined });
-  notify(`Pack ouvert depuis GitHub (« ${dir} »).${migrationNotice([loaded.migratedFrom])}`);
+  notify(`Pack ouvert depuis GitHub (« ${dir} »).${migrationNotice([loaded])}`);
 }
 
 export async function openProject(project: github.OnlineProject): Promise<void> {

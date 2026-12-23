@@ -5,7 +5,7 @@ import { runChecks } from '../src/model/checks';
 import { effectTargetName } from '../src/model/data';
 import { buildCampaignLandmarkGraph, buildLandmarkGraph } from '../src/model/landmarkgraph';
 import { buildStepMap } from '../src/model/stepmap';
-import { freeOrderHpBonus, simulateCampaign, simulateHub } from '../src/model/simulation';
+import { simulateCampaign, simulateHub } from '../src/model/simulation';
 import { faceDirectory } from '../src/model/hub';
 import { stepNumbers } from '../src/model/pack';
 import type { Pack } from '../src/model/types';
@@ -62,14 +62,15 @@ describe('campaign checks', () => {
     expect(messages(salicorne, index)).toContain("warning: L'expédition « Les otages du Gué-Noir » n'a pas de feuille de retour.");
   });
 
-  it('report a state of the hub that a return sets but nothing reads', () => {
-    const v = varletPack();
-    // The return of the Varlet no longer reads that the hostages are still held.
-    for (const s of v.sheets) for (const f of s.faces) for (const b of f.blocks) b.effects = b.effects?.filter((e) => !(e.target.kind === 'state' && e.verb === 'requires'));
-    const index = campaignIndex('c', [salicorne, gueNoir, v]);
-    const found = messages(salicorne, index);
-    expect(found).toContain("warning: L'état « Otages du Gué-Noir » est modifié par un retour d'expédition, mais rien ne le lit (effet « Requiert ») dans la campagne.");
-    expect(found).not.toContain("warning: L'état « Convois du sel » est modifié par un retour d'expédition, mais rien ne le lit (effet « Requiert ») dans la campagne.");
+  it('report an echo of the hub that an expedition ticks but nothing reads', () => {
+    const hub = salicornePack();
+    // The port no longer reacts to the hostages.
+    const port = hub.sheets.find((s) => s.item === 'sa-l1')!;
+    port.faces[1].blocks = port.faces[1].blocks.filter((b) => b.type !== 'list');
+    const found = messages(hub, campaignIndex('c', [hub, gueNoir, varlet]));
+    const unread = (subject: string) => `warning: L'écho « ${subject} » est coché par une expédition, mais rien ne le lit dans la campagne (renvoi d'écho ou effet « Requiert »).`;
+    expect(found).toContain(unread('Otages du Gué-Noir'));
+    expect(found).not.toContain(unread('Convois du sel'));
   });
 
   it('report a shared resource spent in an expedition that the hub never gives', () => {
@@ -92,9 +93,9 @@ describe('campaign checks', () => {
     );
   });
 
-  it('names a state of the hub as an effect target, in the hub and from an expedition', () => {
-    expect(effectTargetName(salicorne, { kind: 'state', id: 'sa-convois', outcome: 'sécurisés' })).toBe('Convois du sel : sécurisés');
-    expect(effectTargetName(gueNoir, { kind: 'state', id: 'sa-convois', outcome: 'sécurisés', pack: 'salicorne' }, campaign)).toBe('Convois du sel : sécurisés (Salicorne)');
+  it('names an echo of the hub as an effect target, in the hub and from an expedition', () => {
+    expect(effectTargetName(salicorne, { kind: 'echo', id: 'sa-convois', outcome: 'sécurisés' })).toBe('Convois du sel : sécurisés');
+    expect(effectTargetName(gueNoir, { kind: 'echo', id: 'sa-convois', outcome: 'sécurisés', pack: 'salicorne' }, campaign)).toBe('Convois du sel : sécurisés (Salicorne, la cité du sel)');
   });
 });
 
@@ -108,9 +109,9 @@ describe('carte des étapes', () => {
 
   it('shows the return steps as R1, R2, and the hub landmarks an expedition requires', () => {
     const map = buildStepMap(gueNoir, campaign);
-    expect(map.columns.filter((c) => c.group === 'Retour').map((c) => c.label)).toEqual(['R1', 'R2']);
+    expect(map.columns.filter((c) => c.group === 'Retour').map((c) => c.label)).toEqual(['R1', 'R2', 'R3']);
     const titles = map.groups.map((g) => g.title);
-    expect(titles).toEqual(expect.arrayContaining(['Repères de Salicorne', 'États de Salicorne', 'Échos de Salicorne']));
+    expect(titles).toEqual(expect.arrayContaining(['Repères de Salicorne', 'Échos de Salicorne']));
     expect(map.groups.find((g) => g.title === 'Repères de Salicorne')!.rows.map((r) => r.label)).toContain('Contact au port');
   });
 });
@@ -141,8 +142,7 @@ describe('équilibrage', () => {
     expect(sim.series.map((s) => s.name)).toContain('Sel béni (poignées)');
   });
 
-  it('plays the campaign in both orders, the second expedition with its free order', () => {
-    expect(freeOrderHpBonus(varlet)).toBe(2);
+  it('plays the campaign in both orders', () => {
     const runs = simulateCampaign(salicorne, [gueNoir, varlet], 200);
     expect(runs.map((r) => r.order.join(' puis '))).toEqual(['Gué-Noir puis Varlet', 'Varlet puis Gué-Noir']);
     expect(runs[0].simulation.checkpoints).toEqual(['Salicorne', 'Gué-Noir', 'Gué-Noir · retour', 'Varlet', 'Varlet · retour']);

@@ -1,10 +1,11 @@
 /**
  * What the hub components compute (lot 8): the printed name of a sheet and
  * of its faces, the targets of the Renvois vers une face, the access
- * conditions of the locations, and the effects a Boutique generates.
+ * conditions of the locations, the sheets an expedition replaces in its hub,
+ * and the effects a Boutique generates.
  */
 import { TEMPLATES, type Template } from '../config/formats';
-import type { CampaignIndex } from './campaign';
+import type { CampaignIndex, CampaignPack } from './campaign';
 import { allSheets, formatDays, readingSheets, sheetEvent, sheetLocation } from './pack';
 import type { Block, Effect, Location, Pack, PackData, Sheet } from './types';
 
@@ -54,6 +55,10 @@ export function printSheetName(pack: Pack, sheet: Sheet): string {
       const l = sheetLocation(pack, sheet);
       return l ? `Feuille ${l.number}` : 'Feuille de lieu';
     }
+    case 'replacement': {
+      const l = sheetLocation(pack, sheet);
+      return l ? `Nouvelle feuille ${l.number}` : 'Feuille de remplacement';
+    }
     case 'event': {
       const e = sheetEvent(pack, sheet);
       return e?.code.trim() ? `Feuille ${e.code.trim()}` : `Feuille ${e?.name ?? "d'événement"}`;
@@ -65,14 +70,25 @@ export function printSheetName(pack: Pack, sheet: Sheet): string {
   }
 }
 
-export const faceTarget = (sheetId: string, faceIndex: number) => `face:${sheetId}:${faceIndex}`;
+/** `packId`: the face is in another pack (the map of the hub, from a replacement sheet). */
+export const faceTarget = (sheetId: string, faceIndex: number, packId?: string) => `face:${sheetId}:${faceIndex}${packId ? `:${packId}` : ''}`;
 export const packTarget = (packId: string) => `pack:${packId}`;
 
-export function parseTarget(target: string): { kind: 'face'; sheet: string; face: number } | { kind: 'pack'; pack: string } | undefined {
-  const [kind, a, b] = target.split(':');
-  if (kind === 'face' && a && b !== undefined && /^\d+$/.test(b)) return { kind, sheet: a, face: Number(b) };
+export function parseTarget(target: string): { kind: 'face'; sheet: string; face: number; pack?: string } | { kind: 'pack'; pack: string } | undefined {
+  const [kind, a, b, c] = target.split(':');
+  if (kind === 'face' && a && b !== undefined && /^\d+$/.test(b)) return { kind, sheet: a, face: Number(b), ...(c ? { pack: c } : {}) };
   if (kind === 'pack' && a) return { kind, pack: a };
   return undefined;
+}
+
+/** The hub an expedition starts from, if it is open. */
+const hubOf = (pack: Pack, campaign?: CampaignIndex): CampaignPack | undefined => (pack.links.hub ? campaign?.packs.get(pack.links.hub.pack) : undefined);
+
+/** Faces of the hub, as an expedition points to them: « Feuille 0, faces 2–3 (Salicorne) ». */
+function hubFaces(pack: Pack, campaign?: CampaignIndex): [string, string][] {
+  const hub = hubOf(pack, campaign);
+  if (!hub) return [];
+  return [...hub.faceNames].filter(([t]) => t.startsWith('face:')).map(([t, name]) => [`${t}:${hub.id}`, `${name} (${hub.shortTitle})`]);
 }
 
 /** What the hub components read about the pack's sheets. */
@@ -114,6 +130,7 @@ export function faceDirectory(pack: Pack, campaign?: CampaignIndex): FaceDirecto
   }
   for (const e of pack.data.expeditions) if (e.pack) dir.names.set(packTarget(e.pack), campaign?.packs.get(e.pack)?.title ?? e.title);
   for (const other of campaign?.packs.values() ?? []) if (other.id !== pack.id) dir.names.set(packTarget(other.id), other.title);
+  for (const [target, name] of hubFaces(pack, campaign)) dir.names.set(target, name);
   return dir;
 }
 
@@ -127,6 +144,13 @@ export function faceTargets(pack: Pack, campaign?: CampaignIndex): { value: stri
       const value = faceTarget(sheet.id, view.faces[0]);
       out.push({ value, label: dir.names.get(value) ?? name, group: 'Faces' });
     }
+  }
+  // The faces of a view have the same name: the first one is offered.
+  const seen = new Set<string>();
+  for (const [value, label] of hubFaces(pack, campaign)) {
+    if (seen.has(label)) continue;
+    seen.add(label);
+    out.push({ value, label, group: `Faces de ${hubOf(pack, campaign)!.shortTitle}` });
   }
   for (const [value, label] of dir.names) if (value.startsWith('pack:')) out.push({ value, label, group: 'Packs' });
   return out;
@@ -155,6 +179,31 @@ export function lockNoticeText(data: PackData, location: Location | undefined): 
     return `Verrouillée tant que ${name} n'est pas lue.`;
   }
   return '';
+}
+
+/** Key of an echo in a game played on screen: its value is the ticked outcome. */
+export const echoKey = (id: string): string => `echo:${id}`;
+
+/** One line of the consigne printed on the return sheet: « Si La crypte : ouverte, remplace la feuille du Lieu 4 (Le Prieuré des Lanternes) ». */
+export interface ReplacementLine {
+  /** « La crypte : ouverte »; empty: at every return. */
+  condition: string;
+  number: number;
+  name: string;
+}
+
+/** What the return sheet tells to replace in the hub, in the order of the locations. */
+export function replacementLines(pack: Pack, campaign?: CampaignIndex): ReplacementLine[] {
+  return pack.sheets
+    .flatMap((sheet) => {
+      const l = sheet.role === 'replacement' ? sheetLocation(pack, sheet) : undefined;
+      if (!l) return [];
+      const c = sheet.condition;
+      const data = c?.pack ? campaign?.packs.get(c.pack)?.data : pack.data;
+      const subject = c && (data?.echoes.find((e) => e.id === c.id)?.subject ?? c.subject);
+      return [{ condition: c ? `${subject} : ${c.outcome}` : '', number: l.number, name: l.name }];
+    })
+    .sort((a, b) => a.number - b.number);
 }
 
 /** The effects a Boutique generates: each item linked to a resource gives it (possible: the player may buy it). */

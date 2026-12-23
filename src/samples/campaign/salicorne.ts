@@ -7,7 +7,7 @@
  */
 import { faceTarget } from '../../model/hub';
 import { createBlock, createFolder, createPack, createSheet } from '../../model/pack';
-import { bold, crossEchoRef, keyword, rich, testTag, text } from '../../model/richtext';
+import { bold, crossEchoRef, echoRef, keyword, rich, testTag, text } from '../../model/richtext';
 import type { Block, Effect, HubEvent, ListItem, Location, NightRow, Pack, RichText, Sheet } from '../../model/types';
 
 /** Id of « Le chant sous Creuxval » (its pack.json) and of its echoes. */
@@ -19,6 +19,10 @@ export const CREUXVAL = {
   village: 'ec00v',
   mine: 'ec00w',
 } as const;
+
+/** Expeditions leaving from the hub: its locations react to their echoes. */
+const GUE_NOIR = { id: 'gue-noir', title: 'Les otages du Gué-Noir' } as const;
+const VARLET = { id: 'varlet', title: 'La crypte des Varlet' } as const;
 
 /** Map of the city, used on the cover and on the reference sheet. */
 export const MAP_IMAGE = 'images/salicorne-carte.svg';
@@ -32,6 +36,8 @@ const list = (...items: RichText[]): Block => createBlock('list', { items: items
 const lm = (label: string, id: string) => keyword(label, { kind: 'landmark', id });
 const quest = (label: string, id: string) => keyword(label, { kind: 'quest', id });
 const cx = (subject: string, outcome: string, echo: string) => crossEchoRef(subject, outcome, CREUXVAL.title, CREUXVAL.id, echo);
+/** An echo of Salicorne, read by one of its locations. */
+const own = (subject: string, outcome: string, echo: string) => echoRef(subject, outcome, '', echo);
 const gives = (id: string, kind: Effect['target']['kind'] = 'landmark'): Effect => ({ verb: 'gives', target: { kind, id }, quantity: '', certainty: 'possible' });
 const onTest = (effect: Effect, kind: 'testSuccess' | 'testFailure', stat: string, nd: number): Effect => ({ ...effect, condition: { kind, stat, nd } });
 const has = (id: string): Effect => ({ verb: 'requires', target: { kind: 'landmark', id }, quantity: '', certainty: 'possible' });
@@ -187,6 +193,8 @@ function locationSheets(map: Sheet): Sheet[] {
         list(
           text('Travail à la journée : +2 fatigue, +2 or (une fois par jour).'),
           rich('Le passeur Ombline : traverser les marais coûte 3 or (gratuit avec ', lm('Contact au port', L.port), "). C'est le départ de l'expédition 1."),
+          rich('Si tu as ', own('Otages du Gué-Noir', 'libérés', 'sa-otages'), ', le travail paie 3 or au lieu de 2, et Ombline te passe gratuitement pour toujours.'),
+          rich('Si tu as ', own('La Guilde des Sauniers', 'hostile', 'sa-guilde'), ', ses commis te tournent le dos sur les quais.'),
         ),
       ],
       back,
@@ -201,7 +209,7 @@ function locationSheets(map: Sheet): Sheet[] {
             cx('La mine', 'fermée', CREUXVAL.mine),
             ", les marchands se plaignent : l'argent manque, tout coûte 1 or de plus. Coche « Prix au marché : +1 or » au dos de la chemise.",
           ),
-        ], [needsEcho(CREUXVAL.mine, 'fermée')]),
+        ], [needsEcho(CREUXVAL.mine, 'fermée'), { verb: 'gives', target: { kind: 'echo', id: 'sa-prix', outcome: '+1 or' }, quantity: '', certainty: 'possible' }]),
         step(
           'Une main dans ta bourse',
           [
@@ -228,6 +236,10 @@ function locationSheets(map: Sheet): Sheet[] {
           ],
           priceNote: 'Prix de base : +1 or si « Prix au marché : +1 or » est coché, −1 or le jour de la foire.',
         }),
+        list(
+          rich('Si tu as ', own('Convois du sel', 'sécurisés', 'sa-convois'), ', les prix reviennent à la normale : efface « Prix au marché : +1 or ».'),
+          rich('Si tu as ', own('Crypte des Varlet', 'scellée', 'sa-crypte'), ' ou ', bold('purifiée'), ', le sel béni tombe à 2 or. Si elle est ', bold('ouverte'), ', il monte à 5 or.'),
+        ),
       ],
       back,
     ),
@@ -272,7 +284,15 @@ function locationSheets(map: Sheet): Sheet[] {
           ],
         ),
       ],
-      [list(text('Soins : 1 or pour 2 PV, au plus 6 PV par visite.'), text('Étude : 6 or, +1 Esprit, une fois pendant le séjour.'), text('Le dortoir gratuit se choisit dans la liste de nuit.'))],
+      [
+        list(
+          text('Soins : 1 or pour 2 PV, au plus 6 PV par visite.'),
+          text('Étude : 6 or, +1 Esprit, une fois pendant le séjour.'),
+          text('Le dortoir gratuit se choisit dans la liste de nuit.'),
+          rich('Si tu as ', own('Lanternes du quartier bas', 'rallumées', 'sa-lanternes'), ', Mère Aubeline te soigne gratuitement.'),
+          rich('Si tu as ', own('Crypte des Varlet', 'ouverte', 'sa-crypte'), ', les soins coûtent 2 or pour 2 PV.'),
+        ),
+      ],
       back,
     ),
     locationSheet(
@@ -291,7 +311,13 @@ function locationSheets(map: Sheet): Sheet[] {
           [onTest(gives(L.guet), 'testSuccess', 'Force', 9), needsEcho(CREUXVAL.village, 'ami')],
         ),
       ],
-      [list(text('Entraînement : 6 or, +1 Force ou +1 Agilité, une fois pendant le séjour.'), text('Tableau des primes : il affiche les expéditions débloquées et leur récompense.'))],
+      [
+        list(
+          text('Entraînement : 6 or, +1 Force ou +1 Agilité, une fois pendant le séjour.'),
+          text('Tableau des primes : il affiche les expéditions débloquées et leur récompense.'),
+          rich('Si tu as ', own('Le Guet', 'méfiance', 'sa-guet'), ', Brune Haussard refuse de te serrer la main.'),
+        ),
+      ],
       back,
     ),
     locationSheet(
@@ -317,6 +343,8 @@ function locationSheets(map: Sheet): Sheet[] {
           text("Le contrebandier Pied-Mouillé vend de la poudre noire (3 or) et rachète les objets d'expédition à moitié prix."),
           rich('Si tu as ', lm('Ami des Vasières', L.ami), ", plus de test d'Agilité en arrivant."),
           rich("Si tu n'avais pas ", lm('Ami des Vasières', L.ami), " au recto et que tu l'as maintenant, Fulbert te montre le boyau : coche ", lm('Passage des Vasières', L.passage), '.'),
+          rich('Si tu as ', crossEchoRef('La Pie', 'ralliée', GUE_NOIR.title, GUE_NOIR.id, 'gn-pie'), ", ses gens tiennent la rue : plus de test d'Agilité, plus de vol la nuit, et Pied-Mouillé te fait −1 or sur tout."),
+          rich('Si tu as ', own('Le quartier bas', 'ami', 'sa-quartier'), ', les familles ont repris les salines abandonnées des Varlet.'),
         ),
       ],
       back,
@@ -338,7 +366,7 @@ function locationSheets(map: Sheet): Sheet[] {
           [gives(L.ysolde)],
         ),
       ],
-      [list(rich('Ysolde avance 5 or sur la récompense si tu as ', lm('Promesse à Ysolde', L.ysolde), ' (une seule fois).'), text("La feuille de retour de l'expédition 2 remplace ce verso."))],
+      [list(rich('Ysolde avance 5 or sur la récompense si tu as ', lm('Promesse à Ysolde', L.ysolde), ' (une seule fois).'), rich('Si tu as ', crossEchoRef('Bastien', 'sauvé', VARLET.title, VARLET.id, 'va-bastien'), ' et ', own('Crypte des Varlet', 'scellée', 'sa-crypte'), ', Ysolde te jure une dette : écris « Dette des Varlet » dans tes notes.'))],
       back,
     ),
   ];
@@ -536,6 +564,12 @@ export function salicornePack(): Pack {
     { id: 'sa-guilde', subject: 'La Guilde des Sauniers', outcomes: ['alliée', 'neutre', 'hostile'] },
     { id: 'sa-guet', subject: 'Le Guet', outcomes: ['estime', 'neutre', 'méfiance'] },
     { id: 'sa-quartier', subject: 'Le quartier bas', outcomes: ['ami', 'inconnu'] },
+    // State of the city, ticked and changed by the returns; nothing ticked is the situation at the start.
+    { id: 'sa-convois', subject: 'Convois du sel', outcomes: ['sécurisés'] },
+    { id: 'sa-otages', subject: 'Otages du Gué-Noir', outcomes: ['libérés', 'perdus'] },
+    { id: 'sa-lanternes', subject: 'Lanternes du quartier bas', outcomes: ['éteintes', 'rallumées'] },
+    { id: 'sa-crypte', subject: 'Crypte des Varlet', outcomes: ['scellée', 'purifiée', 'ouverte'] },
+    { id: 'sa-prix', subject: 'Prix au marché', outcomes: ['+1 or'] },
   ];
   pack.data.locations = LOCATIONS.map(
     (l): Location => ({
@@ -550,13 +584,6 @@ export function salicornePack(): Pack {
     }),
   );
   pack.data.events = EVENTS.map((e) => ({ ...e }));
-  pack.data.hubStates = [
-    { id: 'sa-convois', subject: 'Convois du sel', outcomes: ['coupés', 'sécurisés'], start: 'coupés' },
-    { id: 'sa-otages', subject: 'Otages du Gué-Noir', outcomes: ['retenus', 'libérés', 'perdus'], start: 'retenus' },
-    { id: 'sa-lanternes', subject: 'Lanternes du quartier bas', outcomes: ['éteintes', 'rallumées'], start: '' },
-    { id: 'sa-crypte', subject: 'Crypte des Varlet', outcomes: ['menaçante', 'scellée', 'purifiée', 'ouverte'], start: 'menaçante' },
-    { id: 'sa-prix', subject: 'Prix au marché', outcomes: ['normaux', '+1 or'], start: 'normaux' },
-  ];
   pack.data.expeditions = [
     { id: 'sa-x1', pack: 'gue-noir', title: 'Les otages du Gué-Noir', day: 2, reward: '3 or par otage ramené, et la prime de 10 or du Guet' },
     { id: 'sa-x2', pack: 'varlet', title: 'La crypte des Varlet', day: 4, reward: '15 or si Bastien est sauvé' },
@@ -603,10 +630,10 @@ export function salicornePack(): Pack {
     createBlock('pageTitle', { text: 'Salicorne' }),
     createBlock('sectionTitle', { text: 'Échos de Salicorne' }),
     createBlock('faceNote', { text: 'À cocher au départ définitif de la ville.' }),
-    ...pack.data.echoes.map((e) => createBlock('echoLine', { echo: e.id, state: '' })),
+    ...pack.data.echoes.slice(0, 3).map((e) => createBlock('echoLine', { echo: e.id })),
     createBlock('sectionTitle', { text: 'État de la ville' }),
-    createBlock('faceNote', { text: 'Coché au fil des retours.' }),
-    ...pack.data.hubStates.map((h) => createBlock('echoLine', { echo: '', state: h.id })),
+    createBlock('faceNote', { text: 'Coché au fil des retours. Rien de coché : rien n\'a changé.' }),
+    ...pack.data.echoes.slice(3).map((e) => createBlock('echoLine', { echo: e.id })),
     createBlock('sectionTitle', { text: 'Journal' }),
     createBlock('freeText', { placeholder: "Ce qui s'est passé à Salicorne…", lines: 3 }),
     createBlock('pocket', {

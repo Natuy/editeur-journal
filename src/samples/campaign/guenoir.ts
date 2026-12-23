@@ -6,7 +6,7 @@
 import { crossKey } from '../../model/campaign';
 import { faceTarget, packTarget } from '../../model/hub';
 import { createBlock, createFolder, createPack, createSheet } from '../../model/pack';
-import { testTag } from '../../model/richtext';
+import { echoRef, testTag } from '../../model/richtext';
 import type { NightRow, Pack, Sheet } from '../../model/types';
 import { CREUXVAL, LODGING } from './salicorne';
 import {
@@ -23,7 +23,6 @@ import {
   hubLm,
   hubEcho,
   hubRequires,
-  hubState,
   list,
   lm,
   nightList,
@@ -287,8 +286,6 @@ function day5(): Sheet {
   return sheet;
 }
 
-const loc = (id: string) => crossKey(SALICORNE.id, id);
-
 function returnSheet(): Sheet {
   const sheet: Sheet = { ...createSheet('double', 'return'), name: 'Retour à Salicorne' };
   sheet.faces[0].blocks = [
@@ -298,32 +295,28 @@ function returnSheet(): Sheet {
       para('Selon les otages ramenés : 4, le port t\'acclame et Mado pleure dans ta chemise ; 1 à 3, les familles se partagent la joie et le deuil ; 0, le port se tait à ton passage.'),
       para('Au dos de la chemise de Salicorne, coche « Otages du Gué-Noir : libérés » (au moins 1 rentré) ou « perdus », et « Convois du sel : sécurisés » si la Pie est morte ou ralliée.'),
     ], [
-      hubState('gives', 'sa-otages', 'libérés'),
-      hubState('gives', 'sa-otages', 'perdus'),
-      hubState('gives', 'sa-convois', 'sécurisés'),
-      // Read on the next faces: the market, the barracks and the guild that changed.
-      hubState('requires', 'sa-convois', 'sécurisés'),
-      hubEcho('sa-guet', 'méfiance'),
-      hubEcho('sa-guilde', 'alliée'),
-      hubEcho('sa-guilde', 'hostile'),
-      onTest(gold('consumes', '3'), 'testFailure', 'Esprit', 8),
+      hubEcho('sa-otages', 'libérés'),
+      hubEcho('sa-otages', 'perdus'),
+      hubEcho('sa-convois', 'sécurisés'),
     ]),
     hint('Tu as 2 jours en ville, 2 visites par jour. Ouvre la double page.'),
   ];
   sheet.faces[1].blocks = [
-    createBlock('locationChange', {
-      title: 'Les lieux qui ont changé',
-      note: 'Lis ces encarts au lieu du verso habituel du lieu.',
-      entries: [
-        { location: loc('sa-l1'), label: 'Port', condition: '', text: text('si au moins 3 otages sont rentrés, le travail paie 3 or au lieu de 2, et Ombline te passera gratuitement pour toujours.') },
-        { location: loc('sa-l5'), label: 'Caserne du Guet', condition: '', text: text('la prime t\'attend. Si la Pie est ralliée, Brune Haussard refuse de te serrer la main : coche « Le Guet : méfiance » aux échos de Salicorne.') },
-        { location: loc('sa-l2'), label: 'Marché', condition: '', text: text('si les convois sont sécurisés, les prix reviennent à la normale.') },
-        { location: loc('sa-l6'), label: 'Vasières', condition: '', text: text('si la Pie est ralliée, ses gens y tiennent la rue. Plus de test d\'Agilité, plus de vol la nuit, et Pied-Mouillé te fait −1 or sur tout.') },
-        { location: '', label: 'Guilde des Sauniers', condition: '', text: text('(au port) : si tu as rendu le sel, elle t\'offre 5 or ; coche « La Guilde : alliée ». Si la Pie est ralliée, coche « La Guilde : hostile ».') },
-      ],
-    }),
-  ];
-  sheet.faces[2].blocks = [
+    step('Ce qu\'on dit de toi', [
+      para('En ville, le verso de chaque lieu dit ce que tes échos ont changé.'),
+      list(
+        rich('Si tu as ', echoRef('La Pie', 'ralliée', '', 'gn-pie'), ' : au dos de la chemise de Salicorne, coche « Le Guet : méfiance » et « La Guilde des Sauniers : hostile ».'),
+        text('Si tu as rendu le sel, la Guilde t\'offre 5 or : coche « La Guilde des Sauniers : alliée ».'),
+        text('La prime du Guet t\'attend à la caserne.'),
+      ),
+    ], [
+      { verb: 'requires', target: { kind: 'echo', id: 'gn-pie', outcome: 'ralliée' }, quantity: '', certainty: 'possible' },
+      hubEcho('sa-guet', 'méfiance'),
+      hubEcho('sa-guilde', 'hostile'),
+      hubEcho('sa-guilde', 'alliée'),
+      gold('gives', '5'),
+      onTest(gold('consumes', '3'), 'testFailure', 'Esprit', 8),
+    ]),
     createBlock('sectionTitle', { text: 'La première nuit' }),
     para(
       'Si la Pie est en fuite, une plume noire est plantée dans ta porte. ',
@@ -332,6 +325,8 @@ function returnSheet(): Sheet {
     ),
     endBanner('Nuit du retour, jour 1', 'Coche ce que tu fais cette nuit'),
     nightList(LODGING, 'Où dors-tu ?'),
+  ];
+  sheet.faces[2].blocks = [
     endBanner('Nuit du retour, jour 2', 'Coche ce que tu fais cette nuit'),
     nightList(LODGING, 'Où dors-tu ?'),
   ];
@@ -341,12 +336,12 @@ function returnSheet(): Sheet {
       list(
         rich(
           bold('La crypte des Varlet'),
-          ' (Expédition 2), si tu ne l\'as pas faite. C\'est alors la seconde expédition : ses ennemis ont +2 PV. Les lanternes du quartier bas sont toujours éteintes : coche « Lanternes : éteintes » au dos de la chemise de Salicorne.',
+          ' (Expédition 2), si tu ne l\'as pas faite. Les lanternes du quartier bas sont toujours éteintes : coche « Lanternes : éteintes » au dos de la chemise de Salicorne.',
         ),
         rich(bold('Plus loin'), ' : si les deux expéditions sont faites, une caravane de la Guilde part vers le nord. C\'est le prochain hub de la campagne.'),
       ),
       createBlock('faceLink', { target: packTarget('varlet'), label: 'Partir pour la crypte des Varlet' }),
-    ], [hubState('gives', 'sa-lanternes', 'éteintes')]),
+    ], [hubEcho('sa-lanternes', 'éteintes')]),
   ];
   return sheet;
 }
@@ -359,7 +354,6 @@ export function gueNoirPack(): Pack {
   pack.shortTitle = 'Gué-Noir';
   pack.synopsis = 'Quatre sauniers, une rançon que personne ne paiera, et une voleuse qui ne tue jamais. Pour l\'instant.';
   pack.newRule = 'la Brume';
-  pack.freeOrder = 'si tu as déjà fini une expédition depuis Salicorne, chaque ennemi a +2 PV.';
   pack.links = { hub: { pack: SALICORNE.id, title: SALICORNE.title, shortTitle: SALICORNE.shortTitle } };
   pack.firstStepNumber = 1;
   pack.nightRows = [
@@ -457,7 +451,7 @@ export function gueNoirPack(): Pack {
     createBlock('pageTitle', { text: pack.title }),
     createBlock('sectionTitle', { text: 'Échos' }),
     createBlock('faceNote', { text: '« Si tu as La Pie : ralliée (Les otages du Gué-Noir)… »' }),
-    ...pack.data.echoes.map((e) => createBlock('echoLine', { echo: e.id, state: '' })),
+    ...pack.data.echoes.map((e) => createBlock('echoLine', { echo: e.id })),
     createBlock('sectionTitle', { text: 'Journal' }),
     createBlock('freeText', { placeholder: "Ce qui s'est passé au gué…", lines: 3 }),
     createBlock('pocket', {

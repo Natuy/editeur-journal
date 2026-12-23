@@ -11,9 +11,10 @@ import { enemyCard, enemyCount } from '../model/enemies';
 import { NIGHT_STATUS_LABELS } from '../model/catalog';
 import { findResource, refName, refReminder } from '../model/data';
 import { isEmpty, resolveInline, showRefs } from '../model/richtext';
-import { faceTarget, lockDayLabel, lockNoticeText, packTarget, parseTarget } from '../model/hub';
+import { echoKey, faceTarget, lockDayLabel, lockNoticeText, packTarget, parseTarget } from '../model/hub';
+import { sheetLocation, stepPrefix } from '../model/pack';
 import type { Block, BlockOf, NightRow, NumberedItem, PackData } from '../model/types';
-import { useFace, useRender } from './context';
+import { useFace, useRender, type PlayState } from './context';
 import { Editable } from './Editable';
 import { RichText } from './RichText';
 import { sanitizeSvg } from './svg';
@@ -38,8 +39,9 @@ function useBlockAttrs(block: Block) {
  * A box the player ticks: a plain mark on paper, a checkbox in test mode.
  * `k` is the key of its state: boxes linked to the same data share it.
  */
-function Tick({ k, cls }: { k: string; cls: string }) {
-  const { play } = useRender();
+function Tick({ k, cls, play: own }: { k: string; cls: string; play?: PlayState }) {
+  const shared = useRender().play;
+  const play = own ?? shared;
   if (!play) return <i class={cls} />;
   const on = play.get(k) === true;
   const toggle = (e: Event) => {
@@ -158,8 +160,8 @@ function Lede({ block }: Props<'lede'>) {
 
 function Step({ block }: Props<'step'>) {
   const { numbers } = useRender();
-  // The steps of a return sheet are numbered apart: R1, R2…
-  const prefix = useFace().sheet?.role === 'return' ? 'R' : '';
+  // The steps of a return or replacement sheet are numbered apart: R1, R2…, N1, N2…
+  const prefix = stepPrefix(useFace().sheet);
   return (
     <div class="step" {...useBlockAttrs(block)}>
       <b class="step-number">
@@ -488,9 +490,6 @@ function CardChoice({ block }: Props<'cardChoice'>) {
 }
 
 function RulesBox({ block }: Props<'rulesBox'>) {
-  const { pack } = useRender();
-  // On the defeat face, the pack's « ordre libre » closes the last rules box (prototype of the expeditions).
-  const freeOrder = useFace().freeOrderIn === block.id ? pack.freeOrder.trim() : '';
   return (
     <div class="rules-box" {...useBlockAttrs(block)}>
       {block.params.rules.map((r, i) => (
@@ -510,11 +509,6 @@ function RulesBox({ block }: Props<'rulesBox'>) {
           </Editable>
         </p>
       ))}
-      {freeOrder && (
-        <p>
-          <b>Ordre libre</b> : {freeOrder}
-        </p>
-      )}
     </div>
   );
 }
@@ -592,8 +586,8 @@ function SideTrack({ block, inline }: Props<'track'> & { inline?: boolean }) {
 }
 
 function Enemy({ block }: Props<'enemy'>) {
-  const { freeOrder, countCondition, groupNote, compact } = block.params;
-  const { pack, data, faces } = useRender();
+  const { countCondition, groupNote, compact } = block.params;
+  const { data, faces } = useRender();
   const card = enemyCard(block.params, data);
   const { count, max } = enemyCount(block.params);
   const { name, hp, preparation, attack, intentDie, intentNote, intents } = card;
@@ -636,11 +630,6 @@ function Enemy({ block }: Props<'enemy'>) {
           <RichText value={attack} />
         )}
       </div>
-      {freeOrder && pack.freeOrder.trim() && (
-        <div>
-          <b>Ordre libre :</b> {pack.freeOrder.trim()}
-        </div>
-      )}
       {(block.children?.length ?? 0) > 1 ? (
         <div class="enemy-side">
           {block.children!.map((c, i) => (
@@ -822,18 +811,21 @@ function NextPack({ block }: Props<'nextPack'>) {
 }
 
 function EchoLine({ block }: Props<'echoLine'>) {
-  const { data } = useRender();
-  // Variant « état »: a state of the hub, drawn as an echo line.
-  const echo = block.params.state
-    ? (data.hubStates.find((h) => h.id === block.params.state) ?? { subject: 'État introuvable', outcomes: [] as string[] })
-    : data.echoes.find((e) => e.id === block.params.echo);
+  const { data, play } = useRender();
+  const echo = data.echoes.find((e) => e.id === block.params.echo);
+  // Played: one outcome at a time; ticking another one changes it, ticking it again erases it.
+  const k = echoKey(block.params.echo);
+  const single: PlayState | undefined = play && {
+    get: (o) => play.get(k) === o,
+    set: (o, on) => play.set(k, on ? o : ''),
+  };
   return (
     <div class="echo-line" {...useBlockAttrs(block)}>
       <span>{echo?.subject ?? 'Écho introuvable'}</span>
       <span class="echo-outcomes">
         {echo?.outcomes.map((o, i) => (
           <span key={i} class="check">
-            <i class="check-box" />
+            <Tick k={o} cls="check-box" play={single} />
             {o}
           </span>
         ))}
@@ -1001,8 +993,7 @@ function LinkButton({ target, label, cls = 'mini-button', print, disabled }: { t
 function LocationHeader({ block }: Props<'locationHeader'>) {
   const { data } = useRender();
   const { sheet, faceIndex } = useFace();
-  const id = block.params.location || (sheet?.role === 'location' ? sheet.item : '') || '';
-  const location = data.locations.find((l) => l.id === id);
+  const location = data.locations.find((l) => l.id === block.params.location) ?? (sheet && sheetLocation({ data }, sheet));
   const recto = faceIndex === 0;
   return (
     <p class="day-header location-header" {...useBlockAttrs(block)}>
@@ -1187,7 +1178,7 @@ function FaceLink({ block }: Props<'faceLink'>) {
 function LockNotice({ block }: Props<'lockNotice'>) {
   const { data } = useRender();
   const { sheet } = useFace();
-  const location = sheet?.role === 'location' ? data.locations.find((l) => l.id === sheet.item) : undefined;
+  const location = sheet && sheetLocation({ data }, sheet);
   const text = block.params.text.trim() || lockNoticeText(data, location) || 'Verrouillée.';
   return (
     <p class="lock-notice" {...useBlockAttrs(block)}>

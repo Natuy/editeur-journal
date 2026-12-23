@@ -8,12 +8,14 @@
  * the shared resources of a hub (« Sel béni ») are the same in every pack.
  * A Renvoi vers une face or the Choix d'expédition opens the other pack.
  * In a hub, the locations still locked are greyed in the index until the
- * player reads the event that opens them (or an event of their day).
+ * player reads the event that opens them (or an event of their day). Once
+ * the return of an expedition has been read, its replacement sheets take the
+ * place of the hub's (when their condition is ticked).
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { faceSizeMm, TEMPLATES, type Template } from '../config/formats';
 import { campaignIndex, crossKey, parseCrossKey, shortTitleOf } from '../model/campaign';
-import { faceDirectory } from '../model/hub';
+import { echoKey, faceDirectory } from '../model/hub';
 import { packFormat, readingSheets, sheetEvent, sheetLabel, sheetLocation } from '../model/pack';
 import { refNumbers } from '../model/refs';
 import type { Location, Pack, Sheet } from '../model/types';
@@ -26,6 +28,8 @@ export interface PlayerView {
   sheet: Sheet;
   faces: number[];
   label: string;
+  /** Hub: this sheet, from an expedition, has taken the place of the hub's (its id). */
+  replaced?: { by: PlayedPack; id: string };
 }
 
 /** Views in the order the player reads them: the cover, the sheets, then the rest of the chemise. */
@@ -209,6 +213,46 @@ export function isLocked(pack: Pack, play: PlayState, location: Location): boole
   return false;
 }
 
+/** Key kept when the return sheet of an expedition is read: its rank among the returns. */
+const RETURNED = 'returned';
+
+/**
+ * The replacement sheet in place of a location of a hub: of an expedition
+ * whose return has been read, with its condition ticked. The last
+ * expedition played wins.
+ */
+export function replacementFor(packs: PlayedPack[], shared: PlayState, hub: Pack, locationId: string | undefined): { sheet: Sheet; by: PlayedPack } | undefined {
+  if (!locationId) return undefined;
+  const ticked = (owner: Pack, sheet: Sheet) => {
+    const c = sheet.condition;
+    if (!c) return true;
+    const pack = c.pack ? packs.find((p) => p.pack.id === c.pack)?.pack : owner;
+    return !!pack && packPlayState(shared, pack).get(echoKey(c.id)) === c.outcome;
+  };
+  return packs
+    .filter((p) => p.pack.links.hub?.pack === hub.id)
+    .map((by) => ({ by, rank: Number(packPlayState(shared, by.pack).get(RETURNED) ?? 0) }))
+    .filter((x) => x.rank > 0)
+    .sort((a, b) => b.rank - a.rank)
+    .flatMap(({ by }) => by.pack.sheets.filter((s) => s.role === 'replacement' && s.item === locationId && ticked(by.pack, s)).map((sheet) => ({ sheet, by })))[0];
+}
+
+/** Marks the return of an expedition as read. */
+export function markReturned(packs: PlayedPack[], shared: PlayState, pack: Pack): void {
+  const rank = (p: Pack) => Number(packPlayState(shared, p).get(RETURNED) ?? 0);
+  if (!rank(pack)) packPlayState(shared, pack).set(RETURNED, 1 + Math.max(0, ...packs.map((p) => rank(p.pack))));
+}
+
+/** The views of a pack, the replaced locations of a hub with their new sheet (same faces, same place). */
+export function campaignViews(packs: PlayedPack[], shared: PlayState, pack: Pack): PlayerView[] {
+  return playerViews(pack).map((v) => {
+    const now = pack.type === 'hub' && v.sheet.role === 'location' ? replacementFor(packs, shared, pack, v.sheet.item) : undefined;
+    return now ? { ...v, sheet: now.sheet, label: `${v.label} · nouvelle feuille`, replaced: { by: now.by, id: v.sheet.id } } : v;
+  });
+}
+
+const showsFace = (v: PlayerView, sheetId: string, faceIndex: number) => (v.sheet.id === sheetId || v.replaced?.id === sheetId) && v.faces.includes(faceIndex);
+
 export function Player({
   packs,
   start,
@@ -242,7 +286,7 @@ export function Player({
   const pack = played.pack;
   // A pack alone keeps the keys it always had.
   const play = useMemo(() => (campaign ? packPlayState(shared, pack) : shared), [campaign, shared, pack]);
-  const views = useMemo(() => playerViews(pack), [pack]);
+  const views = useMemo(() => (campaign ? campaignViews(packs, shared, pack) : playerViews(pack)), [campaign, packs, shared, pack]);
   const saved = shared.get(`ui:view:${pack.id}`);
   const index_ = typeof saved === 'number' ? saved : Math.min(1, views.length - 1);
   const viewIndex = Math.max(0, Math.min(index_, views.length - 1));
@@ -257,7 +301,7 @@ export function Player({
     shared.set('ui:pack', id);
     setPackId(id);
     if (sheetId) {
-      const i = playerViews(target.pack).findIndex((v) => v.sheet.id === sheetId && v.faces.includes(faceIndex));
+      const i = playerViews(target.pack).findIndex((v) => showsFace(v, sheetId, faceIndex));
       if (i >= 0) shared.set(`ui:view:${id}`, i);
     }
   };
@@ -265,7 +309,8 @@ export function Player({
   // The sheets read so far: a hub's events open its locations.
   useEffect(() => {
     if (view.sheet.role === 'event' && play.get(`seen:${view.sheet.id}`) !== true) play.set(`seen:${view.sheet.id}`, true);
-  }, [view.sheet, play]);
+    if (campaign && view.sheet.role === 'return') markReturned(packs, shared, pack);
+  }, [view.sheet, play, campaign, packs, shared, pack]);
 
   const format = packFormat(pack);
   const numbers = useMemo(() => refNumbers(pack), [pack]);
@@ -273,7 +318,7 @@ export function Player({
   const faces = useMemo(() => faceDirectory(pack, index), [pack, index]);
   // A renvoi opens the view that shows its face, in this pack or another one of the campaign.
   const goto = (sheetId: string, faceIndex: number) => {
-    const i = views.findIndex((v) => v.sheet.id === sheetId && v.faces.includes(faceIndex));
+    const i = views.findIndex((v) => showsFace(v, sheetId, faceIndex));
     if (i >= 0) return setIndex(i);
     const other = packs.find((p) => playerViews(p.pack).some((v) => v.sheet.id === sheetId));
     if (other) showPack(other.pack.id, sheetId, faceIndex);
@@ -293,6 +338,23 @@ export function Player({
     openPack,
     locked,
   };
+  // A replacement sheet is drawn with the data, numbers and boxes of its expedition.
+  const owner = view.replaced?.by;
+  const ownerCtx = useMemo<Partial<RenderContextValue> | undefined>(
+    () =>
+      owner && {
+        numbers: refNumbers(owner.pack),
+        data: owner.pack.data,
+        nightRows: owner.pack.nightRows,
+        pack: packSheetOf(owner.pack, index),
+        resolveAsset: owner.resolveAsset,
+        faces: faceDirectory(owner.pack, index),
+        play: packPlayState(shared, owner.pack),
+        locked: undefined,
+      },
+    [owner, index, shared],
+  );
+  const viewCtx: RenderContextValue = ownerCtx ? { ...ctx, ...ownerCtx } : ctx;
   // The character flap is the same in every pack: its boxes are shared.
   const characterCtx: RenderContextValue = { ...ctx, play: shared };
 
@@ -369,9 +431,11 @@ export function Player({
           </RenderContext.Provider>
           <div class="player-book" ref={book}>
             <div class={`faces${view.faces.length > 1 ? ' spread' : ''}${lockedSheet(view.sheet) ? ' faces--locked' : ''}`}>
-              {view.faces.map((f, i) => (
-                <Frame key={view.sheet.faces[f].id} sheet={view.sheet} faceIndex={f} side={view.faces.length > 1 ? (i === 0 ? 'left' : 'right') : undefined} zoom={zoom} />
-              ))}
+              <RenderContext.Provider value={viewCtx}>
+                {view.faces.map((f, i) => (
+                  <Frame key={view.sheet.faces[f].id} sheet={view.sheet} faceIndex={f} side={view.faces.length > 1 ? (i === 0 ? 'left' : 'right') : undefined} zoom={zoom} />
+                ))}
+              </RenderContext.Provider>
             </div>
           </div>
           <Flap sheet={pack.questFlap} label="Rabat quêtes" widthMm={faceSizeMm(format, 'quest').widthMm} />
