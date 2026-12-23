@@ -11,6 +11,7 @@ import type { Block, Effect, NightRow, Pack, Sheet } from '../../model/types';
 import { LODGING } from './salicorne';
 import {
   bold,
+  choice,
   consequences,
   dayHeader,
   endBanner,
@@ -19,20 +20,22 @@ import {
   gold,
   hint,
   hp,
-  hubLm,
   hubEcho,
+  hubLm,
   hubRequires,
+  intent,
   list,
   lm,
   nightList,
   onTest,
+  option,
   para,
   requires,
   rich,
-  intent,
   SALICORNE,
   state,
   step,
+  sure,
   text,
 } from './writing';
 
@@ -59,16 +62,17 @@ function day1(): Sheet {
     createBlock('pageTitle', { text: 'La marée basse' }),
     step('Deux chemins', [
       para("La crypte des Varlet s'ouvre sous une chapelle, sur un îlot qu'on ne rejoint qu'à marée basse."),
-      list(
-        rich(
+      choice(
+        [],
+        option(rich(
           bold("Par les vasières à l'aube"),
           ' : +1 fatigue, ',
           testTag('Agilité', 7),
           ' pour traverser avant que la mer ne remonte. Échec : tu nages les derniers mètres, perds 2 PV et ta torche est trempée (remets ses charges à 0).',
-        ),
-        rich(bold('Par le boyau des salines'), ' (', hubLm('Passage des Vasières', 'sa-passage'), ') ', { type: 'env', ref: OBSCUR }, ' : aucun test. Tu arrives directement sous la chapelle, derrière la première porte.'),
+        ), sure(gives('game:fatigue', 'resource', '1')), onTest(hp('2'), 'testFailure', 'Agilité', 7)),
+        option(rich(bold('Par le boyau des salines'), ' (', hubLm('Passage des Vasières', 'sa-passage'), ') ', { type: 'env', ref: OBSCUR }, ' : aucun test. Tu arrives directement sous la chapelle, derrière la première porte.'), hubRequires('sa-passage')),
       ),
-    ], [gives('game:fatigue', 'resource', '1'), onTest(hp('2'), 'testFailure', 'Agilité', 7), hubRequires('sa-passage')]),
+    ]),
     hint('Retourne la page ce soir.'),
   ];
   sheet.faces[1].blocks = [
@@ -139,13 +143,25 @@ function days23(): Sheet {
 
 function day4(): Sheet {
   const sheet = createSheet('single', 'day', [4]);
+  const sales = enemy({
+    name: 'Deux Salés',
+    hp: 6,
+    count: 2,
+    groupNote: "Seulement si tu ne l'as pas convaincu. Une intention par Salé debout.",
+    attack: text('2d6 + Force ≥ 7 inflige 2 dégâts à un Salé (+2 à la torche, coche 1 Éveil). Chaque Salé a 6 PV.'),
+    intentDie: '1d6',
+    intentNote: 'à lancer après ton action',
+    intents: SALE_INTENTS(),
+    combat: fight(7),
+  });
   sheet.faces[0].blocks = [
     dayHeader(4, '', OBSCUR, '◐'),
     createBlock('pageTitle', { text: 'Le bassin de saumure' }),
     step('Bastien', [
       para("Bastien se tient au bord d'un bassin d'eau salée, un registre ouvert, et récite le nom d'Aymar. Il ne s'arrête pas quand tu entres."),
-      list(
-        rich(
+      choice(
+        [],
+        option(rich(
           bold('Le convaincre'),
           ' : ',
           testTag('Esprit', 9),
@@ -156,21 +172,11 @@ function day4(): Sheet {
           ', car tu lui rapportes les mots de sa mère. Réussite : il se tait et te suit. Coche ',
           lm('Bastien à tes côtés', L.bastien),
           '.',
-        ),
-        rich(bold("L'arracher au bassin"), " : combat contre deux Salés qui se dressent pour le protéger. Victoire : Bastien s'enfuit vers la tombe. Coche 1 case d'Éveil."),
+        ), requires(L.pacte), hubRequires('sa-promesse'), onTest(gives(L.bastien), 'testSuccess', 'Esprit', 9)),
+        option(rich(bold("L'arracher au bassin"), " : combat contre deux Salés qui se dressent pour le protéger. Victoire : Bastien s'enfuit vers la tombe. Coche 1 case d'Éveil."), { ...eveil('1'), condition: { kind: 'combatWin', enemy: sales.id } }),
       ),
-    ], [requires(L.pacte), hubRequires('sa-promesse'), onTest(gives(L.bastien), 'testSuccess', 'Esprit', 9), { ...eveil('1'), condition: { kind: 'combatWin', enemy: 'Deux Salés' } }]),
-    enemy({
-      name: 'Deux Salés',
-      hp: 6,
-      count: 2,
-      groupNote: "Seulement si tu ne l'as pas convaincu. Une intention par Salé debout.",
-      attack: text('2d6 + Force ≥ 7 inflige 2 dégâts à un Salé (+2 à la torche, coche 1 Éveil). Chaque Salé a 6 PV.'),
-      intentDie: '1d6',
-      intentNote: 'à lancer après ton action',
-      intents: SALE_INTENTS(),
-      combat: fight(7),
-    }),
+    ]),
+    sales,
   ];
   sheet.faces[1].blocks = [
     consequences('Au réveil du jour 5', [

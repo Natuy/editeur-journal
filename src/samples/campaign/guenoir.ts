@@ -11,7 +11,9 @@ import type { NightRow, Pack, Sheet } from '../../model/types';
 import { CREUXVAL, LODGING } from './salicorne';
 import {
   bold,
+  choice,
   consequences,
+  consumes,
   creuxval,
   dayHeader,
   endBanner,
@@ -27,12 +29,14 @@ import {
   lm,
   nightList,
   onTest,
+  option,
   para,
   requires,
   rich,
   intent,
   SALICORNE,
   step,
+  sure,
   text,
 } from './writing';
 
@@ -64,12 +68,12 @@ function day1(): Sheet {
     dayHeader(1, 'La traversée', '', '◌'),
     createBlock('pageTitle', { text: 'Le départ du port' }),
     step('Deux chemins', [
-      para('Au port, deux façons de rejoindre le Gué-Noir :'),
-      list(
-        rich(bold("La barque d'Ombline"), ' : 3 or, gratuit avec ', hubLm('Contact au port', 'sa-contact-port'), '. Elle connaît les chenaux : +2 à tous les tests d\'orientation de l\'expédition.'),
-        rich(bold('À pied par les digues'), ' : +2 fatigue et ', testTag('Agilité', 8), ". Échec : tu glisses dans la vase, perds 2 PV. Coche 1 case du compte à rebours, c'est plus long."),
+      choice(
+        text('Au port, deux façons de rejoindre le Gué-Noir :'),
+        option(rich(bold("La barque d'Ombline"), ' : 3 or, gratuit avec ', hubLm('Contact au port', 'sa-contact-port'), '. Elle connaît les chenaux : +2 à tous les tests d\'orientation de l\'expédition.'), gold('consumes', '3'), hubRequires('sa-contact-port')),
+        option(rich(bold('À pied par les digues'), ' : +2 fatigue et ', testTag('Agilité', 8), ". Échec : tu glisses dans la vase, perds 2 PV. Coche 1 case du compte à rebours, c'est plus long."), sure(gives('game:fatigue', 'resource', '2')), onTest(hp('2'), 'testFailure', 'Agilité', 8), onTest(gives(T.pie, 'track', '1'), 'testFailure', 'Agilité', 8)),
       ),
-    ], [gold('consumes', '3'), hubRequires('sa-contact-port'), onTest(hp('2'), 'testFailure', 'Agilité', 8), onTest(gives(T.pie, 'track', '1'), 'testFailure', 'Agilité', 8)]),
+    ]),
     hint('Ouvre la double page.'),
   ];
   sheet.faces[1].blocks = [
@@ -81,11 +85,12 @@ function day1(): Sheet {
   sheet.faces[2].blocks = [
     step('Des lueurs', [
       para('Des lueurs dansent à gauche, entre les roseaux. On dirait des lanternes.'),
-      list(
-        rich(bold('Les suivre'), ' : ', testTag('Agilité', 8), " pour ne pas t'enliser. Réussite : au bout, un sac de sel abandonné et 3 or. Échec : perds 3 PV."),
-        rich(bold('Les ignorer'), " et éteindre ta torche : rien ne se passe. Pour l'instant."),
+      choice(
+        [],
+        option(rich(bold('Les suivre'), ' : ', testTag('Agilité', 8), " pour ne pas t'enliser. Réussite : au bout, un sac de sel abandonné et 3 or. Échec : perds 3 PV."), onTest(gold('gives', '3'), 'testSuccess', 'Agilité', 8), onTest(hp('3'), 'testFailure', 'Agilité', 8)),
+        option(rich(bold('Les ignorer'), " et éteindre ta torche : rien ne se passe. Pour l'instant.")),
       ),
-    ], [onTest(gold('gives', '3'), 'testSuccess', 'Agilité', 8), onTest(hp('3'), 'testFailure', 'Agilité', 8)]),
+    ]),
     hint('Retourne la feuille ce soir.'),
   ];
   sheet.faces[3].blocks = [
@@ -107,30 +112,31 @@ function day1(): Sheet {
 
 function days23(): Sheet {
   const sheet = createSheet('double', 'day', [2, 3]);
+  const sentinelle = enemy({
+    name: 'Sentinelle',
+    hp: 5,
+    attack: text('2d6 + Force ≥ 7 inflige 2 dégâts.'),
+    intentDie: '1d6',
+    intentNote: 'à lancer après ton action',
+    intents: [
+      intent('1–2', rich('Elle crie. Au deuxième cri, coche ', lm('Camp alerté', L.alerte), '.')),
+      intent('3–4', text('Coup de gourdin : tu perds 2 PV.'), 2),
+      intent('5–6', text('Elle recule et ne fait rien.')),
+    ],
+    combat: { stat: 'Force', threshold: 7, damage: 2, variant: null, preparation: null },
+  });
   sheet.faces[0].blocks = [
     dayHeader(2, "L'approche", '', '◌'),
     createBlock('pageTitle', { text: 'Le Gué-Noir' }),
     step('Reconnaître le camp', [
-      para("Six huttes sur pilotis autour d'une cage, reliées par des passerelles. Choisis ", bold('une'), ' façon de reconnaître le camp :'),
-      list(
-        rich(bold('Observer'), ' depuis les roseaux : ', testTag('Esprit', 8), '. Réussite : coche ', lm('Relève de la garde', L.releve), '.'),
-        rich(bold('Capturer une sentinelle'), ' : combat. Victoire : coche ', lm('Mot de passe', L.passe), '.'),
-        rich(bold('Contourner par les roseaux'), ' : +2 fatigue, coche ', lm('Chemin des roseaux', L.roseaux), '.'),
+      choice(
+        rich("Six huttes sur pilotis autour d'une cage, reliées par des passerelles. Choisis ", bold('une'), ' façon de reconnaître le camp :'),
+        option(rich(bold('Observer'), ' depuis les roseaux : ', testTag('Esprit', 8), '. Réussite : coche ', lm('Relève de la garde', L.releve), '.'), onTest(gives(L.releve), 'testSuccess', 'Esprit', 8)),
+        option(rich(bold('Capturer une sentinelle'), ' : combat. Victoire : coche ', lm('Mot de passe', L.passe), '.'), { ...gives(L.passe), condition: { kind: 'combatWin', enemy: sentinelle.id } }),
+        option(rich(bold('Contourner par les roseaux'), ' : +2 fatigue, coche ', lm('Chemin des roseaux', L.roseaux), '.'), sure(gives('game:fatigue', 'resource', '2')), sure(gives(L.roseaux))),
       ),
-    ], [onTest(gives(L.releve), 'testSuccess', 'Esprit', 8), { ...gives(L.passe), condition: { kind: 'combatWin', enemy: 'Sentinelle' } }, gives(L.roseaux)]),
-    enemy({
-      name: 'Sentinelle',
-      hp: 5,
-      attack: text('2d6 + Force ≥ 7 inflige 2 dégâts.'),
-      intentDie: '1d6',
-      intentNote: 'à lancer après ton action',
-      intents: [
-        intent('1–2', rich('Elle crie. Au deuxième cri, coche ', lm('Camp alerté', L.alerte), '.')),
-        intent('3–4', text('Coup de gourdin : tu perds 2 PV.'), 2),
-        intent('5–6', text('Elle recule et ne fait rien.')),
-      ],
-      combat: { stat: 'Force', threshold: 7, damage: 2, variant: null, preparation: null },
-    }),
+    ]),
+    sentinelle,
     endBanner('Fin du jour 2', NO_FIRE),
     nightList(CAMP_NIGHT),
   ];
@@ -150,13 +156,13 @@ function days23(): Sheet {
   ];
   sheet.faces[2].blocks = [
     step('Une journée pour te préparer', [
-      para('Choisis ', bold('une'), ' action :'),
-      list(
-        rich(bold('Poser des pièges'), ' sur les passerelles (il faut une corde) : coche ', lm('Pièges posés', L.pieges), '.'),
-        rich(bold('Te reposer'), ' dans les roseaux : −3 fatigue, +2 PV.'),
-        rich(bold("Libérer l'otage isolé"), ", gardé dans une barque à l'écart : ", testTag('Agilité', 9), ' (Chemin des roseaux : +2). Réussite : coche 1 otage « sauvé ». Échec : coche ', lm('Camp alerté', L.alerte), '.'),
+      choice(
+        rich('Choisis ', bold('une'), ' action :'),
+        option(rich(bold('Poser des pièges'), ' sur les passerelles (il faut une corde) : coche ', lm('Pièges posés', L.pieges), '.'), requires('game:corde', 'resource'), sure(gives(L.pieges))),
+        option(rich(bold('Te reposer'), ' dans les roseaux : −3 fatigue, +2 PV.'), sure(consumes('game:fatigue', '3')), sure(gives('game:pv', 'resource', '2'))),
+        option(rich(bold("Libérer l'otage isolé"), ", gardé dans une barque à l'écart : ", testTag('Agilité', 9), ' (Chemin des roseaux : +2). Réussite : coche 1 otage « sauvé ». Échec : coche ', lm('Camp alerté', L.alerte), '.'), requires(L.roseaux), onTest(gives(T.sauves, 'track', '1'), 'testSuccess', 'Agilité', 9), onTest(gives(L.alerte), 'testFailure', 'Agilité', 9)),
       ),
-    ], [gives(L.pieges), requires(L.roseaux), onTest(gives(T.sauves, 'track', '1'), 'testSuccess', 'Agilité', 9), onTest(gives(L.alerte), 'testFailure', 'Agilité', 9)]),
+    ]),
     endBanner('Fin du jour 3', NO_FIRE),
     nightList(CAMP_NIGHT),
     hint('Retourne la feuille au réveil.'),
@@ -181,24 +187,18 @@ function day4(): Sheet {
     dayHeader(4, 'Le camp', '', '✕'),
     createBlock('pageTitle', { text: "L'assaut" }),
     step('Choisis ton approche', [
-      list(
-        rich(
+      choice(
+        [],
+        option(rich(
           bold('La discrétion'),
           ' : ',
           testTag('Agilité', 9),
           " (Relève de la garde : −2 au ND, Chemin des roseaux : +2). Chaque échec barre 1 otage ; tu peux recommencer jusqu'à deux fois. Réussite : ouvre la cage, coche tous les otages restants « sauvés ».",
-        ),
-        rich(bold('La force'), ' : combat contre les bandits. Avec ', hubLm('Estime du Guet', 'sa-estime-guet'), ', deux gardes t\'accompagnent : chaque bandit commence avec 3 PV de moins. Victoire : ouvre la cage.'),
-        rich(bold('Le mot de passe'), ' (', lm('Mot de passe', L.passe), ") : tu entres comme un des leurs. Aucun test, mais la Pie t'attend dans sa hutte."),
-        rich(bold("L'invitation"), ' (', lm('Invitation', L.invitation), ") : Gaspard te mène à la Pie. Pas de combat aujourd'hui."),
+        ), requires(L.releve), requires(L.roseaux), onTest(gives(T.perdus, 'track', '1'), 'testFailure', 'Agilité', 9), onTest(gives(T.sauves, 'track', '4'), 'testSuccess', 'Agilité', 9)),
+        option(rich(bold('La force'), ' : combat contre les bandits. Avec ', hubLm('Estime du Guet', 'sa-estime-guet'), ', deux gardes t\'accompagnent : chaque bandit commence avec 3 PV de moins. Victoire : ouvre la cage.'), hubRequires('sa-estime-guet')),
+        option(rich(bold('Le mot de passe'), ' (', lm('Mot de passe', L.passe), ") : tu entres comme un des leurs. Aucun test, mais la Pie t'attend dans sa hutte."), requires(L.passe)),
+        option(rich(bold("L'invitation"), ' (', lm('Invitation', L.invitation), ") : Gaspard te mène à la Pie. Pas de combat aujourd'hui."), requires(L.invitation)),
       ),
-    ], [
-      requires(L.releve),
-      onTest(gives(T.perdus, 'track', '1'), 'testFailure', 'Agilité', 9),
-      onTest(gives(T.sauves, 'track', '4'), 'testSuccess', 'Agilité', 9),
-      hubRequires('sa-estime-guet'),
-      requires(L.passe),
-      requires(L.invitation),
     ]),
     enemy({
       name: 'Bandits',
@@ -239,8 +239,9 @@ function day5(): Sheet {
     createBlock('pageTitle', { text: 'La Pie' }),
     step('Sur la passerelle', [
       para("La Pie t'attend, dague à la main, les derniers otages derrière elle. « La Guilde a coupé les salaires de moitié. Ces hommes travaillaient pour rien. Moi, je leur rends leur part. »"),
-      list(
-        rich(
+      choice(
+        [],
+        option(rich(
           bold('Parler'),
           ' (seulement avec ',
           hubLm('Message de la Pie', 'sa-message-pie'),
@@ -252,13 +253,13 @@ function day5(): Sheet {
           creuxval('La mine', 'fermée', CREUXVAL.mine),
           ', car elle vient de Creuxval et a tout perdu avec la mine. Réussite : elle libère les otages restants et rejoint les Vasières. Échec : combat.',
         ),
-        rich(bold('Combattre'), '.'),
+          hubRequires('sa-message-pie'),
+          requires(L.invitation),
+          { verb: 'requires', target: { kind: 'echo', id: CREUXVAL.mine, outcome: 'fermée', pack: CREUXVAL.id }, quantity: '', certainty: 'possible' },
+          onTest(gives(T.sauves, 'track', '4'), 'testSuccess', 'Esprit', 9),
+        ),
+        option(rich(bold('Combattre'), '.')),
       ),
-    ], [
-      hubRequires('sa-message-pie'),
-      requires(L.invitation),
-      { verb: 'requires', target: { kind: 'echo', id: CREUXVAL.mine, outcome: 'fermée', pack: CREUXVAL.id }, quantity: '', certainty: 'possible' },
-      onTest(gives(T.sauves, 'track', '4'), 'testSuccess', 'Esprit', 9),
     ]),
     enemy({
       name: 'La Pie',

@@ -8,6 +8,10 @@ import { detachBlock } from '../src/model/library';
 import { createBlock, createPack, moveEffectToOption, setOptionEffects } from '../src/model/pack';
 import { text } from '../src/model/richtext';
 import { simulateHub } from '../src/model/simulation';
+import { buildStepMap } from '../src/model/stepmap';
+import { gueNoirPack } from '../src/samples/campaign/guenoir';
+import { varletPack } from '../src/samples/campaign/varlet';
+import { examplePack } from '../src/samples/creuxval/pack';
 import type { Block, BlockOf, Effect, EffectVerb, Pack, RichText } from '../src/model/types';
 
 const OR = 'game:or';
@@ -95,5 +99,36 @@ describe('effects by option', () => {
     pack.sheets.find((s) => s.role === 'event')!.faces[0].blocks = [{ ...createBlock('step', { title: 'x' }), children: [choice] } as Block];
     const or = simulateHub(pack, 200).series.find((s) => s.key === OR)!;
     expect(or.points[0]).toEqual({ low: 12, mid: 12, high: 12 });
+  });
+});
+
+describe('the example packs', () => {
+  const blocks = (pack: Pack): Block[] => {
+    const out: Block[] = [];
+    const go = (b: Block) => (out.push(b), b.children?.forEach(go));
+    for (const s of [...pack.sheets, pack.folder]) s.faces.forEach((f) => f.blocks.forEach(go));
+    return out;
+  };
+  const choices = (pack: Pack) => blocks(pack).filter((b): b is BlockOf<'choice'> => b.type === 'choice');
+
+  it('Creuxval declares the 3 gold of the map and the 3 PV of the rest; the map keeps the gold on hover and leaves the PV out', () => {
+    const pack = examplePack();
+    expect(choices(pack)[0].params.options[1].effects![0]).toMatchObject({ verb: 'consumes', target: { id: OR }, quantity: '3', certainty: 'always' });
+    const map = buildStepMap(pack);
+    const rows = map.groups.flatMap((g) => g.rows);
+    const first = map.columns.find((c) => c.number === 1)!.stepId;
+    const gold = rows.find((r) => r.label === 'Or')!;
+    expect(gold.cells.get(first)).toEqual({ kind: 'mark', mark: 'consumes' });
+    expect(gold.notes!.get(first)).toBe('−3');
+    expect(rows.some((r) => r.label === 'PV')).toBe(false);
+  });
+
+  it('the expeditions write their choices with a Choix, and each fight condition points to an enemy of the pack', () => {
+    expect(choices(gueNoirPack())).toHaveLength(6);
+    expect(choices(varletPack())).toHaveLength(2);
+    for (const pack of [gueNoirPack(), varletPack()]) {
+      const enemies = blocks(pack).filter((b) => b.type === 'enemy').map((b) => b.id);
+      for (const e of blocks(pack).flatMap(declaredEffects)) if (e.condition && 'enemy' in e.condition) expect(enemies).toContain(e.condition.enemy);
+    }
   });
 });

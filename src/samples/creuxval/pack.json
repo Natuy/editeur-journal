@@ -867,7 +867,7 @@
                                 "kind": "resource",
                                 "id": "game:or"
                               },
-                              "quantity": "",
+                              "quantity": "3",
                               "certainty": "possible"
                             },
                             {
@@ -908,7 +908,7 @@
                                 "kind": "resource",
                                 "id": "game:or"
                               },
-                              "quantity": "",
+                              "quantity": "3",
                               "certainty": "always"
                             },
                             {
@@ -2894,6 +2894,15 @@
                             }
                           ],
                           "effects": [
+                            {
+                              "verb": "gives",
+                              "target": {
+                                "kind": "resource",
+                                "id": "game:pv"
+                              },
+                              "quantity": "3",
+                              "certainty": "always"
+                            },
                             {
                               "verb": "consumes",
                               "target": {
