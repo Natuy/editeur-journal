@@ -6,8 +6,8 @@
  * the day, then draws its visits among the open locations (one on day 1,
  * two the other days): the recto at the first visit, the verso after. A
  * campaign plays the hub, then each expedition and its return, in every
- * order of the expeditions: the second one has its « ordre libre » (« +2 PV »
- * read in its text adds to each enemy).
+ * order of the expeditions, which are the same whatever the order: the
+ * figures show how much easier the second one is.
  *
  * The rules are the prototype's, as on the rest of the balance page:
  * - an effect without condition happens always (certain) or one time in two
@@ -61,8 +61,8 @@ interface Segment {
 }
 
 function linearSegments(pack: Pack): Segment[] {
-  // The chemise's review face is read before the return.
-  const sheets = [...pack.sheets.filter((s) => s.role !== 'return'), pack.folder, ...pack.sheets.filter((s) => s.role === 'return')];
+  // The chemise's review face is read before the return. The replacement sheets are read in the hub, only if it is visited again.
+  const sheets = [...pack.sheets.filter((s) => s.role !== 'return' && s.role !== 'replacement'), pack.folder, ...pack.sheets.filter((s) => s.role === 'return')];
   const out: Segment[] = [];
   for (const sheet of sheets) {
     let day: number | undefined;
@@ -168,9 +168,9 @@ class Play {
       } else if (e.verb === 'gives' || this.rnd() < 0.5) this.set(key, this.get(key) + n);
     }
   }
-  fight(enemy: EnemyReading, hpBonus: number): void {
+  fight(enemy: EnemyReading): void {
     const stat = this.get(STAT_IDS[enemy.attack!.stat] ?? 'game:force') || 1;
-    const result = playFight({ ...enemy, hp: enemy.hp + hpBonus }, { pv: this.get('game:pv'), stat, rollModifier: 0, damageBonus: 0, variant: false, preparation: false }, this.rnd);
+    const result = playFight(enemy, { pv: this.get('game:pv'), stat, rollModifier: 0, damageBonus: 0, variant: false, preparation: false }, this.rnd);
     this.set('game:pv', result.won ? result.pv : 0);
   }
   night(pack: Pack, event: Extract<SimEvent, { kind: 'night' }>): void {
@@ -182,10 +182,10 @@ class Play {
       if (take) this.effects(pack, (event.effects.get(row) ?? []).map((e) => ({ ...e, certainty: 'always' })));
     }
   }
-  run(pack: Pack, events: SimEvent[], hpBonus = 0): void {
+  run(pack: Pack, events: SimEvent[]): void {
     for (const ev of events) {
       if (ev.kind === 'effects') this.effects(pack, ev.effects);
-      else if (ev.kind === 'fight') this.fight(ev.enemy, hpBonus);
+      else if (ev.kind === 'fight') this.fight(ev.enemy);
       else this.night(pack, ev);
     }
   }
@@ -303,12 +303,6 @@ export function simulateHub(pack: Pack, runs = 1000, seed = 1): Simulation {
   return rec.result(names, runs, (k) => touched.has(k));
 }
 
-/** « si tu as déjà fini une expédition…, chaque ennemi a +2 PV » → 2. */
-export function freeOrderHpBonus(pack: Pack): number {
-  const m = /\+\s*(\d+)\s*PV/i.exec(pack.freeOrder);
-  return m ? Number(m[1]) : 0;
-}
-
 function permutations<T>(items: T[]): T[][] {
   if (items.length <= 1) return [items];
   return items.flatMap((x, i) => permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [x, ...rest]));
@@ -339,15 +333,14 @@ export function simulateCampaign(hub: Pack, expeditions: Pack[], runs = 1000, se
       rec.start();
       playHub(play, hub, plan);
       rec.record(short(hub), play);
-      order.forEach((exp, rank) => {
+      order.forEach((exp) => {
         play.open(exp);
-        const bonus = rank > 0 ? freeOrderHpBonus(exp) : 0;
         const segs = segments.get(exp.id)!;
-        play.run(exp, segs.filter((s) => s.group !== 'Retour').flatMap((s) => s.events), bonus);
+        play.run(exp, segs.filter((s) => s.group !== 'Retour').flatMap((s) => s.events));
         rec.record(short(exp), play);
         const back = segs.filter((s) => s.group === 'Retour');
         if (back.length) {
-          play.run(exp, back.flatMap((s) => s.events), bonus);
+          play.run(exp, back.flatMap((s) => s.events));
           rec.record(`${short(exp)} · retour`, play);
         }
       });

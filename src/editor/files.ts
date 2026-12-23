@@ -8,7 +8,7 @@
  *
  * Online storage (github.ts) reads and writes the same folders.
  */
-import { PACK_FILE_NAME, parse, serialize, toFile, usedImages, type PackFile } from '../model/file';
+import { PACK_FILE_NAME, parse, serialize, toFile, usedImages, type Migration, type ParsedPack } from '../model/file';
 import { parseGame, serializeGame, type Game } from '../model/game';
 import type { Pack } from '../model/types';
 import { blobToDataUrl, dataUrlToBlob, imageType, makeAsset, type Asset, type AssetMap } from './assets';
@@ -31,10 +31,12 @@ export interface LoadedPack {
   assets: Map<string, Asset>;
   /** Older schema version the pack was migrated from, to report once. */
   migratedFrom?: number;
+  notes?: Migration['notes'];
+  dropped?: Migration['dropped'];
 }
 
 /** Builds the pack and its assets from a parsed file and a way to read image files. */
-async function load(file: PackFile & { migratedFrom?: number }, readImage: (path: string) => Promise<Blob | undefined>): Promise<LoadedPack> {
+async function load(file: ParsedPack, readImage: (path: string) => Promise<Blob | undefined>): Promise<LoadedPack> {
   const assets = new Map<string, Asset>();
   const paths = new Set([...usedImages(file.pack), ...Object.keys(file.assets ?? {})]);
   for (const path of paths) {
@@ -42,7 +44,8 @@ async function load(file: PackFile & { migratedFrom?: number }, readImage: (path
     const blob = embedded ? await dataUrlToBlob(embedded) : await readImage(path);
     if (blob) assets.set(path, await makeAsset(blob, path));
   }
-  return file.migratedFrom ? { pack: file.pack, assets, migratedFrom: file.migratedFrom } : { pack: file.pack, assets };
+  const { migratedFrom, notes, dropped } = file;
+  return { pack: file.pack, assets, ...(migratedFrom ? { migratedFrom, notes, dropped } : {}) };
 }
 
 // ---- Campaigns ----

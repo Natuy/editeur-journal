@@ -8,7 +8,7 @@ import { otherPack, type CampaignIndex } from './campaign';
 import { ownEffects, printFaceName, printSheetName } from './hub';
 import { GAME_RESOURCES } from './data';
 import { richTexts } from './effects';
-import { readingSheets, sheetEvent, sheetLocation, stepNumbers } from './pack';
+import { readingSheets, sheetEvent, sheetLocation, stepNumbers, stepPrefix } from './pack';
 import { toPlain } from './richtext';
 import type { Block, Effect, EffectVerb, Pack, Sheet } from './types';
 
@@ -68,6 +68,7 @@ export function groupOf(sheet: Sheet, day: number | undefined): string {
   if (sheet.role === 'location') return 'Lieux';
   if (sheet.role === 'event') return 'Événements';
   if (sheet.role === 'return') return 'Retour';
+  if (sheet.role === 'replacement') return 'Remplacements';
   return day !== undefined ? `Jour ${day}` : sheet.days.length ? `Jour ${sheet.days[0]}` : 'Jour';
 }
 
@@ -104,7 +105,7 @@ export function stepUnits(pack: Pack): StepUnit[] {
               group: groupOf(sheet, day),
               sheetId: sheet.id,
               faceIndex,
-              ...(sheet.role === 'return' ? { label: `R${numbers.get(block.id)}` } : {}),
+              ...(stepPrefix(sheet) ? { label: `${stepPrefix(sheet)}${numbers.get(block.id)}` } : {}),
             },
             blocks: [...pending, block],
           };
@@ -296,7 +297,6 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
   const quests = new RowSet(() => '');
   const landmarks = new RowSet(() => '');
   const echoes = new RowSet(() => '');
-  const states = new RowSet(() => '');
   /** Rows of the other packs, by pack: « Repères de Salicorne ». */
   const elsewhere = new Map<string, { title: string; rows: RowSet }>();
   const resourceList = [...GAME_RESOURCES, ...data.resources];
@@ -312,28 +312,21 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
       if (t.pack) {
         const other = otherPack(campaign, t.pack);
         if (!other) continue;
-        const what = { landmark: 'Repères', resource: 'Ressources', echo: 'Échos', state: 'États', track: 'Pistes', questStep: 'Quêtes' }[t.kind];
+        const what = { landmark: 'Repères', resource: 'Ressources', echo: 'Échos', track: 'Pistes', questStep: 'Quêtes' }[t.kind];
         const key = `${t.pack}\u0000${t.kind}`;
         const set = elsewhere.get(key) ?? elsewhere.set(key, { title: `${what} ${ofName(other.shortTitle)}`, rows: new RowSet(() => '') }).get(key)!;
         const d = other.data;
         let label: string | undefined;
         if (t.kind === 'landmark') label = d.landmarks.find((x) => x.id === t.id)?.name;
         else if (t.kind === 'resource') label = d.resources.find((x) => x.id === t.id)?.name;
-        else if (t.kind === 'echo' || t.kind === 'state') {
-          const item = (t.kind === 'echo' ? d.echoes : d.hubStates).find((x) => x.id === t.id);
+        else if (t.kind === 'echo') {
+          const item = d.echoes.find((x) => x.id === t.id);
           if (item) label = `${item.subject} : ${orList(item.outcomes)}`;
           if (t.outcome) note = t.outcome;
         }
         if (!label) continue;
         row = set.rows.row(t.id, seen++);
         row.label = label;
-      } else if (t.kind === 'state') {
-        const i = data.hubStates.findIndex((x) => x.id === t.id);
-        if (i < 0) continue;
-        const state = data.hubStates[i];
-        row = states.row(t.id, i);
-        row.label = `${state.subject} : ${orList(state.outcomes)}`;
-        if (t.outcome) note = t.outcome;
       } else if (t.kind === 'resource') {
         const i = resourceList.findIndex((r) => r.id === t.id);
         if (i < 0) continue;
@@ -385,7 +378,6 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
     { title: 'Quêtes', rows: [...tracks.list(), ...quests.list()] },
     { title: 'Repères du pack', rows: landmarks.list() },
     { title: 'Échos (dos de la chemise)', rows: echoes.list() },
-    { title: 'États du hub (dos de la chemise)', rows: states.list() },
     ...[...elsewhere.values()].map((g) => ({ title: g.title, rows: g.rows.list() })),
   ].filter((g) => g.rows.length);
   return { columns: units.map((u) => u.column), groups };

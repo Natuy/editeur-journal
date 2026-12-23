@@ -41,8 +41,6 @@ export const hubRequires = (id: string): Effect => ({ verb: 'requires', target: 
 export const consumes = (id: string, quantity: string, kind: Effect['target']['kind'] = 'resource'): Effect => ({ verb: 'consumes', target: { kind, id }, quantity, certainty: 'possible' });
 export const onTest = (effect: Effect, kind: 'testSuccess' | 'testFailure', stat: string, nd: number): Effect => ({ ...effect, condition: { kind, stat, nd } });
 export const gold = (verb: 'gives' | 'consumes', quantity: string): Effect => ({ verb, target: { kind: 'resource', id: 'game:or' }, quantity, certainty: 'possible' });
-/** A state of Salicorne, set (« Donne ») or read (« Requiert ») by an expedition. */
-export const hubState = (verb: 'gives' | 'requires', id: string, outcome: string): Effect => ({ verb, target: { kind: 'state', id, outcome, pack: SALICORNE.id }, quantity: '', certainty: 'possible' });
 /** An echo of Salicorne, ticked by a return. */
 export const hubEcho = (id: string, outcome: string): Effect => ({ verb: 'gives', target: { kind: 'echo', id, outcome, pack: SALICORNE.id }, quantity: '', certainty: 'possible' });
 export const hp = (quantity: string): Effect => ({ verb: 'consumes', target: { kind: 'resource', id: 'game:pv' }, quantity, certainty: 'possible' });

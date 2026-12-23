@@ -12,7 +12,7 @@ import { allowedTypes, checkFace, surfaceOf } from '../model/placement';
 import { newId } from '../model/ids';
 import { linkBlock, linkData, refIndex } from '../model/refs';
 import { setText, type TextEntry, type TextValue } from '../model/texts';
-import type { Block, BlockType, DataRef, Effect, Pack, PackData, PackType, SheetRole, TemplateId } from '../model/types';
+import type { Block, BlockType, DataRef, Effect, Pack, PackData, PackType, ReplacementCondition, SheetRole, TemplateId } from '../model/types';
 import { revokeAll, type AssetMap } from './assets';
 import { campaignIndexOf, getState, pack, PANEL_WIDTH, saveLayout, setState, type ViewRef } from './store';
 
@@ -384,6 +384,17 @@ export function addEventSheet(): void {
 
 export function setSheetItem(sheetId: string, item: string): void {
   apply(ops.updateSheet(pack(), sheetId, { item }));
+}
+
+/** Location of the hub a replacement sheet is for; its number and name are kept, for when the hub is absent. */
+export function setReplacedLocation(sheetId: string, item: string): void {
+  const hub = pack().links.hub;
+  const location = hub ? campaignIndexOf()?.packs.get(hub.pack)?.data.locations.find((l) => l.id === item) : undefined;
+  apply(ops.updateSheet(pack(), sheetId, { item, location: location && ops.replacedLocation(location) }));
+}
+
+export function setReplacementCondition(sheetId: string, condition: ReplacementCondition | undefined): void {
+  apply(ops.updateSheet(pack(), sheetId, { condition }));
 }
 
 export function setSheetName(sheetId: string, name: string): void {

@@ -125,7 +125,7 @@ function PackSelect(props: { label: string; value: PackLink | null; others: { id
   );
 }
 
-/** Campaign fields of the pack sheet: short title, dependencies, « ordre libre ». */
+/** Campaign fields of the pack sheet: short title, dependencies. */
 export function PackCampaignFields({ pack }: { pack: Pack }) {
   const index = useStore((s) => campaignIndexOf(s));
   const campaign = useStore((s) => s.campaign);
@@ -151,14 +151,6 @@ export function PackCampaignFields({ pack }: { pack: Pack }) {
           Expéditions liées.
         </p>
       )}
-      <TextField
-        label="Ordre libre : ce qui change si le pack est joué en second"
-        multiline
-        value={pack.freeOrder}
-        placeholder="si tu as déjà fini une expédition depuis Salicorne, chaque ennemi a +2 PV."
-        onChange={(v) => actions.updatePack({ freeOrder: v }, 'freeOrder')}
-      />
-      <p class="muted small">Repris sur la face défaite de la chemise et dans les blocs ennemis qui cochent « Rappeler l'ordre libre ».</p>
     </div>
   );
 }

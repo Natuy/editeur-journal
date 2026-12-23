@@ -8,10 +8,10 @@ import './styles/player.css';
 import './styles/app.css';
 
 import { h, render } from 'preact';
-import { loadPack, redo, showPage, undo } from './editor/actions';
+import { loadPack, notify, redo, showPage, undo } from './editor/actions';
 import { restore, startAutosave } from './editor/autosave';
 import { restoreCampaign } from './editor/campaign';
-import { save } from './editor/fileActions';
+import { migrationNotice, save } from './editor/fileActions';
 import { loadSavedGame, startGameSave } from './editor/game';
 import { getState, setState } from './editor/store';
 import { App } from './editor/ui/App';
@@ -66,6 +66,8 @@ async function start(): Promise<void> {
     const { pack, assets } = await loadExample();
     loadPack(pack, assets);
   }
+  const migrated = saved && migrationNotice(saved.migrated);
+  if (migrated) notify(`Travail en cours repris.${migrated}`);
   startAutosave();
   startGameSave();
   render(h(App, null), document.getElementById('app')!);

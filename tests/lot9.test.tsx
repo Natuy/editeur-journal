@@ -5,7 +5,7 @@ import { campaignIndex } from '../src/model/campaign';
 import { runChecks } from '../src/model/checks';
 import { enemyCard } from '../src/model/enemies';
 import { faceDirectory } from '../src/model/hub';
-import { createBlock, createPack, returnSteps, stepNumbers } from '../src/model/pack';
+import { createBlock, apartSteps, createPack, stepNumbers } from '../src/model/pack';
 import { SURFACE_ALLOWED } from '../src/model/placement';
 import { refIndex } from '../src/model/refs';
 import type { Block, Pack, Sheet } from '../src/model/types';
@@ -48,10 +48,10 @@ describe('return sheet', () => {
   it('numbers its steps R1, R2, apart from the steps of the days', () => {
     const numbers = stepNumbers(gueNoir);
     const steps = blocks(back(gueNoir), 'step');
-    expect(steps.map((s) => numbers.get(s.id))).toEqual([1, 2]);
-    expect(returnSteps(gueNoir).size).toBe(2);
+    expect(steps.map((s) => numbers.get(s.id))).toEqual([1, 2, 3]);
+    expect(apartSteps(gueNoir).size).toBe(3);
     expect(plain(render(gueNoir, back(gueNoir), 0))).toContain('R1 L\'arrivée');
-    expect(plain(render(gueNoir, back(gueNoir), 3))).toMatch(/^R2 Le tableau du Guet/);
+    expect(plain(render(gueNoir, back(gueNoir), 3))).toMatch(/^R3 Le tableau du Guet/);
     // A renvoi d'étape {§…} never points to a step of the return.
     expect([...refIndex(gueNoir).steps.values()].some((id) => steps.some((s) => s.id === id))).toBe(false);
   });
@@ -62,22 +62,8 @@ describe('return sheet', () => {
     expect(plain(render(gueNoir, back(gueNoir), 0, true))).toMatch(/^Retour à Salicorne · 2 jours/);
   });
 
-  it('lists the locations that changed, under the hub names', () => {
-    const text = plain(render(varlet, back(varlet), 1));
-    expect(text).toContain('Les lieux qui ont changé Lis ces encarts au lieu du verso habituel du lieu.');
-    expect(text).toContain("Maison Varlet : la récompense t'attend.");
-    expect(text).toContain('Guilde des Sauniers : (au port)');
-  });
-
-  it('falls back to the short name of the location when the label is empty', () => {
-    const pack = gueNoirPack();
-    const change = back(pack).faces[1].blocks[0] as Extract<Block, { type: 'locationChange' }>;
-    change.params.entries[3].label = '';
-    expect(plain(render(pack, back(pack), 1))).toContain('Les Vasières : si la Pie est ralliée');
-  });
-
   it('sleeps in town: the hub lodgings under « Où dors-tu ? »', () => {
-    const text = plain(render(gueNoir, back(gueNoir), 2));
+    const text = plain(render(gueNoir, back(gueNoir), 1));
     expect(text).toContain('Nuit du retour, jour 1');
     expect(text).toContain('Ration optionnelle +1 PV Où dors-tu ? Auberge (2 or)');
   });
@@ -95,7 +81,7 @@ describe('return sheet', () => {
   });
 
   it('is allowed the return components', () => {
-    expect(SURFACE_ALLOWED.returnFace).toEqual(expect.arrayContaining(['locationChange', 'tierTable', 'faceLink', 'sectionTitle', 'nightList']));
+    expect(SURFACE_ALLOWED.returnFace).toEqual(expect.arrayContaining(['tierTable', 'faceLink', 'sectionTitle', 'nightList']));
   });
 });
 
@@ -119,7 +105,7 @@ describe('Bloc ennemi', () => {
   });
 
   it('reminds a declared enemy in one line, where its card is', () => {
-    const text = plain(render(varlet, back(varlet), 2));
+    const text = plain(render(varlet, back(varlet), 1));
     expect(text).toContain("Salé errant (même carte qu'au jour 2) :");
     expect(text).not.toContain('Ton attaque');
   });
@@ -159,13 +145,6 @@ describe('table de paliers', () => {
 });
 
 describe('the expeditions in full', () => {
-  it('merge the free order into the rules of the defeat face', () => {
-    const text = plain(render(varlet, varlet.folder, 1));
-    expect(text).toContain("L'Éveil de l'aïeul : 3 cases.");
-    expect(text).toMatch(/plus le combat final est dur\. Ordre libre : si tu as déjà fini une expédition depuis Salicorne, chaque ennemi a \+2 PV\./);
-    expect(text.match(/Ordre libre/g)?.length).toBe(1);
-  });
-
   it('have neither error nor warning in the campaign', () => {
     for (const pack of [gueNoir, varlet]) expect(runChecks(pack, new Map(), campaign)).toEqual([]);
   });

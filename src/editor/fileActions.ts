@@ -1,7 +1,7 @@
 /** File menu actions: new, open, save, import, export, examples — for a pack opened alone or a campaign. */
 import { webExporter } from '../export/web';
 import { refreshCrossRefs } from '../model/campaign';
-import { FILE_VERSION } from '../model/file';
+import { FILE_VERSION, keepCitedOutcomes } from '../model/file';
 import { getGame } from '../model/game';
 import { createPack, PACK_TYPE_LABELS } from '../model/pack';
 import type { PackType } from '../model/types';
@@ -24,19 +24,21 @@ export function confirmDiscard(): boolean {
 }
 
 /** Reported once, when a pack made by an older version is opened: it is saved in the new format from then on. */
-export function migrationNotice(versions: (number | undefined)[]): string {
-  const old = versions.filter((v): v is number => v !== undefined);
+export function migrationNotice(packs: { migratedFrom?: number; notes?: string[] }[]): string {
+  const old = packs.flatMap((p) => (p.migratedFrom === undefined ? [] : [p.migratedFrom]));
+  const notes = [...new Set(packs.flatMap((p) => p.notes ?? []))];
   if (!old.length) return '';
   const n = old.length;
   return ` ${n > 1 ? `${n} packs venaient` : 'Ce pack venait'} d'une version précédente de l'éditeur (format ${Math.min(...old)}) : ${
     n > 1 ? 'ils ont été mis' : 'il a été mis'
-  } à jour au format ${FILE_VERSION}, sans rien changer à ${n > 1 ? 'leur' : 'son'} contenu. Enregistre pour garder le nouveau format.`;
+  } à jour au format ${FILE_VERSION}${notes.length ? '' : `, sans rien changer à ${n > 1 ? 'leur' : 'son'} contenu`}. ${notes.map((x) => `${x} `).join('')}Enregistre pour garder le nouveau format.`;
 }
 
 export function openCampaign(c: files.LoadedCampaign, folder?: FileSystemDirectoryHandle, from = ''): void {
   if (c.game) adoptGame(c.game);
+  const kept = keepCitedOutcomes(c.packs);
   loadCampaign(c.title, c.packs, folder);
-  const migrated = migrationNotice(c.packs.map((p) => p.migratedFrom));
+  const migrated = migrationNotice([...c.packs, { notes: kept }]);
   notify(`Campagne « ${c.title} » ouverte${from} : ${c.packs.length} pack${c.packs.length > 1 ? 's' : ''}.${migrated}`);
   // A migrated pack is not yet saved in the new format.
   if (migrated) setState({ dirty: true });
@@ -71,7 +73,7 @@ export async function openFolder(): Promise<void> {
       return;
     }
     loadPack(opened.pack, opened.assets, opened.folder);
-    notify(`Pack ouvert depuis le dossier « ${opened.folder.name} ».${migrationNotice([opened.migratedFrom])}`);
+    notify(`Pack ouvert depuis le dossier « ${opened.folder.name} ».${migrationNotice([opened])}`);
     if (opened.migratedFrom) setState({ dirty: true });
   } catch (e) {
     report(e);
@@ -137,7 +139,7 @@ export async function importFiles(list: FileList | null): Promise<void> {
       return;
     }
     loadPack(imported.pack, imported.assets);
-    notify(`Pack importé.${migrationNotice([imported.migratedFrom])}`);
+    notify(`Pack importé.${migrationNotice([imported])}`);
     if (imported.migratedFrom) setState({ dirty: true });
   } catch (e) {
     report(e);

@@ -327,8 +327,6 @@ function dataOptions(p: Pack, source: DataSource, campaign?: CampaignIndex): { v
       return p.data.echoes.map((e) => ({ value: e.id, label: e.subject }));
     case 'events':
       return p.data.events.map((e) => ({ value: e.id, label: `${e.code ? `${e.code} · ` : ''}${e.name} (jour ${e.day})` }));
-    case 'hubStates':
-      return p.data.hubStates.map((s) => ({ value: s.id, label: s.subject }));
     case 'packs':
       // Packs of the open campaign; an expedition already chosen stays listed under its stored title.
       return [

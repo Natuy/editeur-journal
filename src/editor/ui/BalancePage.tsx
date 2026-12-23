@@ -384,8 +384,8 @@ export function BalancePage() {
           <>
             <h3>La campagne, jouée 1 000 fois dans chaque ordre</h3>
             <p class="map-note">
-              « {campaignPacks.hub.shortTitle.trim() || campaignPacks.hub.title} », puis ses expéditions et leurs retours, dans chaque ordre. La
-              seconde expédition applique son ordre libre (« +N PV » à chaque ennemi). Chaque rencontre est jouée comme un combat, avec les PV du
+              « {campaignPacks.hub.shortTitle.trim() || campaignPacks.hub.title} », puis ses expéditions et leurs retours, dans chaque ordre. Une
+              expédition est la même quel que soit l’ordre : compare les deux pour voir si la seconde devient trop facile. Chaque rencontre est jouée comme un combat, avec les PV du
               moment : c’est le pire cas. Une défaite remet à la moitié des PV max.
             </p>
             {campaignRuns.map((run) => (

@@ -67,7 +67,7 @@ const TOOLS: { page: 'map' | 'landmarks' | 'balance' | 'checks' | 'text'; label:
 /** « double page », or the role of a sheet that is not a day sheet: « retour · double page ». */
 function sheetKind(sheet: Sheet): string {
   const pages = TEMPLATES[sheet.template].id === 'double' ? 'double page' : 'simple page';
-  return sheet.role === 'return' ? `retour · ${pages}` : pages;
+  return sheet.role === 'return' ? `retour · ${pages}` : sheet.role === 'replacement' ? 'nouvelle feuille' : pages;
 }
 
 /**
@@ -166,9 +166,19 @@ function AddSheets() {
         <>
           <SkeletonMenu />
           {type === 'expedition' && (
-            <button type="button" class="small" title="Feuille double page jouée de retour au hub" onClick={() => actions.addSheet('double', 'return')}>
-              + Retour
-            </button>
+            <>
+              <button type="button" class="small" title="Feuille double page jouée de retour au hub" onClick={() => actions.addSheet('double', 'return')}>
+                + Retour
+              </button>
+              <button
+                type="button"
+                class="small"
+                title="Nouvelle feuille d'un lieu du hub, qui remplace l'ancienne au retour : pour les expéditions qui bouleversent un lieu"
+                onClick={() => actions.addSheet('single', 'replacement')}
+              >
+                + Remplacement
+              </button>
+            </>
           )}
         </>
       )}

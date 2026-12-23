@@ -10,7 +10,7 @@ import * as actions from '../actions';
 import { addDefeatFromLibrary, exportGame, importGame, library, publishPackEchoes, removeFromLibrary, resetCharacterFlap, saveBlockToLibrary, saveDefeatToLibrary } from '../game';
 import { LIBRARY_TYPES } from '../../model/library';
 import { getGame } from '../../model/game';
-import { useStore } from '../store';
+import { campaignIndexOf, useStore } from '../store';
 import { EffectsEditor } from './Effects';
 import { PackCampaignFields } from './Campaign';
 import { FieldEditor, ListField, NumberField, RefTextField, TextField, visibleFields } from './Fields';
@@ -275,6 +275,7 @@ const ROLE_NOTES: Partial<Record<SheetRole, string>> = {
   location: 'Recto à la première visite, verso aux visites suivantes ; les lieux se visitent dans n’importe quel ordre.',
   event: 'Rattachée à un jour du calendrier : recto lu ce jour-là avant la première visite, verso le lendemain matin.',
   return: 'Appartient à l’expédition mais se joue dans le hub, au retour.',
+  replacement: 'Prend la place d’une feuille de lieu du hub au retour de l’expédition. Pour un petit changement, fais plutôt réagir la feuille du hub à un écho.',
 };
 
 /** Choice of the location or event a sheet is for. */
@@ -292,6 +293,68 @@ function ItemSelect(props: { label: string; value?: string; items: { id: string;
       </select>
       <p class="muted small">{props.note}</p>
     </div>
+  );
+}
+
+/** Replacement sheet: the hub's location it is for, and the outcome of an echo it depends on, if any. */
+function ReplacementFields({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
+  const campaign = useStore((s) => campaignIndexOf(s));
+  const hub = pack.links.hub ? campaign?.packs.get(pack.links.hub.pack) : undefined;
+  const items = [...(hub?.data.locations ?? [])].sort((a, b) => a.number - b.number).map((l) => ({ id: l.id, label: `${l.number} · ${l.name}` }));
+  // The hub is absent, or no longer has the location: the choice stays shown under the name kept.
+  if (sheet.item && !items.some((i) => i.id === sheet.item)) items.push({ id: sheet.item, label: `${sheet.location ? `${sheet.location.number} · ${sheet.location.name}` : '?'} (${hub ? 'supprimé' : 'hub absent'})` });
+  const outcomes = (data: PackData | undefined, group: string, other?: string) =>
+    (data?.echoes ?? []).flatMap((e) =>
+      e.outcomes.map((outcome) => ({ group, label: `${e.subject} : ${outcome}`, condition: { ...(other ? { pack: other } : {}), id: e.id, outcome, subject: e.subject } })),
+    );
+  const choices = [...outcomes(pack.data, 'Échos de cette expédition'), ...outcomes(hub?.data, `Échos de ${hub?.shortTitle ?? 'la ville'}`, hub?.id)];
+  const keyOf = (c: Sheet['condition']) => (c ? JSON.stringify([c.pack ?? '', c.id, c.outcome]) : '');
+  const current = keyOf(sheet.condition);
+  return (
+    <>
+      <ItemSelect
+        label="Lieu remplacé"
+        value={sheet.item}
+        items={items}
+        onChange={(id) => actions.setReplacedLocation(sheet.id, id)}
+        note={
+          !pack.links.hub
+            ? 'Choisis d’abord le hub dont part ce pack, dans la fiche du pack.'
+            : hub
+              ? 'La feuille garde le numéro et le nom du lieu. La consigne de remplacement s’écrit toute seule sur la feuille de retour.'
+              : 'Le hub n’est pas ouvert : ouvre la campagne pour choisir un lieu.'
+        }
+      />
+      <div class="field">
+        <label for="sheet-condition">Condition (facultative)</label>
+        <select
+          id="sheet-condition"
+          value={current}
+          onChange={(e) => {
+            const key = e.currentTarget.value;
+            actions.setReplacementCondition(sheet.id, choices.find((c) => keyOf(c.condition) === key)?.condition);
+          }}
+        >
+          <option value="">Aucune : remplace à chaque retour</option>
+          {current && !choices.some((c) => keyOf(c.condition) === current) && (
+            <option value={current}>
+              {sheet.condition!.subject} : {sheet.condition!.outcome} (introuvable)
+            </option>
+          )}
+          {[...new Set(choices.map((c) => c.group))].map((group) => (
+            <optgroup key={group} label={group}>
+              {choices
+                .filter((c) => c.group === group)
+                .map((c) => (
+                  <option key={keyOf(c.condition)} value={keyOf(c.condition)}>
+                    {c.label}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+    </>
   );
 }
 
@@ -359,6 +422,7 @@ function SheetPanel({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
           note="Numéro, nom, symbole de défaite et condition d'accès se déclarent dans « Données du pack », rubrique Lieux."
         />
       )}
+      {sheet.role === 'replacement' && <ReplacementFields sheet={sheet} pack={pack} />}
       {sheet.role === 'event' && (
         <ItemSelect
           label="Événement"

@@ -11,8 +11,8 @@ import { CATALOG } from './catalog';
 import { emptyData } from './data';
 import { newId } from './ids';
 import { characterFlapCopy } from './game';
-import { allSheets, createFolder, createQuestFlap, defaultNightRows } from './pack';
-import { PACK_TYPES, type Block, type Pack, type RichText } from './types';
+import { allSheets, createBlock, createFolder, createQuestFlap, defaultNightRows } from './pack';
+import { PACK_TYPES, type Block, type Effect, type Pack, type RichText } from './types';
 
 export const FILE_KIND = 'editeur-journal/pack';
 /**
@@ -25,8 +25,10 @@ export const FILE_KIND = 'editeur-journal/pack';
  * 5: hubs and expeditions (lot 7): pack type, sheet roles reference,
  * location, event and return, locations, events, hub states, enemies and
  * linked expeditions, free defeat symbols.
+ * 6: echoes and replacements (lot 11): the hub states become echoes, the
+ * « ordre libre » an ordinary rule; replacement sheets.
  */
-export const FILE_VERSION = 5;
+export const FILE_VERSION = 6;
 export const PACK_FILE_NAME = 'pack.json';
 export const IMAGES_DIR = 'images';
 
@@ -42,7 +44,22 @@ export interface PackFile {
 }
 
 /** A parsed pack file; `migratedFrom`: the older schema version it was migrated from (reported once to the author). */
-export type ParsedPack = PackFile & { migratedFrom?: number };
+export type ParsedPack = PackFile & { migratedFrom?: number } & Migration;
+
+/** What a migration changed that the author should look at. */
+export interface Migration {
+  /** Sentences for the author. */
+  notes?: string[];
+  /** Start outcomes of former hub states, left out because nothing in the pack cites them (see keepCitedOutcomes). */
+  dropped?: DroppedOutcome[];
+}
+
+export interface DroppedOutcome {
+  echo: string;
+  outcome: string;
+  /** Its place among the outcomes. */
+  index: number;
+}
 
 export function toFile(pack: Pack, assets?: Record<string, string>): Omit<PackFile, 'pack'> & { pack: SavedPack } {
   const { characterFlap: _common, ...saved } = pack;
@@ -90,6 +107,7 @@ export function parse(json: string): ParsedPack {
   pack.folder ??= createFolder();
   pack.questFlap ??= createQuestFlap();
   pack.characterFlap = characterFlapCopy();
+  const migration = migrateV5(pack);
   declareDayTracks(pack);
   allSheets(pack).forEach((sheet, s) => {
     if (!Array.isArray(sheet.faces)) throw new PackFileError(`Feuille ${s + 1} sans faces.`);
@@ -98,7 +116,7 @@ export function parse(json: string): ParsedPack {
   const from = data.version ?? 1;
   data.version = FILE_VERSION;
   // Renvois written as text (« §12 », « jour 3 ») become real renvois.
-  return { ...data, pack: linkPack(pack), ...(from < FILE_VERSION ? { migratedFrom: from } : {}) };
+  return { ...data, pack: linkPack(pack), ...(from < FILE_VERSION ? { migratedFrom: from } : {}), ...migration };
 }
 
 /**
@@ -144,14 +162,13 @@ function migrateV2(pack: Pack): void {
 /**
  * Format 3 → 4 (lot 6): a pack made before campaigns stands alone. Nothing
  * of what it shows changes: no short title (the title is used), no
- * dependency, no « ordre libre », no shared resource. Its id is kept: the
+ * dependency, no shared resource. Its id is kept: the
  * packs of a campaign refer to it by that id.
  */
 function migrateV3(pack: Pack): void {
   pack.id ||= newId();
   pack.shortTitle ??= '';
   pack.links ??= { hub: null };
-  pack.freeOrder ??= '';
 }
 
 /**
@@ -170,6 +187,105 @@ function migrateV4(pack: Pack): void {
     delete links.expeditions;
   }
   if (pack.type === 'hub' && pack.folder) pack.folder.template = 'hubFolder';
+}
+
+/** Every object of a value, itself included. */
+function walkObjects(value: unknown, visit: (o: Record<string, unknown>) => void): void {
+  if (!value || typeof value !== 'object') return;
+  if (!Array.isArray(value)) visit(value as Record<string, unknown>);
+  Object.values(value).forEach((v) => walkObjects(v, visit));
+}
+
+/** Whether a pack cites an outcome of an echo: in an effect, or written in a text (« Crypte des Varlet : menaçante »). */
+function citesOutcome(pack: Pack, owner: string, echo: { id: string; subject: string }, outcome: string): boolean {
+  let found = false;
+  walkObjects(pack, (o) => {
+    const t = o.target as Effect['target'] | undefined;
+    if (t && typeof t === 'object' && t.kind === 'echo' && t.id === echo.id && (t.pack ?? pack.id) === owner && t.outcome === outcome) found = true;
+    if (Object.values(o).some((v) => typeof v === 'string' && v.includes(`${echo.subject} : ${outcome}`))) found = true;
+  });
+  return found;
+}
+
+/** Fields of format 5 that format 6 no longer has. */
+type PackV5 = Omit<Pack, 'data'> & { freeOrder?: string; data: Pack['data'] & { hubStates?: { id: string; subject: string; outcomes: string[]; start?: string }[] } };
+
+/**
+ * Format 5 → 6 (lot 11). A hub state becomes an echo with the same id: its
+ * lines, effects and references follow. Nothing ticked is now the situation
+ * at the start, so its start outcome is left out, unless the pack cites it.
+ * The « ordre libre » becomes the last rule of the defeat face, where it was
+ * printed, and a note of the enemies that recalled it.
+ */
+function migrateV5(saved: Pack): Migration {
+  const pack = saved as unknown as PackV5;
+  const notes: string[] = [];
+  const dropped: DroppedOutcome[] = [];
+  const freeOrder = pack.freeOrder?.trim() ?? '';
+  delete pack.freeOrder;
+
+  const visit = (b: Block) => {
+    const p = b.params as Record<string, unknown>;
+    if (b.type === 'echoLine') {
+      if (p.state) p.echo = p.state;
+      delete p.state;
+    }
+    if (b.type === 'enemy') {
+      if (p.freeOrder && freeOrder) p.groupNote = [String(p.groupNote ?? '').trim(), `Ordre libre : ${freeOrder}`].filter(Boolean).join(' ');
+      delete p.freeOrder;
+    }
+    for (const e of b.effects ?? []) if ((e.target.kind as string) === 'state') e.target.kind = 'echo';
+    b.children?.forEach(visit);
+  };
+  for (const sheet of [...pack.sheets, pack.folder, pack.questFlap]) sheet?.faces?.forEach((f) => f.blocks?.forEach(visit));
+
+  const states = pack.data.hubStates ?? [];
+  delete pack.data.hubStates;
+  const kept: string[] = [];
+  for (const { id, subject, outcomes, start } of states) {
+    const echo = { id, subject, outcomes: [...outcomes] };
+    const index = start ? outcomes.indexOf(start) : -1;
+    if (start && index >= 0) {
+      if (outcomes.length === 1 || citesOutcome(saved, pack.id, echo, start)) kept.push(`« ${subject} : ${start} »`);
+      else {
+        echo.outcomes.splice(index, 1);
+        dropped.push({ echo: id, outcome: start, index });
+      }
+    }
+    pack.data.echoes.push(echo);
+  }
+  if (states.length) notes.push('Les états du hub sont devenus des échos : rien de coché = situation de départ.');
+  if (kept.length) notes.push(keptNote(kept));
+
+  if (freeOrder && pack.folder) {
+    const face = pack.folder.faces[1];
+    const rule = { term: [{ type: 'text' as const, text: 'Ordre libre' }], text: [{ type: 'text' as const, text: freeOrder }] };
+    const box = [...face.blocks].reverse().find((b) => b.type === 'rulesBox');
+    if (box?.type === 'rulesBox') box.params.rules.push(rule);
+    else face.blocks.push(createBlock('rulesBox', { rules: [rule] }));
+    notes.push("L'« ordre libre » est devenu une règle ordinaire de la face défaite : garde-la ou supprime-la.");
+  }
+  return { ...(notes.length ? { notes } : {}), ...(dropped.length ? { dropped } : {}) };
+}
+
+const keptNote = (outcomes: string[]) =>
+  outcomes.length > 1 ? `Issues de départ gardées, car elles sont citées : ${outcomes.join(', ')}.` : `Issue de départ gardée, car elle est citée : ${outcomes[0]}.`;
+
+/**
+ * Packs of a campaign opened together: a start outcome left out of a hub by
+ * the migration is put back when another pack cites it. Returns the note
+ * for the author, if any.
+ */
+export function keepCitedOutcomes(packs: { pack: Pack; dropped?: DroppedOutcome[] }[]): string[] {
+  const kept: string[] = [];
+  for (const { pack, dropped } of packs)
+    for (const d of dropped ?? []) {
+      const echo = pack.data.echoes.find((e) => e.id === d.echo);
+      if (!echo || echo.outcomes.includes(d.outcome) || !packs.some((o) => o.pack !== pack && citesOutcome(o.pack, pack.id, echo, d.outcome))) continue;
+      echo.outcomes.splice(d.index, 0, d.outcome);
+      kept.push(`« ${echo.subject} : ${d.outcome} »`);
+    }
+  return kept.length ? [keptNote(kept)] : [];
 }
 
 /**

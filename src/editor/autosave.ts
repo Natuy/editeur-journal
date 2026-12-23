@@ -3,7 +3,7 @@
  * nothing is lost on reload or crash. Saving to the author's files stays
  * explicit (« Enregistrer »).
  */
-import { parse, serialize } from '../model/file';
+import { keepCitedOutcomes, parse, serialize } from '../model/file';
 import { makeAsset, type Asset } from './assets';
 import type { RemoteLink } from './github';
 import { campaignEntries, getState, subscribe, type EditorState } from './store';
@@ -100,17 +100,22 @@ export interface Restored {
   remote?: RemoteLink;
   dirty: boolean;
   campaign?: RestoredCampaign;
+  /** What the migration of a content kept by an older version tells the author (see migrationNotice). */
+  migrated: { migratedFrom?: number; notes?: string[] }[];
 }
 
 export async function restore(): Promise<Restored | undefined> {
   try {
     const saved = await run<Saved | undefined>('readonly', (store) => store.get(KEY));
     if (!saved) return undefined;
-    const restored: Restored = { pack: parse(saved.json).pack, assets: await assetsOf(saved.assets), folder: saved.folder, remote: saved.remote, dirty: saved.dirty };
+    const own = parse(saved.json);
+    const restored: Restored = { pack: own.pack, migrated: [own], assets: await assetsOf(saved.assets), folder: saved.folder, remote: saved.remote, dirty: saved.dirty };
     const c = saved.campaign;
     if (c?.entries.length) {
       const entries = [];
-      for (const e of c.entries) entries.push({ dir: e.dir, pack: parse(e.json).pack, assets: await assetsOf(e.assets), dirty: e.dirty });
+      const parsed = c.entries.map((e) => parse(e.json));
+      restored.migrated = [...parsed, { notes: keepCitedOutcomes(parsed) }];
+      for (const [i, e] of c.entries.entries()) entries.push({ dir: e.dir, pack: parsed[i].pack, assets: await assetsOf(e.assets), dirty: e.dirty });
       restored.campaign = { title: c.title, folder: c.folder, current: Math.min(c.current, entries.length - 1), entries, removedDirs: c.removedDirs };
     }
     return restored;

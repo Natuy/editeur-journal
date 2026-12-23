@@ -111,7 +111,7 @@ describe('Salicorne', () => {
     const back = parse(serialize(salicorne));
     expect(back.migratedFrom).toBeUndefined();
     expect(back.pack.type).toBe('hub');
-    expect(back.pack.data.hubStates).toEqual(salicorne.data.hubStates);
+    expect(back.pack.data.echoes).toEqual(salicorne.data.echoes);
   });
 });
 
@@ -138,7 +138,7 @@ describe('format 4 → 5', () => {
 
   it('keeps a pack alone linear', () => {
     const { pack, migratedFrom } = parse(v4({ hub: null }));
-    expect(FILE_VERSION).toBe(5);
+    expect(FILE_VERSION).toBe(6);
     expect(migratedFrom).toBe(4);
     expect(pack.type).toBe('linear');
     expect(pack.setting).toBe('');

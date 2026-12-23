@@ -44,6 +44,7 @@ Un pack est un dossier : `pack.json` (le contenu) et `images/` (les illustration
 - Tous les navigateurs : *Importer un dossier…* ou *Importer un fichier…*, et *Exporter* télécharge un `pack.json` autonome, images comprises.
 - La copie de travail est sauvegardée automatiquement dans le navigateur.
 - Les fichiers des formats 1 et 2 (lots 1 et 2) s'ouvrent toujours : ils sont convertis au format 3 à l'ouverture, et reçoivent une chemise par défaut.
+- Les fichiers du format 5 (lots 6 à 10) sont convertis au format 6 (lot 11) : les états du hub deviennent des échos, l'« ordre libre » une règle ordinaire de la face défaite. Un message dit ce qui est à relire.
 
 ## Stockage en ligne (GitHub)
 
