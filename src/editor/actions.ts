@@ -5,7 +5,7 @@
 import { followCombat } from '../model/balance';
 import { declareEnemy } from '../model/enemies';
 import { TEMPLATES, type FormatId } from '../config/formats';
-import { addEventSkeleton, addReturnSkeleton, addSkeletonSheet as withSkeletonSheet, type SkeletonId } from '../model/skeletons';
+import type { SheetChoice } from '../model/sheetChoices';
 import { CATALOG } from '../model/catalog';
 import { commit, initHistory, redo as redoHistory, undo as undoHistory } from '../model/history';
 import * as ops from '../model/pack';
@@ -401,33 +401,9 @@ export function selectNeighbour(delta: -1 | 1): void {
 
 // ---- Sheets and pack ----
 
-export function addSheet(template: TemplateId, role: SheetRole = 'day'): void {
-  const p = pack();
-  const sheet = ops.createRoleSheet(p, role, template);
-  if (apply(ops.addSheet(p, sheet))) showView({ sheetId: sheet.id, view: 0 });
-}
-
-/** A day sheet built from a predefined skeleton (« Jour simple », « Grande journée »…). */
-export function addSkeletonSheet(id: SkeletonId): void {
-  const { pack: next, sheet } = withSkeletonSheet(pack(), id);
-  if (apply(next)) showView({ sheetId: sheet.id, view: 0 });
-}
-
-/** Hub: a new location (declared in the pack data) with its sheet. */
-export function addLocationSheet(): void {
-  const { pack: next, sheet } = ops.addLocation(pack());
-  if (apply(next)) showView({ sheetId: sheet.id, view: 0 });
-}
-
-/** Hub: a new dated event (declared in the pack data) with its sheet. */
-export function addEventSheet(): void {
-  const { pack: next, sheet } = addEventSkeleton(pack());
-  if (apply(next)) showView({ sheetId: sheet.id, view: 0 });
-}
-
-/** Expedition: the return to the hub, with its components placed. */
-export function addReturnSheet(): void {
-  const { pack: next, sheet } = addReturnSkeleton(pack());
+/** Adds the sheet picked in « Ajouter une feuille », with what it declares in the pack data, and shows it. */
+export function addChosenSheet(choice: SheetChoice): void {
+  const { pack: next, sheet } = choice.add(pack());
   if (apply(next)) showView({ sheetId: sheet.id, view: 0 });
 }
 

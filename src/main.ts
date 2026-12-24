@@ -28,8 +28,8 @@ document.addEventListener(
   'keydown',
   (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-    // The online dialog blocks the editor, shortcuts included: its fields keep the browser's own.
-    if (getState().online) {
+    // A dialog blocks the editor, shortcuts included: its fields keep the browser's own.
+    if (getState().online || document.querySelector('dialog[open]')) {
       if (e.key.toLowerCase() === 's') e.preventDefault();
       return;
     }

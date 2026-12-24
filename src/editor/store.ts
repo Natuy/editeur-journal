@@ -69,6 +69,8 @@ export interface EditorState {
   page?: 'map' | 'checks' | 'play' | 'landmarks' | 'text' | 'balance';
   /** Scale of the faces; « fit »: as large as the centre's width allows. */
   zoom: number | 'fit';
+  /** « Ajouter une feuille » is open. */
+  addingSheet: boolean;
   /** The component palette is open, in place of the tree. */
   paletteOpen: boolean;
   /** The « Outils » section of the tree (generated pages) is unfolded. */
@@ -143,6 +145,7 @@ let state: EditorState = {
   gameRevision: 0,
   dirty: false,
   dataPanel: false,
+  addingSheet: false,
 };
 
 const listeners = new Set<() => void>();

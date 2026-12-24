@@ -4,6 +4,7 @@ import { compareEffects } from '../src/model/effectText';
 import { createPack, sheetLabel } from '../src/model/pack';
 import { checkFace, surfaceOf } from '../src/model/placement';
 import { addEventSkeleton, addReturnSkeleton, addSkeletonSheet, DAY_SKELETONS } from '../src/model/skeletons';
+import { sheetChoices } from '../src/model/sheetChoices';
 import type { Block, BlockOf, Pack } from '../src/model/types';
 
 const types = (blocks: Block[]) => blocks.map((b) => b.type);
@@ -137,5 +138,30 @@ describe('sheets of a hub and of an expedition', () => {
     ]);
     sheet.faces.forEach((face, i) => expect(checkFace(face, surfaceOf(sheet, i))).toEqual([]));
     expect(runChecks(pack).filter((c) => c.sheetId === sheet.id)).toEqual([]);
+  });
+});
+
+describe('sheets offered by « Ajouter une feuille »', () => {
+  const labels = (type: 'linear' | 'hub' | 'expedition') => sheetChoices(type).filter((c) => !c.variantOf).map((c) => c.label);
+
+  it('depend on the type of the pack', () => {
+    const days = DAY_SKELETONS.filter((s) => !s.variantOf).map((s) => s.label);
+    expect(labels('linear')).toEqual(days);
+    expect(labels('expedition')).toEqual([...days, 'Retour', 'Remplacement']);
+    expect(labels('hub')).toEqual(['Lieu', 'Événement', 'Référence simple', 'Référence double']);
+  });
+
+  it('add the sheet they show, and leave the pack they are previewed on as it was', () => {
+    for (const type of ['linear', 'hub', 'expedition'] as const) {
+      const pack = createPack(type);
+      const before = JSON.stringify(pack);
+      for (const choice of sheetChoices(type)) {
+        const { pack: next, sheet } = choice.add(pack);
+        expect(sheet.template).toBe(choice.template);
+        expect(next.sheets).toEqual([...pack.sheets, sheet]);
+        sheet.faces.forEach((face, i) => expect(checkFace(face, surfaceOf(sheet, i))).toEqual([]));
+      }
+      expect(JSON.stringify(pack)).toBe(before);
+    }
   });
 });

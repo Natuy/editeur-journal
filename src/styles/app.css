@@ -333,42 +333,6 @@ button.primary {
 .tree-add button {
   border-color: var(--ui-line-dark);
 }
-.skeleton-menu,
-.skeleton-menu ul {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.skeleton-menu h4 {
-  margin: 0.35rem 0 0.25rem;
-  font-size: 0.8rem;
-  opacity: 0.75;
-}
-.tree-add .skeleton-item {
-  display: grid;
-  gap: 0.1rem;
-  width: 100%;
-  padding: 0.35rem 0.5rem;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 1px solid var(--ui-line-dark);
-  border-radius: 4px;
-  cursor: pointer;
-}
-.tree-add .skeleton-item.variant {
-  width: calc(100% - 0.75rem);
-  margin: 0.2rem 0 0 0.75rem;
-  border-style: dashed;
-}
-.skeleton-item small {
-  opacity: 0.75;
-  line-height: 1.25;
-}
-
 /* ---- Canvas ---- */
 .canvas {
   padding: 0.75rem 1rem 3rem;
@@ -950,6 +914,179 @@ button.primary {
 }
 .dialog-list small {
   color: var(--ui-mute);
+}
+
+/* ---- « Ajouter une feuille » ---- */
+.add-sheet {
+  width: min(76rem, calc(100vw - 2rem));
+  max-width: none;
+  height: min(54rem, calc(100vh - 2rem));
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  box-shadow: 0 12px 40px #0008;
+}
+.add-sheet::backdrop {
+  background: #0007;
+}
+.add-sheet form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.8rem;
+  height: 100%;
+  padding: 1.2rem 1.4rem;
+}
+.add-sheet form > h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+/* Direct children only: the previews are faces, styled by the charter. */
+.add-sheet-buttons > button,
+.add-sheet-variants > button {
+  min-height: 2.1rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ui-ink);
+}
+.add-sheet-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.add-sheet-buttons > .main,
+.add-sheet-variants > [aria-pressed='true'] {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+  color: #fff;
+}
+.add-sheet-body {
+  display: grid;
+  grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
+  gap: 1.2rem;
+}
+.add-sheet-list,
+.add-sheet-detail {
+  min-height: 0;
+  overflow: auto;
+}
+.add-sheet-detail {
+  padding-left: 1.2rem;
+  border-left: 1px solid var(--ui-line);
+}
+.add-sheet-detail > h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1.1rem;
+}
+.add-sheet-detail > p {
+  margin: 0 0 0.8rem;
+}
+.add-sheet-list > fieldset {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+.add-sheet-list legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  color: var(--ui-mute);
+  font-weight: 700;
+}
+.add-sheet-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 3px;
+}
+/* Four pages need the whole row. */
+.add-sheet-card--double {
+  grid-column: 1 / -1;
+}
+.add-sheet-card .sheet-preview {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+.add-sheet-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.5rem 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.add-sheet-card:hover {
+  background: #0000000d;
+}
+.add-sheet-card.current {
+  border-color: var(--ui-accent);
+  background: #2d55c414;
+  font-weight: 700;
+}
+.add-sheet-card:has(:focus-visible) {
+  outline: 3px solid var(--ui-focus);
+}
+.add-sheet-card > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.add-sheet-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+.sheet-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.sheet-preview figure {
+  margin: 0;
+}
+.sheet-preview figcaption {
+  margin-top: 0.2rem;
+  color: var(--ui-mute);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.sheet-preview-pages {
+  display: flex;
+  box-shadow: 0 1px 4px #0005;
+}
+.sheet-preview .face-frame {
+  overflow: hidden;
+  font-weight: 400;
+  text-align: start;
+  cursor: inherit;
+}
+@media (max-width: 60rem) {
+  .add-sheet-body {
+    display: block;
+    overflow: auto;
+  }
+  .add-sheet-list,
+  .add-sheet-detail {
+    overflow: visible;
+  }
+  .add-sheet-detail {
+    padding: 0.8rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--ui-line);
+  }
 }
 
 /* ---- Print rendering of the whole pack (measured, printed) ---- */
