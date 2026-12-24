@@ -186,7 +186,9 @@ Un fichier de pack créé avec la version actuelle doit s’ouvrir sans action d
 
 ## Univers
 
-Décidé le 24 décembre 2026, à faire (lot 12). Un **univers** regroupe les packs qui partagent un même personnage. Creuxval, Salicorne, le Gué-Noir et les Varlet forment le premier. Le joueur crée un personnage par univers.
+Décidé le 24 décembre 2026 : le joueur a un personnage par univers. Le reste de cette section est une proposition pour le lot 12, à confirmer après l’essai papier.
+
+Un **univers** regroupe les packs qui partagent un même personnage. Creuxval, Salicorne, le Gué-Noir et les Varlet forment le premier.
 
 L’univers est le fichier du jeu actuel (`jeu.json`), étendu. Il contient déjà le rabat personnage, la feuille de création, la bibliothèque de modèles et les échos publiés. S’y ajoutent :
 
