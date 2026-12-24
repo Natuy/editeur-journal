@@ -1,12 +1,12 @@
 # Éditeur de packs — évolutions hub et expéditions
 
-Version du 23 décembre 2026. Elle simplifie les liens entre le hub et ses expéditions (voir « Échos, réactions et remplacements ») ; ces changements forment le lot 11.
+Version du 23 décembre 2026. Elle simplifie les liens entre le hub et ses expéditions (voir « Échos, réactions et remplacements ») ; ces changements forment le lot 11. Mise à jour le 24 décembre 2026 : la feuille de création sort des packs linéaires.
 
 L’éditeur actuel produit des packs linéaires comme Creuxval. Ces évolutions lui permettent de produire aussi les trois nouveaux packs du prototype : le hub de Salicorne et les expéditions du Gué-Noir et des Varlet, reliés en une campagne.
 
 ## Principes et test de réception
 
-Les évolutions s’ajoutent à l’éditeur sans rien retirer : un pack linéaire existant doit s’ouvrir, s’afficher et s’exporter exactement comme aujourd’hui.
+Les évolutions s’ajoutent à l’éditeur sans rien retirer : un pack linéaire existant doit s’ouvrir, s’afficher et s’exporter exactement comme aujourd’hui. Une exception : la feuille de création, devenue commune à tous les packs (voir le premier cahier des charges).
 
 - **Référence :** le prototype Creuxval, avec ses trois nouveaux packs, reste la référence visuelle et le test de réception. Chaque lot se termine quand l’éditeur reproduit une partie de plus de ces packs à l’identique, aux « Écarts voulus avec le prototype » près.
 - **Définition d’un composant inchangée :** un bloc qu’on place et dont l’affichage ne varie jamais ; l’auteur ne saisit que ses paramètres.
@@ -46,11 +46,11 @@ Une expédition est un pack linéaire qui part d’un hub, y revient par une feu
 
 | Type | Exemple | Feuilles proposées | Face 3 de la chemise |
 | --- | --- | --- | --- |
-| Linéaire | Creuxval | Création, jours | Bilan (inchangé) |
+| Linéaire | Creuxval | Jours | Bilan (inchangé) |
 | Hub | Salicorne | Référence, lieux, événements datés (l’arrivée est l’événement du jour 1) | Départ : choix de l’expédition, la chemise reste ouverte |
 | Expédition | Gué-Noir, Varlet | Jours, retour, remplacement | Bilan, puis renvoi vers la feuille de retour |
 
-Nouveaux rôles de feuille, qui s’ajoutent à « jours » et « création » :
+Nouveaux rôles de feuille, qui s’ajoutent à « jours » :
 
 | Rôle | Faces | Fonctionnement |
 | --- | --- | --- |
@@ -155,7 +155,7 @@ Les outils existants doivent comprendre un hub, qui ne se lit pas dans l’ordre
 
 **Graphe des repères** — un mode « campagne » affiche les flèches entre packs (repère obtenu dans le hub, requis dans une expédition).
 
-**Équilibrage** — pour un hub, la simulation tire des visites au hasard parmi les lieux ouverts (deux par jour, une le jour 1) au lieu de suivre un ordre. Une simulation de campagne enchaîne hub, expédition 1, retour, expédition 2 et retour, dans les deux ordres. Elle montre l’écart de difficulté entre les deux ordres, que rien ne compense automatiquement.
+**Équilibrage** — pour un hub, la simulation tire des visites au hasard parmi les lieux ouverts (deux par jour, une le jour 1) au lieu de suivre un ordre. Un combat n’y est joué que si l’option choisie y mène. Une simulation de campagne enchaîne hub, expédition 1, retour, expédition 2 et retour, dans les deux ordres. Elle montre l’écart de difficulté entre les deux ordres, que rien ne compense automatiquement.
 
 **Mode test** — navigation par l’index des lieux et les renvois, créneaux du jour, lieux verrouillés grisés jusqu’à leur déblocage, passage d’un pack à l’autre par le choix d’expédition en gardant le rabat personnage, les échos et les ressources partagées. Un lieu remplacé ouvre sa nouvelle feuille.
 
@@ -166,7 +166,7 @@ Les outils existants doivent comprendre un hub, qui ne se lit pas dans l’ordre
 Un fichier de pack créé avec la version actuelle doit s’ouvrir sans action de l’auteur.
 
 - Le format du pack porte un **numéro de version de schéma**. À l’ouverture, une migration automatique passe un ancien pack au nouveau schéma et le signale une fois.
-- Un pack sans type devient **linéaire**. Ses feuilles gardent leur rôle actuel.
+- Un pack sans type devient **linéaire**. Ses feuilles gardent leur rôle actuel ; s’il contient sa propre feuille de création, elle est gardée et signalée, et l’éditeur propose de la ranger dans le jeu.
 - Les ennemis copiés depuis la bibliothèque restent des copies ; l’éditeur propose de les convertir en renvois quand il trouve un ennemi de même nom.
 - Les symboles de défaite actuels restent valides tels quels.
 - **États du hub (lot 11) :** ils deviennent des échos, avec leurs renvois et leurs effets. Leur issue de départ est retirée, puisque rien de coché la remplace ; si un texte, un effet ou une condition la cite, elle est gardée et signalée à l’auteur.

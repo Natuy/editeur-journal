@@ -1,6 +1,6 @@
 # Creuxval — catalogue des composants
 
-Version du 18 décembre 2026, exportée du doc de conception, puis mise à jour dans le dépôt (combats et conséquences déclarés comme effets, équilibrage, texte du pack).
+Version du 18 décembre 2026, exportée du doc de conception, puis mise à jour dans le dépôt (combats et conséquences déclarés comme effets, équilibrage, texte du pack ; le 24 décembre 2026 : feuille de création commune à tous les packs, combats liés aux choix).
 
 Un composant est un bloc qu’on place avec l’éditeur et dont l’affichage ne varie jamais : l’auteur ne saisit que ses paramètres. Le prototype « Le chant sous Creuxval » en contient 41 : 34 blocs et 7 éléments à placer dans le texte. Les règles du jeu (conditions, tests, procédures, économie) ne sont pas des composants ; la dernière section indique dans quel composant chacune s’écrit.
 
@@ -10,13 +10,13 @@ Les gabarits sont les surfaces sur lesquelles on place les composants. Ils ne so
 
 | Gabarit | Surfaces | Remarques |
 | --- | --- | --- |
-| Feuille simple page | Recto, verso | Feuille de création, J5, J7 |
+| Feuille simple page | Recto, verso | J5, J7 ; feuille de création, commune à tous les packs |
 | Feuille double page | Face 1, faces 2–3 ouvertes, face 4 | J1, J2–4, J6 |
 | Chemise de pack | Couverture, défaite, bilan, dos | Une seule par pack, faces à rôle fixe |
 | Rabat personnage | Une colonne | Commun à tous les packs |
 | Rabat quêtes | Une colonne | Propre à chaque pack |
 
-Deux éléments sont générés par l’éditeur sans être placés : le **folio** en pied de face (« Face 2 », « Recto ») et la **numérotation des étapes** (§0 à §19, continue sur tout le pack).
+Deux éléments sont générés par l’éditeur sans être placés : le **folio** en pied de face (« Face 2 », « Recto ») et la **numérotation des étapes** (§1 à §19, continue sur tout le pack ; la feuille de création, commune, a sa propre numérotation à partir de §0).
 
 ## Titres et texte
 
@@ -70,7 +70,14 @@ Un seul composant suffit pour tous les combats, du Rampeur au boss : le **Bloc e
 
 Paramètres saisis : nom, PV, lignes de préparation, seuil et dégâts, pistes annexes (libellé, cases), lignes d’intention. Exemples : Rampeur (§8), Le Ver-Chantre (§16).
 
-Le texte imprimé du Bloc ennemi reste libre. Ce que fait le combat se déclare à part, comme un effet, dans l’onglet « Effets » du bloc (voir Effets des étapes) : attaque (caractéristique, seuil, dégâts), variante liée à un repère (seuil, dégâts en plus), préparation (cases cochées d’office si le joueur a, ou n’a pas, un repère), et pour chaque ligne d’intention les PV que perd le joueur, ceux que regagne l’ennemi et le modificateur de la prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. L’éditeur peut proposer une déclaration lue dans le texte, que l’auteur vérifie. Une case « approximatif » signale que la déclaration ne décrit pas toutes les règles du combat (une piste annexe comme la Berceuse, une préparation de plus).
+Le texte imprimé du Bloc ennemi reste libre. Ce que fait le combat se déclare à part, comme un effet, dans l’onglet « Effets » du bloc (voir Effets des étapes) : attaque (caractéristique, seuil, dégâts), variante liée à un repère (seuil, dégâts en plus), préparation (cases cochées d’office si le joueur a, ou n’a pas, un repère), et pour chaque ligne d’intention les PV que perd le joueur, ceux que regagne l’ennemi et le modificateur de la prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. L’éditeur lit l’attaque, la préparation et les intentions dans le texte pendant la saisie, et la déclaration les suit ; une valeur changée à la main est gardée, et un texte qu’il ne sait pas lire ne change rien. Une case « approximatif » signale que la déclaration ne décrit pas toutes les règles du combat (une piste annexe comme la Berceuse, une préparation de plus).
+
+L’auteur dit aussi **quand le combat a lieu** :
+
+- **Par un Choix :** chaque option d’un Choix de la même étape dit si elle mène au combat, d’office ou selon la réussite ou l’échec d’un de ses tests. Le combat n’a alors lieu que par ces options.
+- **Sans option qui y mène :** le combat a toujours lieu, ou « le joueur peut l’éviter » (le Rampeur, §8).
+
+Les paramètres peu utilisés du bloc (renvoi vers un ennemi déclaré, groupe, préparation, dé d’intention) sont repliés sous « Réglages rares ».
 
 ## Fin de journée
 
@@ -159,6 +166,7 @@ L’éditeur s’adresse aux auteurs de packs : scénaristes et game designers, 
 La première version couvre :
 
 - la création et la modification d’un pack complet : chemise, feuilles et rabat quêtes ;
+- la modification des feuilles communes à tous les packs : rabat personnage et feuille de création ;
 - le placement et le paramétrage des 41 composants du catalogue ;
 - la déclaration des données du pack et les contrôles de cohérence ;
 - l’aperçu, l’export imprimable et l’export jouable sur le web.
@@ -174,6 +182,7 @@ Un pack s’édite comme une arborescence : pack, puis feuilles, puis faces, pui
 - **Feuilles** : on ajoute une feuille en choisissant son gabarit (simple ou double page), on la réordonne par glisser-déposer, et on indique les jours qu’elle couvre.
 - **Rabat quêtes** : une face éditable propre au pack.
 - **Rabat personnage** : modèle commun à tous les packs, édité à part. Un pack peut le lire mais pas le modifier.
+- **Feuille de création** : commune à tous les packs elle aussi, car le joueur ne crée son personnage qu’une fois. Elle ne fait partie d’aucun pack : elle est enregistrée dans le fichier du jeu et s’imprime à part. Elle ne contient rien qui dépende d’un pack (repère, quête, environnement).
 
 ### Édition des faces
 
@@ -194,7 +203,7 @@ Chaque surface n’accepte qu’une liste fixe de composants, déduite du protot
 | Surface | Composants autorisés |
 | --- | --- |
 | Face de jour | En-tête de jour, Titre de page, Chapeau, Illustration, Paragraphe, Étape, Bloc ennemi, Encart de conséquences, Bandeau de fin, Liste de nuit, Consigne de tourne, Mention de face |
-| Feuille de création | Les mêmes, plus Encart de règles et Choix en cartes |
+| Feuille de création (commune) | Les mêmes, plus Encart de règles et Choix en cartes |
 | Chemise, couverture | Mention de face, Numéro de pack, Titre de page, Illustration, Synopsis, Fiche technique |
 | Chemise, défaite | Mention de face, Titre de page, Chapeau, Encart de défaite |
 | Chemise, bilan | Mention de face, Titre de page, Étape, Annonce du pack suivant |
@@ -230,7 +239,7 @@ Les caractéristiques, ressources et objets de la fiche personnage sont déclar�
 
 ### Effets des étapes
 
-L’auteur déclare pour chaque étape ce qu’elle donne, consomme ou requiert. Le texte reste libre ; ces effets sont une donnée à part, saisie dans un onglet « Effets » du panneau de paramètres. Pour éviter la double saisie, l’éditeur compare les deux et propose, en un clic, de déclarer ce que le texte dit, d’écrire dans le texte ce qui est déclaré, ou d’aligner deux quantités différentes. Il n’ajoute rien de lui-même.
+L’auteur déclare pour chaque étape ce qu’elle donne, consomme ou requiert. Le texte reste libre ; ces effets sont une donnée à part, saisie dans un onglet « Effets » du panneau de paramètres. Pour éviter la double saisie, l’éditeur compare les deux et propose, en un clic, de déclarer ce que le texte dit, d’écrire dans le texte ce qui est déclaré, ou d’aligner deux quantités différentes. L’auteur peut écarter une proposition, puis la retrouver. L’éditeur n’ajoute aucun effet de lui-même ; seul le combat d’un Bloc ennemi suit son texte (voir Combat).
 
 Une ligne d’effet comporte quatre champs, une condition facultative et une case « approximatif » :
 
@@ -245,8 +254,8 @@ Une ligne d’effet comporte quatre champs, une condition facultative et une cas
 
 - La **présence** d’un test ou d’un combat est lue dans les Balises de test et les Blocs ennemis de l’étape. Ce qu’ils **produisent** se déclare : les conséquences d’un test ou d’un combat sont des effets avec une condition (« −1 PV, Si échec : Force ND 8 »), et le combat lui-même se déclare dans l’onglet « Effets » du Bloc ennemi (voir Combat). Un test est désigné par sa caractéristique et son ND dans l’étape.
 - Un Encart de conséquences peut aussi porter les conséquences des tests et combats de l’étape précédente (« Si tu as tué le rampeur »).
-- Les **options d'un Choix** portent chacune leurs effets, dans l'onglet « Effets » du Choix : le joueur n'en choisit qu'une. « Toujours » y veut dire « chaque fois que l'option est choisie », et une condition de test ou de combat peut s'y ajouter. Ce qui ne dépend pas du choix reste sur l'étape, et un effet déjà déclaré sur l'étape peut être déplacé vers une option. L'option « ne rien faire » n'a pas d'effet. Les effets d'option sont facultatifs : un pack qui n'en a pas garde son comportement.
-- Pour les contrôles et l'équilibrage, un Choix compte pour une seule option : la pire que le joueur peut payer pour la valeur la plus basse, la meilleure pour la plus haute. Une ressource n'y passe sous zéro que si aucune option ne peut être payée. La simulation tire une option au hasard parmi celles que le joueur peut payer.
+- Les **options d'un Choix** portent chacune leurs effets, dans l'onglet « Effets » du Choix : le joueur n'en choisit qu'une. « Toujours » y veut dire « chaque fois que l'option est choisie », et une condition de test ou de combat peut s'y ajouter. Ce qui ne dépend pas du choix reste sur l'étape, et un effet déjà déclaré sur l'étape peut être déplacé vers une option. L'option dit aussi si elle mène au combat d'un Bloc ennemi de l'étape (voir Combat). L'option « ne rien faire » n'a pas d'effet. Les effets d'option sont facultatifs : un pack qui n'en a pas garde son comportement.
+- Pour les contrôles et l'équilibrage, un Choix compte pour une seule option : la pire que le joueur peut payer pour la valeur la plus basse, la meilleure pour la plus haute. Une ressource n'y passe sous zéro que si aucune option ne peut être payée. La simulation tire une option au hasard parmi celles que le joueur peut payer, et ne joue un combat que si l'option tirée y mène ; « Si victoire » et « Si défaite » suivent alors le combat joué. Un combat que le joueur peut éviter est joué une fois sur deux.
 - Un **Encart de conséquences** et une **Liste de nuit** portent aussi des effets. L’encart est rattaché à l’étape qui le suit sur la face ; la nuit est rattachée à son jour.
 - Quand un Mot-clé apparaît dans une étape sans effet correspondant, l’éditeur propose d’en créer un.
 - Ces effets alimentent les contrôles de cohérence, la carte des étapes et l’équilibrage : leurs symboles + obtenu, − consommé, « si » requis et ± obtenu puis peut-être perdu correspondent aux quatre verbes. La carte des étapes laisse de côté les effets « Si échec » et « Si défaite », comme celle du prototype ; l’équilibrage les compte.
@@ -270,6 +279,7 @@ L’éditeur signale les problèmes en continu, dans une liste cliquable qui mè
 | Le combat d’un Bloc ennemi n’est pas déclaré | Avertissement |
 | Une ligne d’intention d’un Bloc ennemi n’a pas d’effet déclaré | Avertissement |
 | Un test d’une étape n’a aucune conséquence déclarée | Avertissement |
+| Un pack contient encore sa propre feuille de création | Avertissement (l’éditeur propose de la ranger dans le jeu) |
 
 Le contrôle de débordement est le plus important : la mise en page étant automatique, il faut que l’auteur voie tout de suite qu’il a trop écrit, plutôt que de laisser l’éditeur réduire la taille du texte.
 
@@ -278,12 +288,12 @@ Le contrôle de débordement est le plus important : la mise en page étant auto
 L’éditeur offre cinq vues de travail et deux exports. Tous sont générés depuis les mêmes données, sans retouche manuelle.
 
 - **Aperçu classeur** : le pack affiché comme dans le prototype, avec les rabats, la navigation face par face et le respect de l’ordre recto puis verso.
-- **Mode test** : l’aperçu devient jouable (compteurs, cases, dés, liste de nuit interactive) pour tester une partie sans imprimer.
+- **Mode test** : l’aperçu devient jouable (compteurs, cases, dés, liste de nuit interactive) pour tester une partie sans imprimer. Il s’ouvre sur la face en cours ; la feuille de création précède la couverture.
 - **Carte des étapes** : générée à partir des données, avec ce que chaque étape demande, donne ou consomme, pour l’équilibrage. Comme sur le prototype, seule la fatigue y affiche ses quantités (celles des autres ressources se lisent au survol) et les PV n’y figurent pas : ils sont dans l’équilibrage.
 - **Équilibrage** : calculé à partir des déclarations. Il donne la chance de chaque test (2d6 + caractéristique ≥ ND, pour une caractéristique de 1 à 3) avec ses conséquences déclarées. Chaque combat déclaré est simulé (part des combats gagnés, durée, PV perdus). Pour chaque ressource, il donne la valeur la plus basse et la plus haute possibles à la fin de chaque journée, nuits et combats compris. On y règle les PV de départ, un modificateur des jets et un bonus aux dégâts. Les effets et combats marqués approximatifs y sont listés en tête, et chaque chiffre qui en dépend porte la marque ≈ : conséquences d’un test, chances d’un combat, et ressources à partir du jour de l’effet.
 - **Texte du pack** : tous les textes sans la mise en page, pour relire, chercher et remplacer dans tout le pack (un seul pas d’annulation, sans jamais toucher aux composants en ligne ni au rabat personnage commun) et copier le texte vers un correcteur.
-- **Export imprimable** : PDF prêt pour l’imprimeur, faces imposées en recto verso, marges et fonds perdus.
-- **Export web** : version jouable autonome, comme l’artefact actuel.
+- **Export imprimable** : PDF prêt pour l’imprimeur, faces imposées en recto verso, marges et fonds perdus. Le PDF d’un pack ne contient pas la feuille de création, qui a le sien.
+- **Export web** : version jouable autonome, comme l’artefact actuel. Une nouvelle partie s’ouvre sur la feuille de création.
 
 Le pack est stocké dans un format de données ouvert (JSON par exemple), séparé de la charte graphique. On peut ainsi changer le style de tous les packs sans toucher à leur contenu.
 
@@ -297,8 +307,9 @@ Le pack est stocké dans un format de données ouvert (JSON par exemple), sépar
 | Traduction | Pas pour le moment | Textes saisis dans une seule langue, sans système de traduction. |
 | Catalogue de composants | Fixé dans un premier temps | Les 41 composants sont codés dans l’éditeur ; l’auteur ne peut pas en créer. Le code reste organisé pour en ajouter facilement plus tard. |
 | Illustrations | Fichiers fournis depuis la machine de l’auteur | Import d’images (PNG, JPG, SVG) dans le pack, copiées avec lui. Le composant Illustration signale une image trop petite pour l’impression. |
+| Feuille de création | Commune à tous les packs, hors des packs | Enregistrée dans le fichier du jeu avec le rabat personnage, numérotée et imprimée à part. Un ancien pack qui contient la sienne s’ouvre toujours ; la ranger dans le jeu ne change pas les numéros de ses étapes. |
 | Effets des étapes | L’auteur indique ce que chaque étape donne, consomme ou requiert | Effets structurés, séparés du texte (voir Effets des étapes). |
-| Combats et conséquences | Déclarés comme effets, à part du texte imprimé | Le combat d’un Bloc ennemi et les conséquences des tests et combats se déclarent dans l’onglet « Effets » ; le texte n’est plus lu que pour proposer une déclaration. Les contrôles signalent ce qui manque, sans bloquer l’export. |
+| Combats et conséquences | Déclarés comme effets, à part du texte imprimé | Le combat d’un Bloc ennemi et les conséquences des tests et combats se déclarent dans l’onglet « Effets » ; le texte sert à proposer les effets et à tenir à jour le combat déclaré. Les contrôles signalent ce qui manque, sans bloquer l’export. |
 | Typographie | Française, appliquée par l’éditeur | Espace insécable (U+00A0, de la largeur d’une espace) avant « ; : ! ? » et dans les guillemets, « » pour les guillemets droits, « … » pour trois points : pendant la saisie et en une passe sur tout le pack. Les apostrophes restent droites, comme dans le prototype. |
 | Rendu des composants | Le prototype Creuxval sert de référence | Polices, couleurs et styles repris du CSS du prototype, regroupés dans une feuille de style unique remplaçable plus tard. |
 | Moteur de mise en page | HTML et CSS rendus dans le navigateur | Chaque face est un bloc fixe de 210 × 297 mm ; le débordement se détecte en comparant la hauteur du contenu à celle du bloc. Le même rendu sert à l’aperçu et à l’export web. Le PDF passe d’abord par l’impression du navigateur ; si l’imprimeur l’exige, une GitHub Action pourra le produire plus tard avec Chromium. |
@@ -307,8 +318,20 @@ Le pack est stocké dans un format de données ouvert (JSON par exemple), sépar
 | Stockage en ligne | Facultatif, dans un dépôt GitHub privé de l’auteur | Mêmes dossiers que sur sa machine, lus et écrits par l’API GitHub depuis tous les navigateurs. Un enregistrement = un commit. Si le dossier a changé en ligne depuis son ouverture, l’éditeur n’écrase rien : il propose de recharger ou d’enregistrer une copie, sans fusionner. Le jeton d’accès, limité à ce dépôt, reste dans le navigateur. |
 | Développement | Dépôt GitHub, Claude Code en sessions cloud, déploiement sur GitHub Pages | Chaque tâche produit une branche puis une PR ; la fusion sur main redéploie le site par GitHub Actions. Le cahier des charges est versionné dans le dépôt (docs/) et résumé dans CLAUDE.md. |
 
+### Écarts voulus avec le prototype
+
+`docs/prototype/creuxval.html` n’est pas modifié. Les écarts suivants ne comptent pas comme des erreurs au test de réception :
+
+| Prototype | Éditeur |
+| --- | --- |
+| La feuille de création ouvre le pack Creuxval et raconte l’arrivée au village | Feuille commune à tous les packs, sans texte propre à Creuxval ; la carte des étapes commence à §1 |
+| La pioche de départ est « déjà notée » | Elle est à cocher sur la fiche, dont la case est vide |
+| Carte des étapes : la fatigue d’une galerie fouillée est comptée aux étapes §6 à §8 et dans la liste de nuit | Comptée une seule fois, dans la liste de nuit ; les textes imprimés ne changent pas |
+
 ### Questions ouvertes
 
+- [ ] Comment la feuille de création parvient-elle au joueur, puisqu’elle n’est plus dans un pack (glissée dans le premier pack acheté, vendue avec le rabat personnage, à télécharger) ?
+- [ ] Un combat que le joueur peut éviter est joué une fois sur deux dans la simulation : cette hypothèse convient-elle, ou faut-il la régler ?
 - [ ] Quel format pour la chemise, qui doit contenir des feuilles A4 (un A3 plié ou un format un peu plus grand) ?
 - [ ] Comment versionner un pack publié, si un pack suivant renvoie à ses échos et qu’on corrige le premier ?
 - [ ] Le PDF imprimé depuis le navigateur (en RVB, sans profil d’imprimeur) convient-il à l’imprimeur ? À vérifier au lot 5.

@@ -13,13 +13,13 @@ Ne modifie pas ces fichiers sauf si la tâche le demande. Si une décision prise
 
 ## Vocabulaire
 
-- **Pack** : une aventure vendue séparément (environ 7 jours). Il contient une chemise, des feuilles et une feuille de quêtes.
+- **Pack** : une aventure vendue séparément (environ 7 jours). Il contient une chemise, des feuilles et une feuille de quêtes. La feuille de création et le rabat personnage n'en font pas partie : ils sont communs à tous les packs et vivent dans le fichier du jeu (`jeu.json`).
 - **Gabarit** : surface où l'on place des composants : feuille simple page (recto, verso), feuille double page (4 faces), chemise (4 faces à rôle fixe), rabat personnage, rabat quêtes.
 - **Face** : une page A4. Tout ce qu'on y place doit tenir dedans : le contenu ne passe jamais d'une face à l'autre.
 - **Composant** : bloc qu'on place avec l'éditeur et dont l'affichage ne varie jamais ; l'auteur ne saisit que ses paramètres. Le catalogue est fixe : l'auteur ne peut pas en créer.
 - **Composant en ligne** : élément placé dans un texte (balise de test, mot-clé de repère, renvoi d'étape…).
 - **Données du pack** : repères, quêtes, pistes, ressources, environnements, encarts de défaite et échos, déclarés une fois. Les composants y renvoient au lieu de répéter des noms en texte libre.
-- **Effets** : pour chaque étape, ce qu'elle donne, consomme ou requiert, saisi à part du texte, avec une condition facultative (réussite ou échec d'un test, victoire ou défaite d'un combat). Le combat d'un Bloc ennemi se déclare aussi comme effet. Dans un Choix, chaque option porte ses propres effets.
+- **Effets** : pour chaque étape, ce qu'elle donne, consomme ou requiert, saisi à part du texte, avec une condition facultative (réussite ou échec d'un test, victoire ou défaite d'un combat). Le combat d'un Bloc ennemi se déclare aussi comme effet. Dans un Choix, chaque option porte ses propres effets et dit si elle mène au combat.
 
 ## Décisions techniques
 
