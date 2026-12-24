@@ -29,57 +29,17 @@ describe('step map', () => {
     expect(ofName('La mine')).toBe('de la mine');
   });
 
-  it('has one column per step, grouped by day as in the prototype', () => {
+  it('has the columns of the prototype: one per step, grouped by day', () => {
     // The creation sheet (§0) is common to all packs, apart from this one.
-    // The prototype's §17 « Épilogue et récompenses » is §17 and §18 here, on
-    // the Jour 7 verso; « Faire son sac » is §19, on the review face.
-    expect(map.columns.map((c) => c.number)).toEqual([...Array(20).keys()].slice(1));
-    const groups = map.columns.map((c) => c.group);
-    expect(groups.slice(0, 16)).toEqual(proto.cols.slice(1, 17).map((c) => c[1]));
-    expect(groups.slice(16)).toEqual(['Jour 7', 'Jour 7', 'Bilan']);
+    expect(map.columns.map((c) => [c.number, c.group, c.title])).toEqual(proto.cols.map((c) => c.slice(0, 3)));
   });
 
   it('matches the prototype map, row by row', () => {
-    // Known differences, by design: names of the game data, dice and combat chips.
-    const LABELS: Record<string, string> = { 'Charges de torche': 'Charges de la torche' };
-    const DICE: Record<string, string> = { rumeur: '1d6', Joris: '1d6', poudre: '1d6', '×3': '1d6' };
-    const COMBAT: Record<string, string> = { 'c:Ver': 'c:Ver-Chantre' };
-    const ours = new Map(map.groups.flatMap((g) => g.rows.map((r) => [r.label, { group: g.title, row: r }] as const)));
-    const byNumber = new Map(map.columns.map((c) => [c.number, c.stepId]));
-    let group = '';
-    const seen: string[] = [];
-    for (const r of proto.rows) {
-      if (r.length === 1) {
-        group = r[0];
-        continue;
-      }
-      const label = LABELS[r[0]] ?? r[0];
-      const found = ours.get(label);
-      expect(found, label).toBeDefined();
-      expect(found!.group, label).toBe(group);
-      seen.push(label);
-      const got: Record<number, string> = {};
-      for (let n = 0; n < 20; n++) {
-        const cell = found!.row.cells.get(byNumber.get(n)!);
-        if (!cell) continue;
-        const col = Math.min(n, 17); // §17–§19 → the prototype's §17
-        const c = code(cell);
-        got[col] = got[col] && got[col] !== c ? `${got[col]}+${c}` : c;
-      }
-      const want: Record<string, string> = Object.fromEntries(Object.entries(r[1]).map(([k, v]) => [k, DICE[v] ?? COMBAT[v] ?? v]));
-      // Decided against the prototype: the creation sheet, which gives the pickaxe, is not in the pack.
-      delete want[0];
-      // Decided against the prototype: the +2 of a searched gallery is written on the night list, which counts it. The steps no longer repeat it.
-      if (label === 'Fatigue') {
-        Object.assign(want, { 6: 'f:+2', 7: 'f:+2' });
-        delete want[8];
-      }
-      expect(got, label).toEqual(want);
-    }
-    // No row the prototype does not have.
-    expect([...ours.keys()].sort()).toEqual(seen.sort());
-    // Groups in the prototype's order.
-    expect(map.groups.map((g) => g.title)).toEqual(proto.rows.filter((r) => r.length === 1).map((r) => r[0]));
+    const rows = map.groups.flatMap((g) => [
+      [g.title],
+      ...g.rows.map((r) => [r.label, Object.fromEntries(map.columns.flatMap((c) => (r.cells.has(c.stepId) ? [[c.number, code(r.cells.get(c.stepId)!)]] : [])))]),
+    ]);
+    expect(rows).toEqual(proto.rows);
   });
 });
 

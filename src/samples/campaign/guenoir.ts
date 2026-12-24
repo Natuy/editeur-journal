@@ -100,7 +100,7 @@ function day1(): Sheet {
         "Si tu as suivi les lueurs, ce n'étaient pas des lanternes. Une forme pâle t'a regardé repartir. Coche ",
         lm('Vu par les feux', L.feux),
         '. Si tu les as ignorées et que tu as ',
-        hubLm('Bénédiction d’Aubeline', 'sa-benediction'),
+        hubLm('Bénédiction d\'Aubeline', 'sa-benediction'),
         ', tu comprends ce que Mère Aubeline voulait dire : la lumière attire ce qui vit dans le marais.',
       ),
     ], [gives(L.feux), hubRequires('sa-benediction')]),

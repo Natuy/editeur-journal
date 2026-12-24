@@ -120,24 +120,7 @@
           "id": "q00f",
           "name": "Le silence de Creuxval",
           "main": true,
-          "steps": [
-            {
-              "id": "qs00g",
-              "name": "Entrer dans la mine"
-            },
-            {
-              "id": "qs00h",
-              "name": "Atteindre le fond"
-            },
-            {
-              "id": "qs00i",
-              "name": "Trouver l'origine du chant"
-            },
-            {
-              "id": "qs00j",
-              "name": "Vaincre la créature"
-            }
-          ]
+          "steps": []
         },
         {
           "id": "q00k",
@@ -1079,19 +1062,7 @@
                       "text": [
                         {
                           "type": "text",
-                          "text": "Au crépuscule, Aubin arrache deux planches. Coche l'étape "
-                        },
-                        {
-                          "type": "keyword",
-                          "label": "Entrer dans la mine",
-                          "ref": {
-                            "kind": "questStep",
-                            "id": "qs00g"
-                          }
-                        },
-                        {
-                          "type": "text",
-                          "text": ". Tu dors au bord du puits, au chaud près des braises de la forge."
+                          "text": "Au crépuscule, Aubin arrache deux planches. Tu dors au bord du puits, au chaud près des braises de la forge."
                         }
                       ]
                     }
@@ -1105,15 +1076,6 @@
                       "id": "game:rations"
                     },
                     "quantity": "1",
-                    "certainty": "possible"
-                  },
-                  {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "questStep",
-                      "id": "qs00g"
-                    },
-                    "quantity": "",
                     "certainty": "possible"
                   },
                   {
@@ -2148,19 +2110,7 @@
                       "text": [
                         {
                           "type": "text",
-                          "text": "Barre 1 charge de torche. Les murs changent : des veines de cristal bleu pulsent doucement, au rythme d'un chant si grave que tu le sens dans les dents. Coche l'étape "
-                        },
-                        {
-                          "type": "keyword",
-                          "label": "Atteindre le fond",
-                          "ref": {
-                            "kind": "questStep",
-                            "id": "qs00h"
-                          }
-                        },
-                        {
-                          "type": "text",
-                          "text": "."
+                          "text": "Barre 1 charge de torche. Les murs changent : des veines de cristal bleu pulsent doucement, au rythme d'un chant si grave que tu le sens dans les dents."
                         }
                       ]
                     }
@@ -2201,15 +2151,6 @@
                       "kind": "combatWin",
                       "enemy": "b031"
                     }
-                  },
-                  {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "questStep",
-                      "id": "qs00h"
-                    },
-                    "quantity": "",
-                    "certainty": "possible"
                   },
                   {
                     "verb": "requires",
@@ -3047,18 +2988,6 @@
                         },
                         {
                           "type": "text",
-                          "text": ". Dans tous les cas, coche l'étape "
-                        },
-                        {
-                          "type": "keyword",
-                          "label": "Trouver l'origine du chant",
-                          "ref": {
-                            "kind": "questStep",
-                            "id": "qs00i"
-                          }
-                        },
-                        {
-                          "type": "text",
                           "text": "."
                         }
                       ]
@@ -3066,15 +2995,6 @@
                   }
                 ],
                 "effects": [
-                  {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "questStep",
-                      "id": "qs00i"
-                    },
-                    "quantity": "",
-                    "certainty": "possible"
-                  },
                   {
                     "verb": "requires",
                     "target": {
@@ -3574,19 +3494,6 @@
                     "certainty": "possible"
                   },
                   {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "questStep",
-                      "id": "qs00j"
-                    },
-                    "quantity": "",
-                    "certainty": "possible",
-                    "condition": {
-                      "kind": "combatWin",
-                      "enemy": "b04q"
-                    }
-                  },
-                  {
                     "verb": "consumes",
                     "target": {
                       "kind": "landmark",
@@ -3643,8 +3550,9 @@
                   {
                     "verb": "gives",
                     "target": {
-                      "kind": "questStep",
-                      "id": "qs00j"
+                      "kind": "echo",
+                      "id": "ec00u",
+                      "outcome": "bercé"
                     },
                     "quantity": "",
                     "certainty": "possible",
@@ -3821,19 +3729,7 @@
                             },
                             {
                               "type": "text",
-                              "text": " la gemme se fend dans un son de cloche. Le chant cesse d'un coup, et avec lui la lueur des veines de cristal. Coche l'étape "
-                            },
-                            {
-                              "type": "keyword",
-                              "label": "Vaincre la créature",
-                              "ref": {
-                                "kind": "questStep",
-                                "id": "qs00j"
-                              }
-                            },
-                            {
-                              "type": "text",
-                              "text": ". Dans le silence, tu entends des mineurs pleurer. Tu ne sais pas si c'est de joie."
+                              "text": " la gemme se fend dans un son de cloche. Le chant cesse d'un coup, et avec lui la lueur des veines de cristal. Dans le silence, tu entends des mineurs pleurer. Tu ne sais pas si c'est de joie."
                             }
                           ],
                           "sub": []
@@ -3849,19 +3745,7 @@
                             },
                             {
                               "type": "text",
-                              "text": " le Ver repose sa tête sur le lac et ronronne comme une forge qu'on éteint. Les veines continuent de briller doucement. Coche l'étape "
-                            },
-                            {
-                              "type": "keyword",
-                              "label": "Vaincre la créature",
-                              "ref": {
-                                "kind": "questStep",
-                                "id": "qs00j"
-                              }
-                            },
-                            {
-                              "type": "text",
-                              "text": " : tu l'as vaincu à ta façon. Note « bercé » pour le bilan."
+                              "text": " le Ver repose sa tête sur le lac et ronronne comme une forge qu'on éteint. Les veines continuent de briller doucement : tu l'as vaincu à ta façon. Note « bercé » pour le bilan."
                             }
                           ],
                           "sub": []
