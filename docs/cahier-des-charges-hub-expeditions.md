@@ -184,6 +184,24 @@ Un fichier de pack créé avec la version actuelle doit s’ouvrir sans action d
 
 `docs/prototype/campagne.html` a été mis à jour le 24 décembre 2026 : ses textes et l’ordre de ses pages sont ceux que produit l’éditeur, lot 11 compris (états du hub devenus des échos, réactions sur les feuilles de lieu, « ordre libre » et avantages de la seconde expédition retirés). Les tests comparent les deux ; quand l’un change volontairement, l’autre change dans la même PR. Seule la présentation diffère (voir le premier cahier des charges).
 
+## Univers
+
+Décidé le 24 décembre 2026 : le joueur a un personnage par univers. Le reste de cette section est une proposition pour le lot 12, à confirmer après l’essai papier.
+
+Un **univers** regroupe les packs qui partagent un même personnage. Creuxval, Salicorne, le Gué-Noir et les Varlet forment le premier.
+
+L’univers est le fichier du jeu actuel (`jeu.json`), étendu. Il contient déjà le rabat personnage, la feuille de création, la bibliothèque de modèles et les échos publiés. S’y ajoutent :
+
+- **Un nom**, pour distinguer les univers dans l’éditeur.
+- **Les caractéristiques et les ressources communes**, aujourd’hui fixées dans le code (Force, Agilité, Esprit, or, rations, torches…). Les tests, les effets, la carte des étapes et l’équilibrage lisent cette liste.
+- **Les mots imprimés par l’éditeur** qui supposent un décor, comme « ville » sur une feuille de retour.
+- **L’apparence** : couleurs, et peut-être polices.
+- **Les lignes de nuit** qu’un nouveau pack reçoit au départ.
+
+Les **règles de jeu** ne changent pas d’un univers à l’autre : 2d6 + caractéristique contre un seuil, PV, fatigue. Le joueur n’apprend le jeu qu’une fois.
+
+Un pack existant appartient à l’univers de Creuxval et doit s’ouvrir, s’afficher et s’exporter exactement comme aujourd’hui.
+
 ## Lots
 
 Les lots 6 à 10 sont décrits tels qu’ils ont été définis ; le lot 11 en remplace les états du hub, l’Encart de lieu modifié et le réglage « ordre libre ». Les lots poursuivent la numérotation du premier cahier des charges, à partir de 6. Chacun se termine par une reproduction à l’identique d’une partie des nouveaux packs du prototype.
@@ -196,6 +214,7 @@ Les lots 6 à 10 sont décrits tels qu’ils ont été définis ; le lot 11 en r
 | 9 · Expéditions et retours | Bloc ennemi étendu (groupe, renvoi, appel), Table de paliers, Encart de lieu modifié, feuilles de retour | Le Gué-Noir et les Varlet sont reproduits, retours compris | Lot 7 (peut avancer en parallèle du lot 8) |
 | 10 · Outils de campagne | Nouveaux contrôles, carte des étapes d’un hub, graphe de campagne, équilibrage hub et campagne, mode test de campagne, export web de campagne | L’export web de la campagne se joue comme le prototype, et ses contrôles ne signalent aucune erreur | Lots 8 et 9 |
 | 11 · Échos et remplacements | États du hub fondus dans les échos, feuille de remplacement, retrait de l’Encart de lieu modifié et de l’ordre libre, migration, contrôles et mode test ; Salicorne, le Gué-Noir et les Varlet réécrits selon ces règles | Les trois packs sont reproduits à l’identique, un ancien pack s’ouvre sans perte, et les contrôles de la campagne ne signalent aucune erreur | Lot 10 |
+| 12 · Univers | Fichier du jeu étendu (nom, caractéristiques, ressources, mots, apparence, lignes de nuit), choix de l’univers à la création d’un pack | Les quatre packs d’exemple sont inchangés, et un court pack de science-fiction, avec ses caractéristiques et ses ressources, passe les contrôles et se joue en mode test | Essai papier du Jour 1 de Creuxval |
 
 ## Questions ouvertes
 
@@ -204,4 +223,7 @@ Les lots 6 à 10 sont décrits tels qu’ils ont été définis ; le lot 11 en r
 - [ ] Comment numéroter les étapes d’un hub : numérotation continue sur tous les lieux et événements (comme le prototype), ou par lieu ?
 - [ ] Les versions deviennent urgentes : si on corrige Salicorne après publication, que deviennent les références des expéditions déjà publiées ?
 - [ ] Le format de la chemise est toujours à trancher, et la chemise de hub reste ouverte pendant les expéditions : faut-il un format différent ?
+- [ ] Univers : le nombre de caractéristiques est-il fixe (trois) ou libre ?
+- [ ] Univers : les PV et la fatigue peuvent-ils changer de nom (« Oxygène » au lieu de « Fatigue ») en gardant leurs règles ?
+- [ ] Univers : un univers par campagne, ou plusieurs campagnes dans le même univers ?
 - [ ] Le prochain hub de la campagne (« une caravane vers le nord ») : un hub peut-il dépendre d’un autre hub, et faut-il le prévoir dès le lot 6 ?
