@@ -71,6 +71,8 @@ export interface ChoiceOption {
   text: RichText;
   /** What the option does when the player picks it, declared: exclusive of the other options' effects. */
   effects?: Effect[];
+  /** Proposals of the editor the author set aside (see `Block.dismissed`). */
+  dismissed?: string[];
 }
 
 export interface ShopItem {
@@ -322,6 +324,8 @@ export interface BlockOf<T extends BlockType> {
   params: BlockParams[T];
   /** What the block gives, consumes or requires (steps, consequences, night lists). */
   effects?: Effect[];
+  /** Differences between the text and the effects that the author left as they are: the editor no longer shows them (see effectText.ts). */
+  dismissed?: string[];
   /** Child blocks, for container components only. */
   children?: Block[];
 }

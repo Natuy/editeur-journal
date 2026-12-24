@@ -69,7 +69,7 @@ export interface EditorState {
   page?: 'map' | 'checks' | 'play' | 'landmarks' | 'text' | 'balance';
   /** Scale of the faces; « fit »: as large as the centre's width allows. */
   zoom: number | 'fit';
-  /** The component palette is unfolded above the faces. */
+  /** The component palette is open, in place of the tree. */
   paletteOpen: boolean;
   /** The « Outils » section of the tree (generated pages) is unfolded. */
   toolsOpen: boolean;
@@ -194,11 +194,15 @@ export const anyDirty = (s: EditorState = state): boolean => s.dirty || (s.campa
 
 /** Subscribes a component to a slice of the state. */
 export function useStore<T>(select: (s: EditorState) => T): T {
-  const [value, setValue] = useState(() => select(state));
-  const selectRef = useRef(select);
-  selectRef.current = select;
+  // Read again at each render: a component that starts selecting something else (the size of another block) never shows the previous one.
+  const value = select(state);
+  const [, render] = useState({});
+  const latest = useRef({ select, value });
+  latest.current = { select, value };
   useEffect(() => {
-    const update = () => setValue(() => selectRef.current(state));
+    const update = () => {
+      if (!Object.is(latest.current.select(state), latest.current.value)) render({});
+    };
     update();
     return subscribe(update);
   }, []);

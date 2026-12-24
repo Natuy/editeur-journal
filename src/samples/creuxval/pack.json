@@ -1059,6 +1059,9 @@
                     "quantity": "",
                     "certainty": "possible"
                   }
+                ],
+                "dismissed": [
+                  "declare|gives|resource|game:fatigue|||2"
                 ]
               },
               {
@@ -3335,6 +3338,9 @@
                       "nd": 9
                     }
                   }
+                ],
+                "dismissed": [
+                  "declare|consumes|resource|game:pv|||2"
                 ]
               },
               {
@@ -4643,6 +4649,9 @@
                     "quantity": "",
                     "certainty": "possible"
                   }
+                ],
+                "dismissed": [
+                  "declare|requires|landmark|lm006|||"
                 ]
               },
               {

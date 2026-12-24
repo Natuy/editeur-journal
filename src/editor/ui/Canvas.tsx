@@ -13,7 +13,7 @@ import * as actions from '../actions';
 import { campaignIndexOf, getState, pack as currentPack, useStore } from '../store';
 import { InlineEditor } from './InlineEditor';
 import { ChecksPage, MapPage, PlayPage } from './Pages';
-import { Palette } from './Palette';
+import { PaletteBar } from './Palette';
 import { LandmarkPage } from './LandmarkGraph';
 import { TextPage } from './TextPage';
 import { BalancePage } from './BalancePage';
@@ -234,7 +234,7 @@ export function Canvas() {
 
   return (
     <div class="canvas" ref={canvasRef} style={{ '--zoom': String(zoom) }} onDblClick={(e) => onDblClick(e as unknown as MouseEvent)}>
-      <Palette />
+      <PaletteBar />
       <RenderContext.Provider value={ctx}>
         <div class={`faces${spread ? ' spread' : ''}`}>
           {faces.map((faceIndex, i) => {

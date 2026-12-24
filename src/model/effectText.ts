@@ -313,6 +313,17 @@ export interface Comparison {
   differing: { index: number; mention: Mention }[];
   /** Declared (indexes), not in the text, and the editor can write them. */
   toWrite: number[];
+  /** Differences the author set aside, still there. */
+  dismissed: number;
+}
+
+/**
+ * Key of a difference set aside. It holds the quantities: when the text or
+ * the effect changes, the difference is another one and shows again.
+ */
+export function differenceKey(kind: 'declare' | 'write' | 'differ', effect: Effect, declared = ''): string {
+  const { kind: of, id, outcome = '', pack = '' } = effect.target;
+  return [kind, effect.verb, of, id, outcome, pack, amountOf(effect.quantity), ...(kind === 'differ' ? [amountOf(declared)] : [])].join('|');
 }
 
 /**
@@ -364,7 +375,16 @@ export function compareEffects(pack: Pack, block: Block, option?: number, campai
     const pattern = named.find((n) => n.kind === e.target.kind && n.id === e.target.id)?.pattern;
     return pattern && new RegExp(`${START}(?:${pattern})${END}`, 'iu').test(plain) ? [] : [i];
   });
-  return { toDeclare, differing, toWrite };
+  const holder = option === undefined ? block : block.type === 'choice' ? block.params.options[option] : undefined;
+  const aside = new Set(holder?.dismissed);
+  let dismissed = 0;
+  const shown = (key: string) => (aside.has(key) ? (dismissed++, false) : true);
+  return {
+    toDeclare: toDeclare.filter((m) => shown(differenceKey('declare', m.effect))),
+    differing: differing.filter((d) => shown(differenceKey('differ', d.mention.effect, effects[d.index].quantity))),
+    toWrite: toWrite.filter((i) => shown(differenceKey('write', effects[i]))),
+    dismissed,
+  };
 }
 
 // ---- Writing ----

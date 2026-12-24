@@ -530,6 +530,13 @@ export function declareEffects(id: string, option: number | undefined, effects: 
   if (apply(option === undefined ? ops.setEffects(pack(), id, effects) : ops.setOptionEffects(pack(), id, option, effects))) reloadFields();
 }
 
+/** Sets aside a difference between the text and the effects; without key, shows again those set aside. */
+export function dismissDifference(id: string, option: number | undefined, key?: string): void {
+  const block = ops.findBlock(pack(), id)?.block;
+  const holder = option === undefined ? block : block?.type === 'choice' ? block.params.options[option] : undefined;
+  if (holder) apply(ops.setDismissed(pack(), id, option, key ? [...(holder.dismissed ?? []), key] : []));
+}
+
 /** Writes in the text effects declared first. */
 export function writeEffectsInText(id: string, option: number | undefined, effects: Effect[]): void {
   if (apply(writeEffects(pack(), id, option, effects, campaignIndexOf()))) reloadFields();
@@ -578,7 +585,7 @@ export function replaceTexts(changes: { entry: Pick<TextEntry, 'owner' | 'path'>
   return true;
 }
 
-/** Unfolds or folds the component palette above the faces. */
+/** Opens or closes the component palette, in place of the tree. */
 export function togglePalette(): void {
   setState((s) => ({ paletteOpen: !s.paletteOpen }));
   saveLayout();

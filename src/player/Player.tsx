@@ -95,11 +95,16 @@ function Frame({ sheet, faceIndex, side, zoom }: { sheet: Sheet; faceIndex: numb
   );
 }
 
-function Flap({ sheet, label, widthMm }: { sheet: Sheet; label: string; widthMm: number }) {
+/** A flap beside the pages: small, or enlarged to be read and filled in. */
+function Flap(props: { sheet: Sheet; label: string; widthMm: number; wide: boolean; onWide: () => void }) {
+  const { sheet, label, widthMm, wide } = props;
   const box = useRef<HTMLDivElement>(null);
-  const zoom = useFitZoom(box, widthMm);
+  const zoom = useFitZoom(box, widthMm, 1.2);
   return (
     <aside class="player-flap" aria-label={label} ref={box}>
+      <button type="button" class="player-flap-size" aria-pressed={wide} onClick={props.onWide}>
+        {label} · {wide ? 'réduire' : 'agrandir'}
+      </button>
       <Frame sheet={sheet} faceIndex={0} zoom={zoom} />
     </aside>
   );
@@ -256,6 +261,7 @@ const showsFace = (v: PlayerView, sheetId: string, faceIndex: number) => (v.shee
 export function Player({
   packs,
   start,
+  startFace,
   title,
   characterFlap,
   storageKey,
@@ -265,6 +271,8 @@ export function Player({
   packs: PlayedPack[];
   /** Id of the pack shown first. */
   start?: string;
+  /** Face shown first, of the pack shown first; the page last read otherwise. */
+  startFace?: { sheetId: string; faceIndex: number };
   /** Name of the campaign, shown when there are several packs. */
   title?: string;
   /** The game's character flap, the same in every pack. */
@@ -287,17 +295,22 @@ export function Player({
   // A pack alone keeps the keys it always had.
   const play = useMemo(() => (campaign ? packPlayState(shared, pack) : shared), [campaign, shared, pack]);
   const views = useMemo(() => (campaign ? campaignViews(packs, shared, pack) : playerViews(pack)), [campaign, packs, shared, pack]);
+  // Opened on a face: until the player turns a page.
+  const [asked, setAsked] = useState(startFace);
+  const askedIndex = asked ? views.findIndex((v) => showsFace(v, asked.sheetId, asked.faceIndex)) : -1;
   const saved = shared.get(`ui:view:${pack.id}`);
-  const index_ = typeof saved === 'number' ? saved : Math.min(1, views.length - 1);
+  const index_ = askedIndex >= 0 ? askedIndex : typeof saved === 'number' ? saved : Math.min(1, views.length - 1);
   const viewIndex = Math.max(0, Math.min(index_, views.length - 1));
   const view = views[viewIndex];
   const setIndex = (i: number | ((old: number) => number)) => {
     const next = typeof i === 'function' ? i(viewIndex) : i;
+    setAsked(undefined);
     shared.set(`ui:view:${pack.id}`, Math.max(0, Math.min(views.length - 1, next)));
   };
   const showPack = (id: string, sheetId?: string, faceIndex = 0) => {
     const target = packs.find((p) => p.pack.id === id);
     if (!target) return;
+    setAsked(undefined);
     shared.set('ui:pack', id);
     setPackId(id);
     if (sheetId) {
@@ -358,6 +371,8 @@ export function Player({
   // The character flap is the same in every pack: its boxes are shared.
   const characterCtx: RenderContextValue = { ...ctx, play: shared };
 
+  const [wide, setWide] = useState<'character' | 'quest'>();
+  const toggleWide = (flap: 'character' | 'quest') => setWide(wide === flap ? undefined : flap);
   const book = useRef<HTMLDivElement>(null);
   const size = (TEMPLATES[view.sheet.template] as Template).size;
   const zoom = useFitZoom(book, faceSizeMm(format, size).widthMm * view.faces.length, 1.2);
@@ -425,9 +440,9 @@ export function Player({
             </button>
           )}
         </div>
-        <div class="player-main">
+        <div class={`player-main${wide ? ` player-main--${wide}` : ''}`}>
           <RenderContext.Provider value={characterCtx}>
-            <Flap sheet={characterFlap ?? pack.characterFlap} label="Rabat personnage" widthMm={flapMm} />
+            <Flap sheet={characterFlap ?? pack.characterFlap} label="Rabat personnage" widthMm={flapMm} wide={wide === 'character'} onWide={() => toggleWide('character')} />
           </RenderContext.Provider>
           <div class="player-book" ref={book}>
             <div class={`faces${view.faces.length > 1 ? ' spread' : ''}${lockedSheet(view.sheet) ? ' faces--locked' : ''}`}>
@@ -438,7 +453,7 @@ export function Player({
               </RenderContext.Provider>
             </div>
           </div>
-          <Flap sheet={pack.questFlap} label="Rabat quêtes" widthMm={faceSizeMm(format, 'quest').widthMm} />
+          <Flap sheet={pack.questFlap} label="Rabat quêtes" widthMm={faceSizeMm(format, 'quest').widthMm} wide={wide === 'quest'} onWide={() => toggleWide('quest')} />
         </div>
         <Dice play={shared} />
       </div>

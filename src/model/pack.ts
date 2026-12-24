@@ -459,6 +459,17 @@ export function setOptionEffects(pack: Pack, id: string, index: number, effects:
   });
 }
 
+/** Sets the proposals set aside on a block, or on one option of a Choix. */
+export function setDismissed(pack: Pack, id: string, index: number | undefined, keys: string[]): Pack {
+  return produce(pack, (draft) => {
+    const block = findBlock(draft, id)?.block;
+    const holder = index === undefined ? block : block?.type === 'choice' ? block.params.options[index] : undefined;
+    if (!holder) return;
+    if (keys.length) holder.dismissed = [...keys];
+    else delete holder.dismissed;
+  });
+}
+
 /** Moves an effect declared on the step of a Choix to one of its options: it is certain once the option is picked, unless it has a condition. */
 export function moveEffectToOption(pack: Pack, id: string, index: number, effectIndex: number): Pack {
   return produce(pack, (draft) => {
