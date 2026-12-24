@@ -1,6 +1,6 @@
 # Éditeur de packs — évolutions hub et expéditions
 
-Version du 23 décembre 2026. Elle simplifie les liens entre le hub et ses expéditions (voir « Échos, réactions et remplacements ») ; ces changements forment le lot 11. Mise à jour le 24 décembre 2026 : la feuille de création sort des packs linéaires.
+Version du 23 décembre 2026. Elle simplifie les liens entre le hub et ses expéditions (voir « Échos, réactions et remplacements ») ; ces changements forment le lot 11. Mise à jour le 24 décembre 2026 : la feuille de création sort des packs linéaires, et les feuilles des différents types de pack se mélangent.
 
 L’éditeur actuel produit des packs linéaires comme Creuxval. Ces évolutions lui permettent de produire aussi les trois nouveaux packs du prototype : le hub de Salicorne et les expéditions du Gué-Noir et des Varlet, reliés en une campagne.
 
@@ -42,13 +42,19 @@ Deux règles d’écriture : le texte doit fonctionner **sans aucun écho coché
 
 ## Types de pack et gabarits
 
-Une expédition est un pack linéaire qui part d’un hub, y revient par une feuille de retour et peut remplacer des feuilles de lieu. Chaque pack porte un type, choisi à sa création et modifiable dans la fiche du pack. Le type décide des rôles de feuille proposés et du rôle de la face 3 de la chemise.
+Une expédition est un pack linéaire qui part d’un hub, y revient par une feuille de retour et peut remplacer des feuilles de lieu. Chaque pack porte un type, choisi à sa création et modifiable dans la fiche du pack. Le type décide du rôle de la face 3 de la chemise et des feuilles proposées en premier.
 
-| Type | Exemple | Feuilles proposées | Face 3 de la chemise |
+| Type | Exemple | Feuilles proposées en premier | Face 3 de la chemise |
 | --- | --- | --- | --- |
 | Linéaire | Creuxval | Jours | Bilan (inchangé) |
 | Hub | Salicorne | Référence, lieux, événements datés (l’arrivée est l’événement du jour 1) | Départ : choix de l’expédition, la chemise reste ouverte |
 | Expédition | Gué-Noir, Varlet | Jours, retour, remplacement | Bilan, puis renvoi vers la feuille de retour |
+
+Les feuilles se mélangent : un pack accepte les feuilles des autres types, par exemple un lieu à visiter dans un pack linéaire ou une feuille de jours dans un hub. Seules les feuilles de retour et de remplacement demandent un hub d’où partir.
+
+- **Pack linéaire ou expédition** : les feuilles se lisent dans l’ordre de l’arborescence, lieux et événements compris. Un lieu verrouillé s’ouvre quand le joueur atteint son jour.
+- **Hub** : les feuilles de jours se rangent après les événements. Dans la simulation du séjour, un jour qui a sa feuille se joue avec elle seule, sans visite ni nuit tirées au hasard.
+- **Fiche technique** : les jours comptent les feuilles de jours et les événements datés.
 
 Nouveaux rôles de feuille, qui s’ajoutent à « jours » :
 

@@ -63,7 +63,7 @@ export interface StepUnit {
 export function groupOf(sheet: Sheet, day: number | undefined): string {
   if (sheet.role === 'creation') return 'Création';
   if (sheet.role === 'folder') return 'Bilan';
-  // Hubs and expeditions: grouped by role (the hub's own map comes with lot 10).
+  // The other sheets: grouped by role.
   if (sheet.role === 'reference') return 'Référence';
   if (sheet.role === 'location') return 'Lieux';
   if (sheet.role === 'event') return 'Événements';
@@ -122,14 +122,20 @@ export function stepUnits(pack: Pack): StepUnit[] {
 }
 
 /**
- * Columns of a hub's map: a hub is not read in order, so each face of a
- * location or an event is a column (« 1 R », « 1 V », « E2 R »), grouped
- * by role; the steps of the chemise (departure) keep their own columns.
+ * Columns of the map, sheet by sheet: the steps of a day sheet (« §3 »), the
+ * faces of a location or an event, which are not read in order (« 1 R »,
+ * « 1 V », « E2 R »). In a hub, the steps of the chemise are its departure.
  */
-export function hubUnits(pack: Pack): StepUnit[] {
+export function mapUnits(pack: Pack): StepUnit[] {
   const units: StepUnit[] = [];
+  const steps = stepUnits(pack);
+  const hub = pack.type === 'hub';
   for (const sheet of readingSheets(pack)) {
-    if (sheet.role !== 'location' && sheet.role !== 'event' && sheet.role !== 'return') continue;
+    if (sheet.role !== 'location' && sheet.role !== 'event' && !(hub && sheet.role === 'return')) {
+      const own = steps.filter((u) => u.column.sheetId === sheet.id);
+      units.push(...(hub && sheet === pack.folder ? own.map((u) => ({ ...u, column: { ...u.column, group: 'Départ' } })) : own));
+      continue;
+    }
     const code = sheet.role === 'location' ? String(sheetLocation(pack, sheet)?.number ?? '?') : sheet.role === 'event' ? sheetEvent(pack, sheet)?.code.trim() || '?' : 'R';
     sheet.faces.forEach((face, faceIndex) => {
       const blocks = face.blocks.filter((b) => b.type !== 'nightList');
@@ -150,19 +156,11 @@ export function hubUnits(pack: Pack): StepUnit[] {
       });
     });
   }
-  const departure = stepUnits(pack)
-    .filter((u) => u.column.sheetId === pack.folder.id)
-    .map((u) => ({ ...u, column: { ...u.column, group: 'Départ' } }));
-  return [...units, ...departure];
+  return units;
 }
 
 /** Header of a column: « §3 », « R1 » on a return, « 1 R » for a face of a hub. */
 export const columnLabel = (c: Pick<MapColumn, 'label' | 'number'>): string => c.label ?? `§${c.number}`;
-
-/** Columns of the map: by step, or by face for a hub. */
-export function mapUnits(pack: Pack): StepUnit[] {
-  return pack.type === 'hub' ? hubUnits(pack) : stepUnits(pack);
-}
 
 // ---- Labels ----
 

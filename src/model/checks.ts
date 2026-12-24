@@ -10,7 +10,7 @@ import { blockCrossRefs, echoReads, otherPack, parseCrossKey, type CampaignIndex
 import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
 import { declaredEffects, richTexts } from './effects';
-import { allSheets, faceName, sheetLabel, stepNumbers, sheetLocation } from './pack';
+import { allSheets, faceName, sheetLabel, stepNumbers, sheetLocation, lastDay } from './pack';
 import { faceDirectory, lockNoticeText, ownEffects, parseTarget } from './hub';
 import type { Block, Effect, Inline, Pack, RichText, Sheet } from './types';
 
@@ -160,8 +160,8 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   // as text has no target.
   const refIdx = refIndex(pack);
   const refNums = refNumbers(pack);
-  // A hub's calendar runs from day 1 to its last event: its free days have no header.
-  const lastEvent = pack.type === 'hub' ? Math.max(0, ...data.events.map((e) => e.day)) : 0;
+  // A hub's calendar runs from day 1 to its last day: its free days have no header.
+  const lastEvent = pack.type === 'hub' ? lastDay(pack) : 0;
   const calendarDays = new Set(Array.from({ length: lastEvent }, (_, i) => i + 1));
   for (const { sheet, faceIndex, top, block } of places) {
     const texts = allStrings(block.params);
@@ -261,15 +261,15 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     }
   }
 
-  // ---- Hub : lieu verrouillé sans déblocage, événement sans jour ou sur le jour d'un autre ----
-  if (pack.type === 'hub') {
-    const stay = Math.max(0, ...data.events.map((e) => e.day));
+  // ---- Lieu verrouillé sans déblocage, événement sans jour ou sur le jour d'un autre ----
+  if (data.locations.length || data.events.length) {
+    const stay = lastDay(pack);
     for (const l of data.locations) {
       const where = `Données du pack · Lieu « ${l.name} »`;
       if (l.lockKind === 'event' && !data.events.some((e) => e.id === l.lockEvent))
         dataIssue(`Le lieu « ${l.name} » est verrouillé, mais aucun événement ne le débloque : choisis l'événement qui l'ouvre.`, where);
       if (l.lockKind === 'day' && (l.lockDay < 1 || (stay > 0 && l.lockDay > stay)))
-        dataIssue(`Le lieu « ${l.name} » ne s'ouvre qu'au jour ${l.lockDay}, hors du séjour (jours 1 à ${stay || '?'}) : rien ne le débloque.`, where);
+        dataIssue(`Le lieu « ${l.name} » ne s'ouvre qu'au jour ${l.lockDay}, hors du ${pack.type === 'hub' ? 'séjour' : 'pack'} (jours 1 à ${stay || '?'}) : rien ne le débloque.`, where);
     }
     const byDay = new Map<number, string[]>();
     for (const e of data.events) {

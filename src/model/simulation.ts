@@ -26,7 +26,7 @@
 import { enemyOf, nightRowEffects, playFight, random, testChance, amounts, type EnemyReading } from './balance';
 import { GAME_RESOURCES } from './data';
 import { shopEffects } from './hub';
-import { sheetEvent, sheetLocation } from './pack';
+import { lastDay, sheetEvent, sheetLocation } from './pack';
 import { toPlain } from './richtext';
 import { groupOf } from './stepmap';
 import type { Block, Effect, EffectCondition, FightLink, NightRow, Pack, Sheet } from './types';
@@ -103,6 +103,7 @@ function linearSegments(pack: Pack): Segment[] {
 interface HubPlan {
   days: number;
   events: Map<number, SimEvent[]>;
+  wholeDays: Set<number>;
   locations: { id: string; open: (day: number) => boolean; recto: SimEvent[]; verso: SimEvent[] }[];
   nights: SimEvent[];
 }
@@ -110,12 +111,22 @@ interface HubPlan {
 const faceEvents = (pack: Pack, sheet: Sheet | undefined, i: number) => (sheet ? blockEvents(pack, sheet.faces[i]?.blocks ?? []) : []);
 
 function hubPlan(pack: Pack): HubPlan {
-  const days = Math.max(1, ...pack.data.events.map((e) => e.day));
+  const days = Math.max(1, lastDay(pack));
   const events = new Map<number, SimEvent[]>();
   for (const sheet of pack.sheets.filter((s) => s.role === 'event')) {
     const e = sheetEvent(pack, sheet);
     // The recto is read that day, the verso the next morning: both count for the day.
     if (e) events.set(e.day, [...(events.get(e.day) ?? []), ...sheet.faces.flatMap((_, i) => faceEvents(pack, sheet, i))]);
+  }
+  // A day sheet is a whole day: it takes the place of the visits and the night.
+  const wholeDays = new Set<number>();
+  for (const sheet of pack.sheets.filter((s) => s.role === 'day')) {
+    let day = sheet.days[0] ?? 1;
+    for (const block of sheet.faces.flatMap((f) => f.blocks)) {
+      if (block.type === 'dayHeader') day = block.params.day;
+      wholeDays.add(day);
+      events.set(day, [...(events.get(day) ?? []), ...blockEvents(pack, [block])]);
+    }
   }
   const eventDay = new Map(pack.data.events.map((e) => [e.id, e.day]));
   const locations = pack.data.locations.map((l) => {
@@ -124,8 +135,8 @@ function hubPlan(pack: Pack): HubPlan {
       l.lockKind === 'day' ? (d: number) => d >= l.lockDay : l.lockKind === 'event' ? (d: number) => d >= (eventDay.get(l.lockEvent) ?? Infinity) : () => true;
     return { id: l.id, open, recto: faceEvents(pack, sheet, 0), verso: faceEvents(pack, sheet, 1) };
   });
-  const nights = pack.sheets.flatMap((s) => s.faces.flatMap((f) => blockEvents(pack, f.blocks.filter((b) => b.type === 'nightList'))));
-  return { days, events, locations, nights };
+  const nights = pack.sheets.filter((s) => s.role !== 'day').flatMap((s) => s.faces.flatMap((f) => blockEvents(pack, f.blocks.filter((b) => b.type === 'nightList'))));
+  return { days, events, wholeDays, locations, nights };
 }
 
 // ---- One play ----
@@ -346,6 +357,10 @@ function playHub(play: Play, pack: Pack, plan: HubPlan, onDay?: (day: number) =>
   const seen = new Set<string>();
   for (let day = 1; day <= plan.days; day++) {
     play.run(pack, plan.events.get(day) ?? []);
+    if (plan.wholeDays.has(day)) {
+      onDay?.(day);
+      continue;
+    }
     for (let v = 0; v < (day === 1 ? 1 : 2); v++) {
       const place = play.pick(plan.locations.filter((l) => l.open(day)));
       if (!place) break;

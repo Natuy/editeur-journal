@@ -180,7 +180,7 @@ Un pack s’édite comme une arborescence : pack, puis feuilles, puis faces, pui
 - **Fiche du pack** : numéro, titre, synopsis, règle nouvelle. La fiche technique (nombre de jours et de feuilles) est calculée automatiquement.
 - **Chemise** : créée d’office avec ses 4 faces à rôle fixe (couverture, défaite, bilan, dos), impossible à supprimer.
 - **Feuilles** : on ajoute une feuille en choisissant son gabarit (simple ou double page), on la réordonne par glisser-déposer, et on indique les jours qu’elle couvre.
-- **Squelettes** : une feuille de jours s’ajoute avec ses composants déjà placés et de courtes consignes à remplacer. Jours de base : simple, avec combat, grande journée, trois jours, dernier jour. Jours sans combat : enquête, dialogue, voyage, énigme. Un squelette peut avoir des variantes, quand la structure de la page change : l’enquête à indices distincts fait de chaque indice un repère, avec sa case sur le rabat quêtes. Une feuille d’événement (hub) et une feuille de retour (expédition) arrivent aussi remplies. Le bouton « Ajouter une feuille » ouvre une fenêtre qui montre un aperçu de chaque feuille que le type de pack permet.
+- **Squelettes** : une feuille de jours s’ajoute avec ses composants déjà placés et de courtes consignes à remplacer. Jours de base : simple, avec combat, grande journée, trois jours, dernier jour. Jours sans combat : enquête, dialogue, voyage, énigme. Un squelette peut avoir des variantes, quand la structure de la page change : l’enquête à indices distincts fait de chaque indice un repère, avec sa case sur le rabat quêtes. Une feuille d’événement (hub) et une feuille de retour (expédition) arrivent aussi remplies. Le bouton « Ajouter une feuille » ouvre une fenêtre qui montre un aperçu de chaque feuille, celles qui vont avec le type du pack en premier.
 - **Rabat quêtes** : une face éditable propre au pack.
 - **Rabat personnage** : modèle commun à tous les packs, édité à part. Un pack peut le lire mais pas le modifier.
 - **Feuille de création** : commune à tous les packs elle aussi, car le joueur ne crée son personnage qu’une fois. Elle ne fait partie d’aucun pack : elle est enregistrée dans le fichier du jeu et s’imprime à part. Elle ne contient rien qui dépende d’un pack (repère, quête, environnement).
@@ -203,8 +203,8 @@ Chaque surface n’accepte qu’une liste fixe de composants, déduite du protot
 
 | Surface | Composants autorisés |
 | --- | --- |
-| Face de jour | En-tête de jour, Titre de page, Chapeau, Illustration, Paragraphe, Étape, Bloc ennemi, Encart de conséquences, Bandeau de fin, Liste de nuit, Consigne de tourne, Mention de face |
-| Feuille de création (commune) | Les mêmes, plus Encart de règles et Choix en cartes |
+| Face de jour | En-tête de jour, Titre de page, Chapeau, Illustration, Paragraphe, Étape, Bloc ennemi, Encart de conséquences, Bandeau de fin, Liste de nuit, Consigne de tourne, Mention de face, Renvoi vers une face (pour envoyer le joueur dans un lieu du pack) |
+| Feuille de création (commune) | Les mêmes, sauf Renvoi vers une face, plus Encart de règles et Choix en cartes |
 | Chemise, couverture | Mention de face, Numéro de pack, Titre de page, Illustration, Synopsis, Fiche technique |
 | Chemise, défaite | Mention de face, Titre de page, Chapeau, Encart de défaite |
 | Chemise, bilan | Mention de face, Titre de page, Étape, Annonce du pack suivant |
@@ -308,7 +308,8 @@ Le pack est stocké dans un format de données ouvert (JSON par exemple), sépar
 | Traduction | Pas pour le moment | Textes saisis dans une seule langue, sans système de traduction. |
 | Catalogue de composants | Fixé dans un premier temps | Les 41 composants sont codés dans l’éditeur ; l’auteur ne peut pas en créer. Le code reste organisé pour en ajouter facilement plus tard. |
 | Illustrations | Fichiers fournis depuis la machine de l’auteur | Import d’images (PNG, JPG, SVG) dans le pack, copiées avec lui. Le composant Illustration signale une image trop petite pour l’impression. |
-| Feuille de création | Commune à tous les packs, hors des packs | Enregistrée dans le fichier du jeu avec le rabat personnage, numérotée et imprimée à part. Un ancien pack qui contient la sienne s’ouvre toujours ; la ranger dans le jeu ne change pas les numéros de ses étapes. |
+| Feuille de création | Commune à tous les packs, hors des packs | Enregistrée dans le fichier du jeu avec le rabat personnage, numérotée et imprimée à part. Un ancien pack qui contient la sienne s’ouvre toujours ; la ranger dans le jeu ne change pas les numéros de ses étapes. Le joueur la reçoit avec son premier achat. |
+| Types de pack | Les feuilles se mélangent | Un pack linéaire peut avoir des lieux et des événements datés, un hub des feuilles de jours (voir le cahier hub et expéditions, « Types de pack et gabarits »). |
 | Effets des étapes | L’auteur indique ce que chaque étape donne, consomme ou requiert | Effets structurés, séparés du texte (voir Effets des étapes). |
 | Combats et conséquences | Déclarés comme effets, à part du texte imprimé | Le combat d’un Bloc ennemi et les conséquences des tests et combats se déclarent dans l’onglet « Effets » ; le texte sert à proposer les effets et à tenir à jour le combat déclaré. Les contrôles signalent ce qui manque, sans bloquer l’export. |
 | Typographie | Française, appliquée par l’éditeur | Espace insécable (U+00A0, de la largeur d’une espace) avant « ; : ! ? » et dans les guillemets, « » pour les guillemets droits, « … » pour trois points : pendant la saisie et en une passe sur tout le pack. Les apostrophes restent droites, comme dans le prototype. |
@@ -327,7 +328,6 @@ Restent propres au prototype : sa présentation (pages de hauteur libre au lieu 
 
 ### Questions ouvertes
 
-- [ ] Comment la feuille de création parvient-elle au joueur, puisqu’elle n’est plus dans un pack (glissée dans le premier pack acheté, vendue avec le rabat personnage, à télécharger) ?
 - [ ] Un combat que le joueur peut éviter est joué une fois sur deux dans la simulation : cette hypothèse convient-elle, ou faut-il la régler ?
 - [ ] Quel format pour la chemise, qui doit contenir des feuilles A4 (un A3 plié ou un format un peu plus grand) ?
 - [ ] Comment versionner un pack publié, si un pack suivant renvoie à ses échos et qu’on corrige le premier ?

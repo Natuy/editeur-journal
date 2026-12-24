@@ -56,7 +56,8 @@ const DAY_FACE: BlockType[] = [
 ];
 
 export const SURFACE_ALLOWED: Record<SurfaceKind, BlockType[]> = {
-  dayFace: DAY_FACE,
+  // A day may send the player to a location of the pack.
+  dayFace: [...DAY_FACE, 'faceLink'],
   creationSheet: [...DAY_FACE, 'rulesBox', 'cardChoice'],
   folderCover: ['faceNote', 'packNumber', 'pageTitle', 'illustration', 'synopsis', 'techSheet'],
   folderDefeat: ['faceNote', 'pageTitle', 'lede', 'defeatBox', 'rulesBox'],

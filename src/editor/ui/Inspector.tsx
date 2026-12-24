@@ -3,7 +3,7 @@ import { declaredEffects } from '../../model/effects';
 import { sameNameEnemy } from '../../model/enemies';
 import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS, type Field } from '../../model/catalog';
 import { DATA_SECTIONS, refName } from '../../model/data';
-import { allSheets, creationNumbers, faceName, findBlock, packFormat, parseDays, PACK_TYPE_LABELS, ROLE_LABELS, SHEET_ROLES, sheetLabel, stepNumbers, technicalSheetText } from '../../model/pack';
+import { allSheets, creationNumbers, faceName, findBlock, packFormat, parseDays, PACK_TYPE_LABELS, ROLE_LABELS, sheetLabel, sheetRoles, stepNumbers, technicalSheetText } from '../../model/pack';
 import { toPlain } from '../../model/richtext';
 import { PACK_TYPES, type Block, type Pack, type PackData, type PackType, type Sheet, type SheetRole } from '../../model/types';
 import { FORMATS, TEMPLATES, type FormatId } from '../../config/formats';
@@ -330,8 +330,11 @@ const ROLE_NOTES: Partial<Record<SheetRole, string>> = {
   location: 'Recto à la première visite, verso aux visites suivantes ; les lieux se visitent dans n’importe quel ordre.',
   event: 'Rattachée à un jour du calendrier : recto lu ce jour-là avant la première visite, verso le lendemain matin.',
   return: 'Appartient à l’expédition mais se joue dans le hub, au retour.',
-  replacement: 'Prend la place d’une feuille de lieu du hub au retour de l’expédition. Pour un petit changement, fais plutôt réagir la feuille du hub à un écho.',
+  replacement: 'Prend la place d’une feuille de lieu du hub, au retour dans le hub. Pour un petit changement, fais plutôt réagir la feuille du hub à un écho.',
 };
+
+/** The sheets that need a section of the pack data, before it has any item. */
+const SECTION_ROLES: Partial<Record<keyof PackData, SheetRole>> = { locations: 'location', events: 'event' };
 
 /** Choice of the location or event a sheet is for. */
 function ItemSelect(props: { label: string; value?: string; items: { id: string; label: string }[]; note: string; onChange: (id: string) => void }) {
@@ -461,10 +464,9 @@ function SheetPanel({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
       <div class="field">
         <label for="sheet-role">Rôle de la feuille</label>
         <select id="sheet-role" value={sheet.role} onChange={(e) => actions.setSheetRole(sheet.id, e.currentTarget.value as SheetRole)}>
-          {[...new Set([...SHEET_ROLES[pack.type], sheet.role])].map((role) => (
+          {[...new Set([...sheetRoles(pack), sheet.role])].map((role) => (
             <option key={role} value={role}>
               {ROLE_LABELS[role]}
-              {SHEET_ROLES[pack.type].includes(role) ? '' : ' (autre type de pack)'}
             </option>
           ))}
         </select>
@@ -574,8 +576,8 @@ function PackPanel({ pack }: { pack: Pack }) {
           ))}
         </select>
         <p class="muted small">
-          Décide des rôles de feuille proposés et de la face 3 de la chemise : bilan (linéaire), départ vers une expédition (hub), bilan puis
-          renvoi vers la feuille de retour (expédition).
+          Décide de la face 3 de la chemise : bilan (linéaire), départ vers une expédition (hub), bilan puis renvoi vers la feuille de retour
+          (expédition). Les feuilles se mélangent : un pack linéaire peut avoir des lieux, un hub des feuilles de jours.
         </p>
       </div>
       <NumberField label="Numéro" value={pack.number} min={1} onChange={(v) => actions.updatePack({ number: v }, 'number')} />
@@ -606,7 +608,7 @@ function PackPanel({ pack }: { pack: Pack }) {
       />
       <p class="muted small">Elles ouvrent chaque liste de nuit qui le demande (case « lignes communes »).</p>
       <p class="tech">Fiche technique : {technicalSheetText(pack)}</p>
-      <p class="muted small">Calculée : jours et feuilles de jours (la feuille de création n'est pas comptée).</p>
+      <p class="muted small">Calculée : jours et feuilles (la feuille de création n'est pas comptée).</p>
       <LibraryPanel />
     </section>
   );
@@ -693,8 +695,9 @@ function DataPanel({ pack }: { pack: Pack }) {
       </p>
       {DATA_SECTIONS.map((section) => {
         const items = pack.data[section.kind] as unknown as Record<string, unknown>[];
-        // Sections of another type of pack (lieux of a hub…) are hidden while empty.
-        if (section.types && !section.types.includes(pack.type) && !items.length) return null;
+        // Sections usual in another type of pack (locations, events…) are hidden until the pack uses them.
+        const used = items.length > 0 || pack.sheets.some((s) => s.role === SECTION_ROLES[section.kind]);
+        if (section.types && !section.types.includes(pack.type) && !used) return null;
         return (
           <details class="data-section" key={section.kind} open={section.kind === 'landmarks'}>
             <summary>

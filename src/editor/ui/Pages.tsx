@@ -38,14 +38,15 @@ export function MapPage() {
   const pack = useStore((s) => s.history.present);
   const campaign = useStore((s) => campaignIndexOf(s));
   const map = useMemo(() => buildStepMap(pack, campaign), [pack, campaign]);
-  const hub = pack.type === 'hub';
+  const faces = map.columns.some((c) => c.wholeFace);
+  const steps = map.columns.some((c) => !c.wholeFace && c.sheetId !== pack.folder.id);
   return (
     <div class="page">
       <section class="step-map" aria-label="Carte des étapes">
         <h2>Ce que chaque étape demande et donne</h2>
         <p class="lede">
-          {hub
-            ? 'Un hub ne se lit pas dans l’ordre : chaque colonne est une face de lieu (« 1 R » : recto du lieu 1) ou d’événement, groupée par rôle. Clique une colonne pour ouvrir sa face.'
+          {faces
+            ? `Les lieux et les événements ne se lisent pas dans l’ordre : chaque colonne est une de leurs faces (« 1 R » : recto du lieu 1), groupée par rôle.${steps ? ' Les autres colonnes sont les étapes numérotées, groupées par jour.' : ''} Clique une colonne pour ouvrir sa face.`
             : 'Chaque colonne est une étape numérotée, groupée par jour. Clique un numéro pour ouvrir sa face.'}{' '}
           La carte est générée à partir des effets des étapes, de leurs balises de test, blocs ennemis et jets de dés. Dans une campagne, les
           éléments des autres packs visés (repères du hub, états, échos) ont leurs propres lignes.
