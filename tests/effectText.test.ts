@@ -6,6 +6,10 @@ import { effectSummary } from '../src/model/balance';
 import { compareEffects, correctQuantity, readTexts, writeEffects } from '../src/model/effectText';
 import { createBlock, createPack, findBlock } from '../src/model/pack';
 import { keyword, rich, testTag, toPlain } from '../src/model/richtext';
+import { gueNoirPack } from '../src/samples/campaign/guenoir';
+import { salicornePack } from '../src/samples/campaign/salicorne';
+import { varletPack } from '../src/samples/campaign/varlet';
+import { examplePack } from '../src/samples/creuxval/pack';
 import type { Block, BlockOf, Effect, Pack, RichText } from '../src/model/types';
 
 const AMI = keyword('Ami', { kind: 'landmark', id: 'ami' });
@@ -143,5 +147,33 @@ describe('writing the effects in the text', () => {
     actions.undo();
     actions.undo();
     expect(current().sheets).toEqual(pack.sheets);
+  });
+});
+
+describe('the example packs', () => {
+  it('declare what their texts say, except what would count twice', () => {
+    const found: string[] = [];
+    for (const pack of [examplePack(), salicornePack(), gueNoirPack(), varletPack()]) {
+      const visit = (b: Block): void => {
+        const compare = (option?: number) => {
+          const { toDeclare, differing } = compareEffects(pack, b, option);
+          for (const m of [...toDeclare, ...differing.map((d) => d.mention)]) found.push(`${(b.params as { title?: string }).title ?? b.type} : ${effectSummary(pack, m.effect)}`);
+        };
+        if (b.type === 'step' || b.type === 'consequences') compare();
+        if (b.type === 'choice') b.params.options.forEach((_, i) => compare(i));
+        b.children?.forEach(visit);
+      };
+      for (const sheet of pack.sheets) for (const f of sheet.faces) f.blocks.forEach(visit);
+    }
+    expect(found).toEqual([
+      // The fatigue of the evenings to come: counted on days 2 to 4.
+      'Bertille : +2 Fatigue',
+      // Only without the test, whose failure already costs 3 PV.
+      'Le boyau effondré : −2 PV',
+      // Told again on the last page: Pompe réparée is required by the Épilogue.
+      'Récompenses : si Pompe réparée',
+      // Paid, and counted, in the rewards of the Varlet expedition.
+      'Dame Ysolde : +15 Or',
+    ]);
   });
 });

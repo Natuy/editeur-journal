@@ -1293,7 +1293,7 @@
                       "kind": "resource",
                       "id": "game:or"
                     },
-                    "quantity": "",
+                    "quantity": "1 à 2",
                     "certainty": "possible"
                   },
                   {
@@ -1461,7 +1461,7 @@
                       "kind": "resource",
                       "id": "game:rations"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -1717,7 +1717,7 @@
                       "kind": "resource",
                       "id": "game:charges"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -1726,7 +1726,7 @@
                       "kind": "resource",
                       "id": "rs00o"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2008,7 +2008,7 @@
                       "kind": "resource",
                       "id": "game:rations"
                     },
-                    "quantity": "",
+                    "quantity": "2",
                     "certainty": "possible"
                   },
                   {
@@ -2026,7 +2026,7 @@
                       "kind": "resource",
                       "id": "game:charges"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2035,7 +2035,7 @@
                       "kind": "resource",
                       "id": "rs00o"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2044,7 +2044,7 @@
                       "kind": "resource",
                       "id": "game:corde"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2281,7 +2281,7 @@
                       "kind": "resource",
                       "id": "game:charges"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2538,7 +2538,7 @@
                       "kind": "resource",
                       "id": "game:or"
                     },
-                    "quantity": "",
+                    "quantity": "2",
                     "certainty": "possible",
                     "condition": {
                       "kind": "combatWin",
@@ -2551,7 +2551,7 @@
                       "kind": "resource",
                       "id": "game:charges"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2560,7 +2560,7 @@
                       "kind": "resource",
                       "id": "rs00o"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible",
                     "condition": {
                       "kind": "combatWin",
@@ -2788,7 +2788,7 @@
                       "kind": "resource",
                       "id": "game:or"
                     },
-                    "quantity": "",
+                    "quantity": "3",
                     "certainty": "possible"
                   },
                   {
@@ -2797,7 +2797,7 @@
                       "kind": "resource",
                       "id": "game:rations"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2806,7 +2806,7 @@
                       "kind": "resource",
                       "id": "rs00o"
                     },
-                    "quantity": "",
+                    "quantity": "3",
                     "certainty": "possible"
                   },
                   {
@@ -3291,7 +3291,7 @@
                       "kind": "resource",
                       "id": "game:charges"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -3555,7 +3555,7 @@
                       "kind": "resource",
                       "id": "rs00p"
                     },
-                    "quantity": "",
+                    "quantity": "0 à 3",
                     "certainty": "possible"
                   },
                   {
@@ -3565,6 +3565,15 @@
                       "id": "game:pioche"
                     },
                     "quantity": "",
+                    "certainty": "possible"
+                  },
+                  {
+                    "verb": "consumes",
+                    "target": {
+                      "kind": "resource",
+                      "id": "game:pv"
+                    },
+                    "quantity": "2",
                     "certainty": "possible"
                   }
                 ]
@@ -3630,6 +3639,17 @@
                         }
                       ]
                     }
+                  }
+                ],
+                "effects": [
+                  {
+                    "verb": "gives",
+                    "target": {
+                      "kind": "resource",
+                      "id": "game:pv"
+                    },
+                    "quantity": "2",
+                    "certainty": "possible"
                   }
                 ]
               },
@@ -3708,7 +3728,7 @@
                       "kind": "resource",
                       "id": "rs00q"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {

@@ -84,7 +84,7 @@ function day1(): Sheet {
         testTag('Force', 8),
         ', ou perds 2 PV.',
       ),
-    ], [hubRequires('sa-promesse'), hubRequires('sa-passage'), onTest(hp('2'), 'testFailure', 'Force', 8)]),
+    ], [hubRequires('sa-promesse'), hubRequires('sa-passage'), gives('game:fatigue', 'resource', '2'), onTest(hp('2'), 'testFailure', 'Force', 8)]),
     step('La chapelle', [para('Tu dors dans la chapelle, sous la dernière lanterne.')]),
     endBanner('Fin du jour 1', NIGHT),
     nightList(TORCH),

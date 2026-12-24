@@ -225,7 +225,7 @@ function day4(): Sheet {
         lm('Vu par les feux', L.feux),
         ', des lueurs pâles entourent l\'île : toute torche allumée au jour 5 attire un feu follet (lance 1d6 par tour de combat, sur 1 perds 2 PV).',
       ),
-    ], [requires(L.feux)]),
+    ], [requires(L.feux), { ...hp('2'), approximate: true }]),
     endBanner('Fin du jour 4', NO_FIRE),
     nightList(CAMP_NIGHT),
   ];
