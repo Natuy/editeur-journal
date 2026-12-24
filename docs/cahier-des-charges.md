@@ -126,7 +126,7 @@ Sept éléments se placent à l’intérieur d’un texte, comme une mention dan
 | Composant | Affichage fixe | Paramètres saisis | Exemples |
 | --- | --- | --- | --- |
 | Balise de test | Gras couleur bleue, insécable | Caractéristique, ND | « Test Agilité ND 8 » |
-| Mot-clé | Italique gras couleur accent | Repère, quête ou étape de quête visée | Ami d’Aubin, Promesse, Entrer dans la mine |
+| Mot-clé | Italique gras couleur accent | Repère, quête ou étape de quête visée | Ami d’Aubin, Promesse |
 | Badge d’environnement | Pastille arrondie à contour gris | Environnement (nom + icône) | ◐ Obscur |
 | Badge de défaite | Pastille en pointillé | Symbole de l’encart | « 0 PV : encart ◆ » |
 | Symbole d’encart | Symbole couleur accent | Un des quatre symboles | ● ◆ ▲ ■ |

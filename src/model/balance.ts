@@ -677,7 +677,7 @@ function findEnemyName(pack: Pack, id: string): string | undefined {
 export interface Approximation {
   /** « §16 Le réveil », or the face for a block outside the steps. */
   where: string;
-  /** « + Le silence de Creuxval : Vaincre la créature · Si réussite : Esprit ND 9 », « Combat contre Le Ver-Chantre ». */
+  /** « + Le Ver-Chantre : bercé · Si réussite : Esprit ND 9 », « Combat contre Le Ver-Chantre ». */
   what: string;
   /** Block to open. */
   blockId: string;

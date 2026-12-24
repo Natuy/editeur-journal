@@ -132,7 +132,7 @@ describe('approximate declarations', () => {
   it('lists what the author marked as not fully describing what happens, in reading order', () => {
     expect(listApproximations(pack)).toEqual([
       { where: '§7 L\'eau noire', what: '−3 Charges de la torche · Si échec : Agilité ND 7', blockId: 'b02t' },
-      { where: '§16 Le réveil', what: '+ Le silence de Creuxval : Vaincre la créature · Si réussite : Esprit ND 9', blockId: 'b04o' },
+      { where: '§16 Le réveil', what: '+ Le Ver-Chantre : bercé · Si réussite : Esprit ND 9', blockId: 'b04o' },
       { where: '§16 Le réveil', what: 'Combat contre Le Ver-Chantre', blockId: 'b04q' },
     ]);
   });
