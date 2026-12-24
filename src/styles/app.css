@@ -333,12 +333,18 @@ button.primary {
 .tree-add button {
   border-color: var(--ui-line-dark);
 }
-.skeleton-menu {
+.skeleton-menu,
+.skeleton-menu ul {
   display: grid;
   gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.skeleton-menu h4 {
+  margin: 0.35rem 0 0.25rem;
+  font-size: 0.8rem;
+  opacity: 0.75;
 }
 .tree-add .skeleton-item {
   display: grid;
@@ -352,6 +358,11 @@ button.primary {
   border: 1px solid var(--ui-line-dark);
   border-radius: 4px;
   cursor: pointer;
+}
+.tree-add .skeleton-item.variant {
+  width: calc(100% - 0.75rem);
+  margin: 0.2rem 0 0 0.75rem;
+  border-style: dashed;
 }
 .skeleton-item small {
   opacity: 0.75;

@@ -180,6 +180,7 @@ Un pack s’édite comme une arborescence : pack, puis feuilles, puis faces, pui
 - **Fiche du pack** : numéro, titre, synopsis, règle nouvelle. La fiche technique (nombre de jours et de feuilles) est calculée automatiquement.
 - **Chemise** : créée d’office avec ses 4 faces à rôle fixe (couverture, défaite, bilan, dos), impossible à supprimer.
 - **Feuilles** : on ajoute une feuille en choisissant son gabarit (simple ou double page), on la réordonne par glisser-déposer, et on indique les jours qu’elle couvre.
+- **Squelettes** : une feuille de jours s’ajoute avec ses composants déjà placés et de courtes consignes à remplacer. Jours de base : simple, avec combat, grande journée, trois jours, dernier jour. Jours sans combat : enquête, dialogue, voyage, énigme. Un squelette peut avoir des variantes, quand la structure de la page change : l’enquête à indices distincts fait de chaque indice un repère, avec sa case sur le rabat quêtes. Une feuille d’événement (hub) et une feuille de retour (expédition) arrivent aussi remplies.
 - **Rabat quêtes** : une face éditable propre au pack.
 - **Rabat personnage** : modèle commun à tous les packs, édité à part. Un pack peut le lire mais pas le modifier.
 - **Feuille de création** : commune à tous les packs elle aussi, car le joueur ne crée son personnage qu’une fois. Elle ne fait partie d’aucun pack : elle est enregistrée dans le fichier du jeu et s’imprime à part. Elle ne contient rien qui dépende d’un pack (repère, quête, environnement).
