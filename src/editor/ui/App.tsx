@@ -3,6 +3,7 @@ import { applyFormat } from '../../config/formats';
 import { packFormat } from '../../model/pack';
 import * as actions from '../actions';
 import { getState, PANEL_WIDTH, useStore } from '../store';
+import { AddSheetDialogs } from './AddSheet';
 import { Canvas } from './Canvas';
 import { Inspector } from './Inspector';
 import { OnlineDialogs } from './Online';
@@ -96,6 +97,7 @@ export function App() {
         </aside>
         <Notice />
         <OnlineDialogs />
+      <AddSheetDialogs />
       </div>
       <PackRender />
     </>

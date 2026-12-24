@@ -2,11 +2,11 @@
 import { useState } from 'preact/hooks';
 import { TEMPLATES } from '../../config/formats';
 import { hubGroups, sheetEvent, sheetLabel } from '../../model/pack';
-import { DAY_SKELETONS, SKELETON_GROUPS, type SkeletonId } from '../../model/skeletons';
 import { numberLabel } from '../../render/context';
 import type { Sheet } from '../../model/types';
 import * as actions from '../actions';
 import { campaignIndexOf, useStore } from '../store';
+import { AddSheetButton } from './AddSheet';
 import { CampaignTree } from './Campaign';
 
 /** Buttons of a sheet's views (faces, or open spreads). */
@@ -100,102 +100,6 @@ function HubSheets() {
           </ol>
         </section>
       ))}
-    </div>
-  );
-}
-
-/** « + Feuille de jours »: opens the list of day skeletons, each adding a sheet with its components placed. */
-function SkeletonMenu() {
-  const [open, setOpen] = useState(false);
-  const add = (id: SkeletonId) => {
-    setOpen(false);
-    actions.addSkeletonSheet(id);
-  };
-  return (
-    <>
-      <button
-        type="button"
-        class="small"
-        aria-expanded={open}
-        aria-controls="skeleton-menu"
-        title="Choisir un squelette de jour : la feuille arrive avec ses composants placés"
-        onClick={() => setOpen(!open)}
-      >
-        + Feuille de jours {open ? '▴' : '▾'}
-      </button>
-      {open && (
-        <div id="skeleton-menu" class="skeleton-menu" role="group" aria-label="Squelettes de jours" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
-          {SKELETON_GROUPS.map((group) => (
-            <section key={group}>
-              <h4>{group}</h4>
-              <ul>
-                {DAY_SKELETONS.filter((skeleton) => skeleton.group === group && !skeleton.variantOf).map((skeleton) => (
-                  <li key={skeleton.id}>
-                    <button
-                      type="button"
-                      class="skeleton-item"
-                      onClick={() => add(skeleton.id)}
-                    >
-                      <strong>{skeleton.label}</strong>
-                      <small>{skeleton.description}</small>
-                    </button>
-                    {DAY_SKELETONS.filter((variant) => variant.variantOf === skeleton.id).map((variant) => (
-                      <button key={variant.id} type="button" class="skeleton-item variant" onClick={() => add(variant.id)}>
-                        <strong>Variante : {variant.label.toLowerCase()}</strong>
-                        <small>{variant.description}</small>
-                      </button>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
-/** Buttons adding the sheets the pack's type offers. */
-function AddSheets() {
-  const type = useStore((s) => s.history.present.type);
-  return (
-    <div class="tree-add">
-      {type === 'hub' ? (
-        <>
-          <button type="button" class="small" onClick={actions.addLocationSheet}>
-            + Lieu
-          </button>
-          <button type="button" class="small" onClick={actions.addEventSheet}>
-            + Événement
-          </button>
-          <button type="button" class="small" onClick={() => actions.addSheet('single', 'reference')}>
-            + Référence simple
-          </button>
-          <button type="button" class="small" onClick={() => actions.addSheet('double', 'reference')}>
-            + Référence double
-          </button>
-        </>
-      ) : (
-        <>
-          <SkeletonMenu />
-          {type === 'expedition' && (
-            <>
-              <button type="button" class="small" title="Feuille double page jouée de retour au hub" onClick={() => actions.addReturnSheet()}>
-                + Retour
-              </button>
-              <button
-                type="button"
-                class="small"
-                title="Nouvelle feuille d'un lieu du hub, qui remplace l'ancienne au retour : pour les expéditions qui bouleversent un lieu"
-                onClick={() => actions.addSheet('single', 'replacement')}
-              >
-                + Remplacement
-              </button>
-            </>
-          )}
-        </>
-      )}
     </div>
   );
 }
@@ -314,7 +218,7 @@ export function Tree() {
           <ViewButtons sheet={pack.creationSheet} />
         </div>
       </section>
-      <AddSheets />
+      <AddSheetButton />
     </nav>
   );
 }
