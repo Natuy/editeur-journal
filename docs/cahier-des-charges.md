@@ -318,15 +318,11 @@ Le pack est stocké dans un format de données ouvert (JSON par exemple), sépar
 | Stockage en ligne | Facultatif, dans un dépôt GitHub privé de l’auteur | Mêmes dossiers que sur sa machine, lus et écrits par l’API GitHub depuis tous les navigateurs. Un enregistrement = un commit. Si le dossier a changé en ligne depuis son ouverture, l’éditeur n’écrase rien : il propose de recharger ou d’enregistrer une copie, sans fusionner. Le jeton d’accès, limité à ce dépôt, reste dans le navigateur. |
 | Développement | Dépôt GitHub, Claude Code en sessions cloud, déploiement sur GitHub Pages | Chaque tâche produit une branche puis une PR ; la fusion sur main redéploie le site par GitHub Actions. Le cahier des charges est versionné dans le dépôt (docs/) et résumé dans CLAUDE.md. |
 
-### Écarts voulus avec le prototype
+### Accord avec le prototype
 
-`docs/prototype/creuxval.html` n’est pas modifié. Les écarts suivants ne comptent pas comme des erreurs au test de réception :
+`docs/prototype/creuxval.html` a été mis à jour le 24 décembre 2026 : ses textes, l’ordre de ses pages et sa carte des étapes sont ceux que produit l’éditeur. Les tests comparent les deux ; quand l’un change volontairement, l’autre change dans la même PR.
 
-| Prototype | Éditeur |
-| --- | --- |
-| La feuille de création ouvre le pack Creuxval et raconte l’arrivée au village | Feuille commune à tous les packs, sans texte propre à Creuxval ; la carte des étapes commence à §1 |
-| La pioche de départ est « déjà notée » | Elle est à cocher sur la fiche, dont la case est vide |
-| Carte des étapes : la fatigue d’une galerie fouillée est comptée aux étapes §6 à §8 et dans la liste de nuit | Comptée une seule fois, dans la liste de nuit ; les textes imprimés ne changent pas |
+Restent propres au prototype : sa présentation (pages de hauteur libre au lieu du format A4, rabat quêtes en colonne) et ses automatismes de jeu (effets des nuits, trait recopié sur le rabat).
 
 ### Questions ouvertes
 

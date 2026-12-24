@@ -60,6 +60,7 @@ header button{background:transparent;color:#f2efe8;border-color:#ffffff40}
 textarea{width:100%;min-height:80px;font:15px "Alegreya Sans",sans-serif;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px}
 .hp{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
 .hp input{width:24px;height:24px}
+.hp.num label{display:grid;justify-items:center;font-size:13px;font-weight:700}
 .cd input{border-color:var(--acc)}.cd input:checked{background:var(--acc)}
 .tag{font-size:13px;color:var(--mute);margin:0 0 10px}
 .scrim{display:none}@media(max-width:1179px){body.oL .scrim,body.oR .scrim{display:block;position:fixed;inset:0;background:#0006;z-index:19}}
@@ -71,7 +72,7 @@ textarea{width:100%;min-height:80px;font:15px "Alegreya Sans",sans-serif;backgro
   <button class="x" data-close>Fermer</button>
   <h2>Personnage</h2>
   <p class="tag">Tout ce qui est noté ici te suit d'un pack à l'autre.</p>
-  <div class="trait" id="traitBox">Aucun trait choisi : commence par la feuille de création.</div>
+  <div class="trait" id="traitBox">Trait choisi sur la feuille de création :</div>
   <h3>Points de vie</h3>
   <div class="row"><span>PV</span><span class="ctr" data-s="pv"></span></div>
   <div class="bar"><i id="pvBar"></i></div>
@@ -96,7 +97,7 @@ textarea{width:100%;min-height:80px;font:15px "Alegreya Sans",sans-serif;backgro
   <h3>La nuit ☾</h3>
   <div class="night">À chaque fin de journée, la page liste les actions de la nuit. Coche celles que tu fais : leur effet est noté à côté.<br>Une torche à 0 charge s'éteint : allume-en une autre (3 charges).</div>
   <h3>À 0 PV</h3>
-  <div class="night">Lis l'encart indiqué à côté du titre du jour, sur la page de défaite (face 2 de la chemise).<br><button data-go="3">Ouvrir la page de défaite</button></div>
+  <div class="night">Lis l'encart indiqué à côté du titre du jour, sur la page de défaite (face 2 de la chemise).<br><button data-go="16">Ouvrir la page de défaite</button></div>
   <h3>Notes et objets uniques</h3>
   <textarea data-s="notes" placeholder="Objets uniques et leurs effets, souvenirs utiles…"></textarea>
 </aside>
@@ -237,22 +238,22 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
     <span><i class="chip c">Rampeur</i>combat</span>
   </div>
   <div class="scroll"><table class="mx" id="mx"></table></div>
-  <p class="mapnote">Les nuits ne sont pas reportées ici : à chaque ☾, +2 fatigue pour la journée, puis ration (+1 PV) et feu de camp (1 charge, −3 fatigue), et le compte à rebours de Joris avance. Il peut aussi avancer aux jours 2 à 4 si tu ne fouilles pas. Valeurs de prototype, à équilibrer.</p>
+  <p class="mapnote">Les nuits ne sont pas reportées ici : à chaque ☾, +2 fatigue pour la journée, puis ration (+1 PV) et feu de camp (1 charge, −3 fatigue), et le compte à rebours de Joris avance. Aux nuits 2 à 4, avoir fouillé ajoute +2 fatigue et 1 case ; ne pas avoir fouillé coûte 2 cases. Valeurs de prototype, à équilibrer.</p>
 </section>
 <div id="book">
 
-<!-- ===== Feuille de création (simple page) ===== -->
-<section class="view one" data-sheet="Feuille de création" data-faces="2" data-cur="1" data-label="Création · recto">
+<!-- ===== Feuille de création (simple page), commune à tous les packs ===== -->
+<section class="view one" data-sheet="Feuille de création · commune à tous les packs" data-faces="2" data-cur="1" data-label="Création · recto">
 <div class="leaves"><article class="page">
-  <h2>Avant de descendre</h2>
-  <p class="lede">Il y a trois semaines, la mine d'argent de Creuxval s'est tue. Tu arrives demain.</p>
+  <h2>Avant de partir</h2>
+  <p class="lede">À faire une seule fois : ton personnage te suit d'un pack à l'autre.</p>
   <div class="rules">
     <p><b>Test :</b> lance 2d6 et ajoute la caractéristique demandée. Tu réussis si le total atteint le niveau de difficulté (ND).</p>
-    <p><b><span class="dark">◐ Obscur</span></b> : sans charge de torche, tes tests et attaques prennent −2.</p>
+    <p><b>Obscur</b> : sans charge de torche, tes tests et attaques prennent −2.</p>
     <p><b>Fatigue</b> (0 à 10) : +2 chaque jour, plus certains choix. Au-delà de 10, chaque point en trop fait perdre 1 PV à la place.</p>
     <p><b>☾ Fin de journée</b> : arrête-toi là pour aujourd'hui et applique la routine de la nuit (rabat de gauche).</p>
     <p><b>Recto verso</b> : ne retourne une page qu'une fois tout son recto joué. Les versos révèlent les conséquences de tes choix.</p>
-    <p><b>À 0 PV</b> : lis l'encart (● ◆ ▲ ■) indiqué à côté du titre du jour, sur la page de défaite de la chemise.</p>
+    <p><b>À 0 PV</b> : lis l'encart indiqué à côté du titre du jour, sur la page de défaite de la chemise.</p>
   </div>
   <div class="p"><b class="n">0</b><h3>Choisis ton trait</h3>
     <div class="traits">
@@ -260,35 +261,34 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
       <label><input type="radio" name="trait" value="militaire" data-s="trait"><strong>Entraînement militaire</strong><span>Force +1, PV max 12. Tes attaques infligent +1 dégât.</span></label>
       <label><input type="radio" name="trait" value="roche" data-s="trait"><strong>Sens de la roche</strong><span>Agilité +1. +2 aux tests contre les éboulements et les pièges.</span></label>
     </div>
-    Ajoute ensuite <b>1 point libre</b> à la caractéristique de ton choix. Ton équipement de départ (8 or, 2 rations, 1 torche, une pioche) est déjà noté.
+    Ajoute ensuite <b>1 point libre</b> à la caractéristique de ton choix. Ton équipement de départ (8 or, 2 rations, 1 torche) est déjà noté sur ta fiche ; coche aussi ta pioche.
   </div>
   <p class="hint">Retourne la feuille une fois ton trait choisi.</p>
   <div class="folio">Recto</div>
 </article></div>
 </section>
 
-<section class="view one" data-sheet="Feuille de création" data-faces="2" data-cur="2" data-label="Création · verso (aide-mémoire)">
+<section class="view one" data-sheet="Feuille de création · commune à tous les packs" data-faces="2" data-cur="2" data-label="Création · verso (aide-mémoire)">
 <div class="leaves"><article class="page">
   <h2>Aide-mémoire</h2>
   <p class="lede">À relire quand tu as un doute en cours de partie.</p>
   <div class="rules">
     <p><b>Test</b> : 2d6 + caractéristique ≥ ND.</p>
     <p><b>Combat</b> : à chaque tour, 2d6 + Force contre la défense de l'ennemi pour l'atteindre, puis 1d6 pour son intention.</p>
-    <p><b><span class="dark">◐ Obscur</span></b> : sans charge de torche, −2 aux tests et attaques. Chaque jour dans l'Obscur coûte 1 charge (pas avec Vision nocturne).</p>
+    <p><b>Obscur</b> : sans charge de torche, −2 aux tests et attaques. Chaque jour dans l'Obscur coûte 1 charge (pas avec Vision nocturne).</p>
     <p><b>Fatigue</b> : +2 par jour et selon tes choix. Au-delà de 10, chaque point en trop fait perdre 1 PV.</p>
     <p><b>Nuit ☾</b> : +2 fatigue pour la journée. Une ration : +1 PV. Un feu (1 charge) : −3 fatigue.</p>
-    <p><b>Repères</b> : ce que tu as fait ou appris dans ce pack. Coche-les sur la feuille de quêtes ; ils restent dans le pack.</p>
-    <p><b>Échos</b> : ce que le monde retient de toi. Tu les coches au dos de la chemise à la fin du pack. Quand un pack dit « Si tu as Joris : sauvé (Le chant sous Creuxval) », va relire le dos de cette chemise.</p>
+    <p><b>Repères</b> : ce que tu as fait ou appris dans un pack. Coche-les sur sa feuille de quêtes ; ils restent dans ce pack.</p>
+    <p><b>Échos</b> : ce que le monde retient de toi. Tu les coches au dos de la chemise à la fin d'un pack. Quand un autre pack dit « Si tu as Joris : sauvé (Le chant sous Creuxval) », va relire le dos de cette chemise.</p>
     <p><b>Objets uniques</b> : écris-les dans les notes de ta fiche, avec leur effet.</p>
   </div>
   <div class="folio">Verso</div>
 </article></div>
 </section>
 
-<!-- ===== Chemise faces 1 et 2 ===== -->
+<!-- ===== Chemise, couverture ===== -->
 <section class="view one chem" data-sheet="Chemise du pack 1" data-faces="4" data-cur="1" data-label="Chemise · couverture">
 <div class="leaves"><article class="page cov">
-  <p class="tag">Face 1 · couverture</p>
   <p class="packn">Pack 1</p>
   <h2>Le chant sous Creuxval</h2>
   <svg class="ill" viewBox="0 0 400 220" role="img" aria-label="Un village de montagne la nuit ; sous la roche, des veines de cristal et un ver géant endormi">
@@ -307,27 +307,6 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
   <p class="syn">Il y a trois semaines, la mine d'argent de Creuxval s'est tue. Les mineurs du dernier poste ne sont jamais remontés et, la nuit, la terre chante sous le village. Descends jusqu'au fond, retrouve les disparus et découvre ce qui chante dans la roche.</p>
   <p class="meta">7 jours · 5 feuilles · nouvelle règle : l'Obscur</p>
   <div class="folio">Face 1</div>
-</article></div>
-</section>
-
-<section class="view one chem" data-sheet="Chemise du pack 1" data-faces="4" data-cur="2" data-label="Chemise · défaite">
-<div class="leaves"><article class="page">
-  <p class="tag">Face 2 · revers de la couverture</p>
-  <h2>Si tu tombes</h2>
-  <p class="lede">À côté du titre de chaque jour, un symbole indique l'encart à lire si tes PV tombent à 0. Ne lis que celui-là.</p>
-  <div class="enc"><h3><span class="sym">●</span>Au coin du feu</h3>
-    <p>Tu te réveilles sur un banc de l'auberge du Pic. La veuve Ferrand t'a recousu, mais ça se paie : perds la moitié de ton or.</p>
-    <p>Reprends demain le jour où tu es tombé, avec la moitié de tes PV max.</p></div>
-  <div class="enc"><h3><span class="sym">◆</span>Dans le nid</h3>
-    <p>Tu ouvres les yeux dans l'obscurité, collé à une paroi par une bave tiède. Les rampeurs t'ont traîné jusqu'à leur nid et ont éparpillé tes affaires : perds la moitié de ton or.</p>
-    <p>Demain, avec la moitié de tes PV max, évade-toi : <span class="t">Test Agilité ND 8</span>. Si tu échoues, perds 2 PV et coche 1 case du compte à rebours de Joris. Dans les deux cas, reprends ensuite au début du jour qui suit celui où tu es tombé.</p></div>
-  <div class="enc"><h3><span class="sym">▲</span>Les mains des mineurs</h3>
-    <p>Des bras calleux te ramènent derrière la barricade. Pour te soigner, les mineurs entament leurs dernières réserves : laisse-leur la moitié de ton or.</p>
-    <p>Reprends demain le jour où tu es tombé, avec la moitié de tes PV max.</p></div>
-  <div class="enc"><h3><span class="sym">■</span>Le silence revenu</h3>
-    <p>Le chant t'a plongé dans un sommeil sans rêve. Les mineurs te remontent à la surface sur une civière. Le Ver-Chantre s'est rendormi, pour l'instant.</p>
-    <p>Perds la moitié de ton or. Coche l'écho « Le Ver-Chantre : rendormi » au dos de la chemise et commence le prochain pack avec la moitié de tes PV max.</p></div>
-  <div class="folio">Face 2 · les feuilles du pack se glissent ici</div>
 </article></div>
 </section>
 
@@ -656,16 +635,6 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
       <li><b>Si Joris est vivant,</b> il t'attend à l'entrée de la caverne. Il n'a rien vu, mais il a tout entendu.</li>
     </ul>
   </div>
-  <div class="moon"><strong>☾ Fin du pack</strong><span>Range les feuilles et ouvre la face 3 de la chemise.</span></div>
-  <div class="folio">Verso</div>
-</article></div>
-</section>
-
-<!-- ===== Chemise faces 3 et 4 ===== -->
-<section class="view one chem" data-sheet="Chemise du pack 1" data-faces="4" data-cur="3" data-label="Chemise · bilan">
-<div class="leaves"><article class="page">
-  <p class="tag">Face 3 · visible une fois toutes les feuilles jouées</p>
-  <h2>Après le chant</h2>
   <div class="p"><b class="n">17</b><h3>Épilogue</h3>
     <ul>
       <li>Si Joris est vivant, Bertille t'attend au bord du puits. Elle te serre dans ses bras et refuse de te laisser repartir sans un repas chaud.</li>
@@ -688,6 +657,35 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
       <li>Remplis le résumé au dos de la chemise, puis range ta feuille de quêtes dans la pochette.</li>
     </ul>
   </div>
+  <div class="moon"><strong>☾ Fin du pack</strong><span>Range les feuilles et ouvre la face 3 de la chemise pour faire ton sac.</span></div>
+  <div class="folio">Verso</div>
+</article></div>
+</section>
+
+<!-- ===== Chemise, faces 2 à 4 ===== -->
+<section class="view one chem" data-sheet="Chemise du pack 1" data-faces="4" data-cur="2" data-label="Chemise · défaite">
+<div class="leaves"><article class="page">
+  <h2>Si tu tombes</h2>
+  <p class="lede">À côté du titre de chaque jour, un symbole indique l'encart à lire si tes PV tombent à 0. Ne lis que celui-là.</p>
+  <div class="enc"><h3><span class="sym">●</span>Au coin du feu</h3>
+    <p>Tu te réveilles sur un banc de l'auberge du Pic. La veuve Ferrand t'a recousu, mais ça se paie : perds la moitié de ton or.</p>
+    <p>Reprends demain le jour où tu es tombé, avec la moitié de tes PV max.</p></div>
+  <div class="enc"><h3><span class="sym">◆</span>Dans le nid</h3>
+    <p>Tu ouvres les yeux dans l'obscurité, collé à une paroi par une bave tiède. Les rampeurs t'ont traîné jusqu'à leur nid et ont éparpillé tes affaires : perds la moitié de ton or.</p>
+    <p>Demain, avec la moitié de tes PV max, évade-toi : <span class="t">Test Agilité ND 8</span>. Si tu échoues, perds 2 PV et coche 1 case du compte à rebours de Joris. Dans les deux cas, reprends ensuite au début du jour qui suit celui où tu es tombé.</p></div>
+  <div class="enc"><h3><span class="sym">▲</span>Les mains des mineurs</h3>
+    <p>Des bras calleux te ramènent derrière la barricade. Pour te soigner, les mineurs entament leurs dernières réserves : laisse-leur la moitié de ton or.</p>
+    <p>Reprends demain le jour où tu es tombé, avec la moitié de tes PV max.</p></div>
+  <div class="enc"><h3><span class="sym">■</span>Le silence revenu</h3>
+    <p>Le chant t'a plongé dans un sommeil sans rêve. Les mineurs te remontent à la surface sur une civière. Le Ver-Chantre s'est rendormi, pour l'instant.</p>
+    <p>Perds la moitié de ton or. Coche l'écho « Le Ver-Chantre : rendormi » au dos de la chemise et commence le prochain pack avec la moitié de tes PV max.</p></div>
+  <div class="folio">Face 2 · les feuilles du pack se glissent ici</div>
+</article></div>
+</section>
+
+<section class="view one chem" data-sheet="Chemise du pack 1" data-faces="4" data-cur="3" data-label="Chemise · bilan">
+<div class="leaves"><article class="page">
+  <h2>Après le chant</h2>
   <div class="p"><b class="n">19</b><h3>Faire son sac</h3>
     <p>Ton rabat Personnage te suit tel quel. Pour le reste, voici ce qui part avec toi et ce qui reste ici.</p>
     <div class="keep">
@@ -714,7 +712,6 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
 
 <section class="view one chem" data-sheet="Chemise du pack 1" data-faces="4" data-cur="4" data-label="Chemise · dos">
 <div class="leaves"><article class="page">
-  <p class="tag">Face 4 · dos, visible chemise fermée</p>
   <h2>Le chant sous Creuxval</h2>
   <p class="lede">Pack 1 · ton archive. Rien n'y est imprimé d'avance : c'est toi qui écris ta fin, et c'est ici que les aventures suivantes viendront la lire.</p>
   <h3 class="eh">Échos</h3>
@@ -750,12 +747,8 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
   <button class="x" data-close>Fermer</button>
   <h2>Quêtes</h2>
   <p class="tag">Feuille de quêtes du pack 1, glissée dans le rabat. Elle sera rangée dans la pochette de la chemise à la fin.</p>
-  <div class="row"><span>Jour en cours</span><span class="ctr" data-s="jour"></span></div>
-  <h3>Le silence de Creuxval</h3>
-  <label class="ck"><input type="checkbox" data-s="q1">Entrer dans la mine</label>
-  <label class="ck"><input type="checkbox" data-s="q2">Atteindre le fond</label>
-  <label class="ck"><input type="checkbox" data-s="q3">Trouver l'origine du chant</label>
-  <label class="ck"><input type="checkbox" data-s="q4">Vaincre la créature</label>
+  <div>Jours</div>
+  <div class="hp num" data-id="jours" data-n="7"></div>
   <h3>La lanterne de Joris</h3>
   <label class="ck"><input type="checkbox" data-s="qj">Quête acceptée</label>
   <p class="tag">Chaque soir, le compte à rebours se coche dans la liste de la nuit. Aux jours 2 à 4 : fouillé (+2 fatigue, 1 case) ou pas fouillé (2 cases). S'il se remplit avant le jour 5, tu auras manqué à ta parole.</p>
@@ -798,8 +791,8 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
 {
 const KW=["Ami d'Aubin","Carte de la mine","Rumeur : lumière","Rumeur : pompe","Rumeur : chant","Pompe réparée","Lanterne de Joris","Chemin du sanctuaire","Charge posée","Point faible","Nid alerté","Rampeur rôdeur","Ver furieux","Berceuse"];
 const TRAITS={vision:{n:"Vision nocturne",d:"Dans l'Obscur : aucune pénalité, et aucune charge de torche à barrer en journée.",s:{e:2}},militaire:{n:"Entraînement militaire",d:"Tes attaques infligent +1 dégât.",s:{f:2,pvmax:12}},roche:{n:"Sens de la roche",d:"+2 aux tests contre les éboulements et les pièges.",s:{a:2}}};
-const D={fat:0,mange:true,pv:10,pvmax:10,f:1,a:1,e:1,or:8,rat:2,tor:1,ch:3,band:0,ecl:0,pla:0,jour:1,view:0,maxv:0,pioche:true};
-const KEY='creuxval-v1';
+const D={fat:0,mange:true,pv:10,pvmax:10,f:1,a:1,e:1,or:8,rat:2,tor:1,ch:3,band:0,ecl:0,pla:0,view:0,maxv:0};
+const KEY='creuxval-v2';
 let S;
 try{S=Object.assign({},D,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},D)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -808,7 +801,7 @@ const V=$$('.view');
 
 const KWD={1:'Sans elle : ND +1 aux tests des jours 2 à 4.',7:'Pas de test au boyau effondré (§12).',8:'5 dégâts au Ver avant le combat.',9:'Contre le Ver : touche sur 7+, +1 dégât.'};
 $('#kws').innerHTML=KW.map((k,i)=>i===6?'':`<label class="ck"><input type="checkbox" data-s="kw${i}"><span>${k}${KWD[i]?`<small>${KWD[i]}</small>`:''}</span></label>`).join('');
-$$('.hp').forEach(h=>{h.innerHTML=Array.from({length:+h.dataset.n},(_,i)=>`<input type="checkbox" aria-label="Case ${i+1}" data-s="${h.dataset.id}${i}">`).join('')});
+$$('.hp').forEach(h=>{h.innerHTML=Array.from({length:+h.dataset.n},(_,i)=>{const c=`<input type="checkbox" aria-label="Case ${i+1}" data-s="${h.dataset.id}${i}">`;return h.classList.contains('num')?`<label>${i+1}${c}</label>`:c}).join('')});
 $$('.ctr').forEach(c=>{c.innerHTML='<button type="button" aria-label="Retirer 1">−</button><output></output><button type="button" aria-label="Ajouter 1">+</button>'});
 
 V.forEach((v,i)=>{
@@ -830,7 +823,7 @@ function render(){
   $$('input[type=checkbox][data-s]').forEach(i=>{i.checked=!!S[i.dataset.s]});
   $$('input[type=radio][data-s]').forEach(i=>{i.checked=S[i.dataset.s]===i.value});
   const t=TRAITS[S.trait];
-  $('#traitBox').innerHTML=t?`<b>${t.n}</b><br>${t.d}`:"Aucun trait choisi : commence par la feuille de création.";
+  $('#traitBox').innerHTML=t?`<b>${t.n}</b><br>${t.d}`:"Trait choisi sur la feuille de création :";
   $('#pvBar').style.width=(S.pvmax?100*S.pv/S.pvmax:0)+'%';$('#fatBar').style.width=10*(S.fat||0)+'%';
   S.view=Math.min(S.view,V.length-1);
   V.forEach((v,i)=>v.classList.toggle('on',i===S.view));
@@ -878,54 +871,68 @@ $('#prev').onclick=()=>go(S.view-1);
 $('#nextb').onclick=()=>go(S.view+1);
 $$('.tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;save();render()});
 
-const COLS=[[0,'Création','Choix du trait',0],[1,'Jour 1',"L'entrée barrée",4],[2,'Jour 1','Bertille',5],[3,'Jour 1','Le magasin',5],[4,'Jour 1',"L'auberge",5],[5,'Jour 1','Le seuil (face 4)',6],
-[6,'Jour 2','La rampe',7],[7,'Jour 3',"L'eau noire",8],[8,'Jour 4','Les griffures',8],[9,'Jour 4','Plus bas (face 4)',9],
-[10,'Jour 5','La barricade',10],[11,'Jour 5','Le répit (recto et verso)',10],
-[12,'Jour 6','Le boyau',12],[13,'Jour 6','Les fresques',13],[14,'Jour 6','Le cristal',13],[15,'Jour 6','La porte (face 4)',14],
-[16,'Jour 7','Le Ver-Chantre',15],[17,'Bilan','Épilogue et récompenses',17]];
+const COLS=[[1,"Jour 1","L'entrée barrée",3],
+[2,"Jour 1","Bertille",4],
+[3,"Jour 1","Le magasin de la veuve Ferrand",4],
+[4,"Jour 1","L'auberge du Pic",4],
+[5,"Jour 1","Le seuil",5],
+[6,"Jour 2","La rampe",6],
+[7,"Jour 3","L'eau noire",7],
+[8,"Jour 4","Des griffures sur les étais",7],
+[9,"Jour 4","Plus bas",8],
+[10,"Jour 5","La barricade",9],
+[11,"Jour 5","Une journée de répit",9],
+[12,"Jour 6","Le boyau effondré",11],
+[13,"Jour 6","Les fresques",12],
+[14,"Jour 6","Le cristal battant",12],
+[15,"Jour 6","Devant la porte",13],
+[16,"Jour 7","Le réveil",14],
+[17,"Jour 7","Épilogue",15],
+[18,"Jour 7","Récompenses",15],
+[19,"Bilan","Faire son sac",17]];
 const ROWS=[
-['Tests et combats'],
-['Test de Force',{1:'ND 8'}],
-["Test d'Agilité",{6:'ND 8',7:'ND 7',12:'ND 9'}],
-["Test d'Esprit",{7:'ND 9',13:'ND 8',16:'ND 9'}],
-['Jet de 1d6',{4:'rumeur',10:'Joris',11:'poudre',14:'×3'}],
-['Combat',{8:'c:Rampeur',16:'c:Ver'}],
-['Ressources'],
-['Or',{1:'c',3:'c',4:'c',9:'g',10:'g',17:'g'}],
-['Rations',{3:'g',5:'g',7:'g',10:'g'}],
-['Fatigue',{1:'f:+1',6:'f:+2 à +4',7:'f:+2 à +4',8:'f:+2',11:'f:−3',14:'f:+1 ×3'}],
-['Charges de torche',{3:'g',6:'c',7:'c',8:'c',9:'c',12:'c'}],
-['Bandages',{3:'g'}],
-['Plaques',{6:'g',7:'g',9:'g',10:'c',17:'c'}],
-['Éclats de cristal',{14:'g',17:'c'}],
-['Objets'],
-['Pioche',{0:'g',14:'r'}],
-['Corde',{3:'g',7:'g',12:'r'}],
-['Poudre noire',{3:'g',11:'c',15:'c',17:'c'}],
-['Lanterne de Joris',{10:'g',16:'r'}],
-['Quêtes'],
-['Compte à rebours de Joris',{2:'g',6:'c',7:'c',8:'c',10:'r'}],
-['Étapes du silence de Creuxval',{5:'g',9:'g',13:'g',16:'g'}],
-['Repères du pack'],
-["Ami d'Aubin",{1:'g',5:'r',10:'r',17:'r'}],
-['Carte de la mine',{1:'g',5:'g',6:'r',7:'r',8:'r'}],
-['Rumeur : lumière',{4:'g',8:'r'}],
-['Rumeur : pompe',{4:'g',7:'r'}],
-['Rumeur : chant',{4:'g',11:'g',13:'r'}],
-['Conseil des cristaux',{5:'g',15:'r'}],
-['Nid alerté',{7:'g',8:'r'}],
-['Pompe réparée',{7:'g',9:'r',11:'r',17:'r'}],
-['Rampeur rôdeur',{9:'g',12:'r'}],
-['Chemin du sanctuaire',{11:'g',12:'r'}],
-['Charge posée',{11:'gc',15:'g',16:'c'}],
-['Berceuse',{11:'g',16:'r'}],
-['Point faible',{13:'g',16:'r'}],
-['Ver furieux',{15:'g',16:'r'}],
-['Échos (dos de la chemise)'],
-['Joris : sauvé, perdu ou abandonné',{2:'r',10:'r',17:'g'}],
-['Le Ver-Chantre : tué, bercé ou rendormi',{16:'r',17:'g'}],
-['Creuxval : ami, indifférent ou méfiant',{1:'r',10:'r',17:'g'}],
-['La mine : rouverte, noyée ou fermée',{7:'r',16:'r',17:'g'}]];
+["Tests et combats"],
+["Test de Force",{1:"ND 8"}],
+["Test d'Agilité",{6:"ND 8",7:"ND 7",12:"ND 9"}],
+["Test d'Esprit",{7:"ND 9",13:"ND 8",16:"ND 9"}],
+["Jet de 1d6",{4:"1d6",10:"1d6",11:"1d6",14:"1d6"}],
+["Combat",{8:"c:Rampeur",16:"c:Ver-Chantre"}],
+["Ressources"],
+["Or",{1:"c",3:"c",4:"c",9:"g",10:"g",19:"g"}],
+["Rations",{3:"g",5:"g",7:"g",10:"g"}],
+["Fatigue",{1:"f:+1",6:"f:+2",7:"f:+2",11:"f:−3",14:"f:+1 ×3"}],
+["Charges de la torche",{3:"g",6:"c",7:"c",8:"c",9:"c",12:"c"}],
+["Bandages",{3:"g"}],
+["Plaques",{6:"g",7:"g",9:"g",10:"c",19:"c"}],
+["Éclats de cristal",{14:"g",19:"c"}],
+["Objets"],
+["Pioche",{14:"r"}],
+["Corde",{3:"g",7:"g",12:"r"}],
+["Poudre noire",{3:"g",11:"c",15:"c",19:"c"}],
+["Lanterne de Joris",{10:"g",16:"r"}],
+["Quêtes"],
+["Compte à rebours de Joris",{2:"g",6:"c",7:"c",8:"c",10:"r"}],
+["Étapes du silence de Creuxval",{5:"g",9:"g",13:"g",16:"g"}],
+["Repères du pack"],
+["Ami d'Aubin",{1:"g",5:"r",10:"r",18:"r"}],
+["Carte de la mine",{1:"g",5:"g",6:"r",7:"r",8:"r"}],
+["Rumeur : lumière",{4:"g",8:"r"}],
+["Rumeur : pompe",{4:"g",7:"r"}],
+["Rumeur : chant",{4:"g",11:"g",13:"r"}],
+["Conseil des cristaux",{5:"g",15:"r"}],
+["Nid alerté",{7:"g",8:"r"}],
+["Pompe réparée",{7:"g",9:"r",11:"r",17:"r"}],
+["Rampeur rôdeur",{9:"g",12:"r"}],
+["Charge posée",{11:"gc",15:"g",16:"c"}],
+["Chemin du sanctuaire",{11:"g",12:"r"}],
+["Berceuse",{11:"g",16:"r"}],
+["Point faible",{13:"g",16:"r"}],
+["Ver furieux",{15:"g",16:"r"}],
+["Échos (dos de la chemise)"],
+["Joris : sauvé, perdu ou abandonné",{2:"r",10:"r",18:"g"}],
+["Le Ver-Chantre : tué, bercé ou rendormi",{16:"r",18:"g"}],
+["Creuxval : ami, indifférent ou méfiant",{1:"r",10:"r",18:"g"}],
+["La mine : rouverte, noyée ou fermée",{7:"r",16:"r",18:"g"}]];
 {
   const days=[];COLS.forEach(c=>{const l=days[days.length-1];if(l&&l.d===c[1])l.n++;else days.push({d:c[1],n:1})});
   const starts=new Set(COLS.filter((c,i)=>i&&COLS[i-1][1]!==c[1]).map(c=>c[0]));

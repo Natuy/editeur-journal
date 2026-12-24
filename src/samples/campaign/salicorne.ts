@@ -272,8 +272,8 @@ function locationSheets(map: Sheet): Sheet[] {
           [
             para('Mère Aubeline veille sur les lanternes de la ville, allumées jour et nuit. « La lumière garde les morts dans le marais. Mais elle attire aussi ce qui y vit. » Elle manque d\'huile.'),
             list(
-              rich('Donne-lui 2 huiles de lanterne : coche ', lm('Bénédiction d’Aubeline', L.aubeline), ' et reçois une poignée de sel béni.'),
-              rich('Si tu as ', cx('Le Ver-Chantre', 'bercé', CREUXVAL.verChantre), ', elle s\'anime : « Tu as bercé un dormeur ? » Coche ', lm('Bénédiction d’Aubeline', L.aubeline), ' sans payer, avec la poignée de sel béni.'),
+              rich('Donne-lui 2 huiles de lanterne : coche ', lm('Bénédiction d\'Aubeline', L.aubeline), ' et reçois une poignée de sel béni.'),
+              rich('Si tu as ', cx('Le Ver-Chantre', 'bercé', CREUXVAL.verChantre), ', elle s\'anime : « Tu as bercé un dormeur ? » Coche ', lm('Bénédiction d\'Aubeline', L.aubeline), ' sans payer, avec la poignée de sel béni.'),
             ),
           ],
           [
@@ -550,7 +550,7 @@ export function salicornePack(): Pack {
     { id: L.guet, name: 'Estime du Guet', reminder: "Deux gardes à l'assaut (Gué-Noir).", removable: false },
     { id: L.ami, name: 'Ami des Vasières', reminder: 'Plus de test en arrivant aux Vasières.', removable: false },
     { id: L.passage, name: 'Passage des Vasières', reminder: 'Boyau direct vers la crypte (Varlet).', removable: false },
-    { id: L.aubeline, name: 'Bénédiction d’Aubeline', reminder: '', removable: false },
+    { id: L.aubeline, name: 'Bénédiction d\'Aubeline', reminder: '', removable: false },
     { id: L.ysolde, name: 'Promesse à Ysolde', reminder: 'Clé de la crypte, +2 pour convaincre Bastien.', removable: false },
     { id: L.pie, name: 'Rumeur : la Pie', reminder: '', removable: false },
     { id: L.sales, name: 'Rumeur : les Salés', reminder: 'Sel béni plus efficace (Varlet).', removable: false },

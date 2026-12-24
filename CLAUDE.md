@@ -9,7 +9,7 @@ Ce dépôt contient l'éditeur qui permet aux auteurs de créer des **packs** d'
 - `docs/prototype/creuxval.html` : prototype jouable du pack 1, « Le chant sous Creuxval ». C'est la **référence visuelle** : polices, couleurs et styles des composants en sont repris. C'est aussi le **test de réception** : chaque lot se termine quand l'éditeur reproduit une partie plus grande de ce pack à l'identique.
 - `docs/prototype/campagne.html` : prototype jouable de la campagne (Creuxval, le hub de Salicorne, les expéditions du Gué-Noir et des Varlet). Référence visuelle et test de réception des lots 6 à 10.
 
-Ne modifie pas ces fichiers sauf si la tâche le demande. Si une décision prise pendant une tâche contredit le cahier des charges, signale-le dans la description de la PR.
+Ne modifie pas ces fichiers sauf si la tâche le demande. Les prototypes et les packs d'exemple disent la même chose, page par page (`tests/prototype.test.tsx`) : un changement voulu de l'un se fait aussi dans l'autre, dans la même PR. Si une décision prise pendant une tâche contredit le cahier des charges, signale-le dans la description de la PR.
 
 ## Vocabulaire
 

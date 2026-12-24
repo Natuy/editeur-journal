@@ -8,7 +8,7 @@ L’éditeur actuel produit des packs linéaires comme Creuxval. Ces évolutions
 
 Les évolutions s’ajoutent à l’éditeur sans rien retirer : un pack linéaire existant doit s’ouvrir, s’afficher et s’exporter exactement comme aujourd’hui. Une exception : la feuille de création, devenue commune à tous les packs (voir le premier cahier des charges).
 
-- **Référence :** le prototype Creuxval, avec ses trois nouveaux packs, reste la référence visuelle et le test de réception. Chaque lot se termine quand l’éditeur reproduit une partie de plus de ces packs à l’identique, aux « Écarts voulus avec le prototype » près.
+- **Référence :** le prototype Creuxval, avec ses trois nouveaux packs, reste la référence visuelle et le test de réception. Chaque lot se termine quand l’éditeur reproduit une partie de plus de ces packs à l’identique.
 - **Définition d’un composant inchangée :** un bloc qu’on place et dont l’affichage ne varie jamais ; l’auteur ne saisit que ses paramètres.
 - **Règles d’architecture inchangées :** dimensions en configuration, unités d’impression, export derrière une interface unique, contenu séparé de la charte.
 - **Plateforme inchangée :** application web statique sur GitHub Pages, un seul utilisateur, fichiers sur la machine de l’auteur ou, s’il le choisit, dans son dépôt GitHub privé.
@@ -174,16 +174,9 @@ Un fichier de pack créé avec la version actuelle doit s’ouvrir sans action d
 - **Encarts de lieu modifié (lot 11) :** ceux d’un ancien pack restent affichés et supprimables, mais le composant n’est plus proposé. L’éditeur les signale : leur texte est à déplacer à la main dans les feuilles de lieu du hub ou dans une feuille de remplacement.
 - Un pack ouvert seul, hors campagne, reste entièrement éditable ; seules ses références vers d’autres packs sont signalées.
 
-## Écarts voulus avec le prototype
+## Accord avec le prototype
 
-`docs/prototype/campagne.html` n’est pas modifié. Les écarts suivants ne comptent pas comme des erreurs au test de réception :
-
-| Prototype | Éditeur |
-| --- | --- |
-| « État de la ville » au dos de la chemise de Salicorne, avec des issues de départ | Lignes d’écho ordinaires, sans issue de départ |
-| « Les lieux qui ont changé » sur les deux feuilles de retour | Réactions aux échos sur les feuilles de lieu de Salicorne |
-| « Ordre libre » sur la face défaite des deux expéditions | Retiré |
-| Au tableau du Guet : « ses ennemis ont +2 PV », et 2 cases du compte à rebours de la Pie si les Varlet sont joués d’abord | Retirés |
+`docs/prototype/campagne.html` a été mis à jour le 24 décembre 2026 : ses textes et l’ordre de ses pages sont ceux que produit l’éditeur, lot 11 compris (états du hub devenus des échos, réactions sur les feuilles de lieu, « ordre libre » et avantages de la seconde expédition retirés). Les tests comparent les deux ; quand l’un change volontairement, l’autre change dans la même PR. Seule la présentation diffère (voir le premier cahier des charges).
 
 ## Lots
 
@@ -196,7 +189,7 @@ Les lots 6 à 10 sont décrits tels qu’ils ont été définis ; le lot 11 en r
 | 8 · Composants du hub | En-tête de lieu, Index des lieux, Créneaux du jour, Calendrier, Choix d’expédition, Liste numérotée, Renvoi vers une face, Mention de verrou ; Boutique étendue, Encart de règles sur défaite et référence, Ligne d’écho « état », sous-titre de nuit | Salicorne est reproduit en entier | Lot 7 |
 | 9 · Expéditions et retours | Bloc ennemi étendu (groupe, renvoi, appel), Table de paliers, Encart de lieu modifié, feuilles de retour | Le Gué-Noir et les Varlet sont reproduits, retours compris | Lot 7 (peut avancer en parallèle du lot 8) |
 | 10 · Outils de campagne | Nouveaux contrôles, carte des étapes d’un hub, graphe de campagne, équilibrage hub et campagne, mode test de campagne, export web de campagne | L’export web de la campagne se joue comme le prototype, et ses contrôles ne signalent aucune erreur | Lots 8 et 9 |
-| 11 · Échos et remplacements | États du hub fondus dans les échos, feuille de remplacement, retrait de l’Encart de lieu modifié et de l’ordre libre, migration, contrôles et mode test ; Salicorne, le Gué-Noir et les Varlet réécrits selon ces règles | Les trois packs sont reproduits aux écarts voulus près, un ancien pack s’ouvre sans perte, et les contrôles de la campagne ne signalent aucune erreur | Lot 10 |
+| 11 · Échos et remplacements | États du hub fondus dans les échos, feuille de remplacement, retrait de l’Encart de lieu modifié et de l’ordre libre, migration, contrôles et mode test ; Salicorne, le Gué-Noir et les Varlet réécrits selon ces règles | Les trois packs sont reproduits à l’identique, un ancien pack s’ouvre sans perte, et les contrôles de la campagne ne signalent aucune erreur | Lot 10 |
 
 ## Questions ouvertes
 
