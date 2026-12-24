@@ -142,20 +142,26 @@ describe('sheets of a hub and of an expedition', () => {
 });
 
 describe('sheets offered by « Ajouter une feuille »', () => {
-  const labels = (type: 'linear' | 'hub' | 'expedition') => sheetChoices(type).filter((c) => !c.variantOf).map((c) => c.label);
+  const labels = (type: 'linear' | 'hub' | 'expedition') => sheetChoices(createPack(type)).filter((c) => !c.variantOf).map((c) => c.label);
 
-  it('depend on the type of the pack', () => {
+  it('are the same in every type of pack, the usual ones first', () => {
     const days = DAY_SKELETONS.filter((s) => !s.variantOf).map((s) => s.label);
-    expect(labels('linear')).toEqual(days);
-    expect(labels('expedition')).toEqual([...days, 'Retour', 'Remplacement']);
-    expect(labels('hub')).toEqual(['Lieu', 'Événement', 'Référence simple', 'Référence double']);
+    const city = ['Lieu', 'Événement', 'Référence simple', 'Référence double'];
+    expect(labels('linear')).toEqual([...days, ...city]);
+    expect(labels('expedition')).toEqual([...days, 'Retour', 'Remplacement', ...city]);
+    expect(labels('hub')).toEqual([...city, ...days]);
+  });
+
+  it('offer a return and a replacement to any pack that leaves from a hub', () => {
+    const pack = { ...createPack('linear'), links: { hub: { pack: 'h', title: 'Le hub' } } };
+    expect(sheetChoices(pack).map((c) => c.label)).toEqual(expect.arrayContaining(['Retour', 'Remplacement']));
   });
 
   it('add the sheet they show, and leave the pack they are previewed on as it was', () => {
     for (const type of ['linear', 'hub', 'expedition'] as const) {
       const pack = createPack(type);
       const before = JSON.stringify(pack);
-      for (const choice of sheetChoices(type)) {
+      for (const choice of sheetChoices(pack)) {
         const { pack: next, sheet } = choice.add(pack);
         expect(sheet.template).toBe(choice.template);
         expect(next.sheets).toEqual([...pack.sheets, sheet]);

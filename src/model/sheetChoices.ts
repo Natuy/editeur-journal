@@ -1,12 +1,12 @@
 /**
- * The sheets an author can add to a pack, by type of pack: the day skeletons
- * for a linear pack or an expedition, the locations, events and references of
- * a hub, the return of an expedition. The « Ajouter une feuille » dialog shows
+ * The sheets an author can add to a pack: day skeletons, locations, events,
+ * references, and the return of a pack that leaves from a hub. Every type of
+ * pack may mix them; the usual ones of the type come first. The « Ajouter une feuille » dialog shows
  * this list, with a preview of each sheet.
  */
-import { addLocation, addSheet, createRoleSheet, ROLE_TEMPLATES, SHEET_ROLES } from './pack';
+import { addLocation, addSheet, createRoleSheet, ROLE_TEMPLATES, sheetRoles } from './pack';
 import { addEventSkeleton, addReturnSkeleton, addSkeletonSheet, DAY_SKELETONS, SKELETON_GROUPS } from './skeletons';
-import type { Pack, PackType, Sheet, SheetRole, TemplateId } from './types';
+import type { Pack, Sheet, SheetRole, TemplateId } from './types';
 
 export interface SheetChoice {
   id: string;
@@ -43,7 +43,7 @@ const BY_ROLE: Partial<Record<SheetRole, SheetChoice[]>> = {
   location: [
     {
       id: 'location',
-      group: 'La ville',
+      group: 'Lieux et événements',
       label: 'Lieu',
       description: 'Simple page : la première visite au recto, les visites courantes au verso. Le lieu est ajouté aux données du pack.',
       template: 'single',
@@ -53,7 +53,7 @@ const BY_ROLE: Partial<Record<SheetRole, SheetChoice[]>> = {
   event: [
     {
       id: 'event',
-      group: 'La ville',
+      group: 'Lieux et événements',
       label: 'Événement',
       description: "Simple page : ce qui arrive ce jour-là au recto, ses conséquences au verso. L'événement est ajouté aux données du pack.",
       template: 'single',
@@ -90,9 +90,6 @@ const BY_ROLE: Partial<Record<SheetRole, SheetChoice[]>> = {
   ],
 };
 
-/** The groups of a hub in the order an author needs them: the city first. */
-const ORDER: SheetRole[] = ['day', 'location', 'event', 'reference', 'return', 'replacement'];
-
-export function sheetChoices(type: PackType): SheetChoice[] {
-  return ORDER.filter((role) => SHEET_ROLES[type].includes(role)).flatMap((role) => BY_ROLE[role] ?? []);
+export function sheetChoices(pack: Pick<Pack, 'type' | 'links'>): SheetChoice[] {
+  return sheetRoles(pack).flatMap((role) => BY_ROLE[role] ?? []);
 }

@@ -2,7 +2,7 @@
 
 Éditeur web statique qui met en page les packs du jeu. Voir `CLAUDE.md` et `docs/cahier-des-charges.md` ; le prototype de référence est `docs/prototype/creuxval.html`.
 
-État actuel : **lot 3 · chemise et personnage**. L'éditeur ouvre et enregistre des packs complets : chemise, feuilles, rabat quêtes, et le rabat personnage commun à tous les packs. Il met en page les composants paramétrés par l'auteur et signale en direct les faces qui débordent. L'exemple complet « Le chant sous Creuxval » s'ouvre au premier lancement.
+L'éditeur produit des packs linéaires, des hubs et des expéditions, reliés en campagne. Il ouvre et enregistre des packs complets : chemise, feuilles, rabat quêtes, et le rabat personnage commun à tous les packs. Il met en page les composants paramétrés par l'auteur et signale en direct les faces qui débordent. L'exemple complet « Le chant sous Creuxval » s'ouvre au premier lancement.
 
 ## En local
 

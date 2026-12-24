@@ -102,12 +102,30 @@ export function campaignPackLabel(pack: Pick<Pack, 'type' | 'number'>): string {
   return `Pack ${pack.number} · ${PACK_TYPE_LABELS[pack.type].toLowerCase()}`;
 }
 
-/** Roles of the sheets a pack's type offers (cahier hub et expéditions, « Types de pack et gabarits »). */
+/** Usual roles of a type of pack, offered first (cahier hub et expéditions, « Types de pack et gabarits »). */
 export const SHEET_ROLES: Record<PackType, SheetRole[]> = {
   linear: ['day'],
-  hub: ['reference', 'location', 'event'],
+  hub: ['location', 'event', 'reference'],
   expedition: ['day', 'return', 'replacement'],
 };
+
+/**
+ * Roles a pack may give its sheets: the usual ones of its type, then those of
+ * the other types (a location in a linear pack, a day sheet in a hub). A
+ * return or a replacement needs a hub to come back to.
+ */
+export function sheetRoles(pack: Pick<Pack, 'type' | 'links'>): SheetRole[] {
+  const usual = SHEET_ROLES[pack.type];
+  const others = (['day', 'location', 'event', 'reference', 'return', 'replacement'] as SheetRole[]).filter(
+    (role) => !usual.includes(role) && (pack.links.hub || (role !== 'return' && role !== 'replacement')),
+  );
+  return [...usual, ...others];
+}
+
+/** Last day of a pack, over its day sheets and its dated events; 0 without any. */
+export function lastDay(pack: Pick<Pack, 'sheets' | 'data'>): number {
+  return Math.max(0, ...pack.sheets.filter((s) => s.role === 'day').flatMap((s) => s.days), ...pack.data.events.map((e) => e.day));
+}
 
 export const ROLE_LABELS: Partial<Record<SheetRole, string>> = {
   day: 'Feuille de jours',
@@ -137,7 +155,7 @@ const next = (values: number[], first = 1) => (values.length ? Math.max(...value
 const startLocationFaces = (sheet: Sheet, title: string) =>
   sheet.faces.forEach((face) => face.blocks.push(createBlock('locationHeader'), createBlock('pageTitle', { text: title })));
 
-/** A new location of a hub: declared in the pack data, with its sheet. */
+/** A new location: declared in the pack data, with its sheet. */
 export function addLocation(pack: Pack): { pack: Pack; sheet: Sheet } {
   const location: Location = {
     id: newId(),
@@ -153,9 +171,9 @@ export function addLocation(pack: Pack): { pack: Pack; sheet: Sheet } {
   return { pack: { ...pack, data: { ...pack.data, locations: [...pack.data.locations, location] }, sheets: [...pack.sheets, sheet] }, sheet };
 }
 
-/** A new dated event of a hub: declared in the pack data, with its sheet, the day after the last event. */
+/** A new dated event: declared in the pack data, with its sheet, the day after the last one of the pack. */
 export function addEvent(pack: Pack): { pack: Pack; sheet: Sheet } {
-  const day = next(pack.data.events.map((e) => e.day));
+  const day = lastDay(pack) + 1;
   const event: HubEvent = { id: newId(), day, code: day === 1 ? 'A' : `E${pack.data.events.filter((e) => e.day > 1).length + 1}`, name: day === 1 ? "L'arrivée" : 'Nouvel événement', summary: '' };
   const sheet = { ...createSheet('single', 'event', [day]), item: event.id };
   return { pack: { ...pack, data: { ...pack.data, events: [...pack.data.events, event] }, sheets: [...pack.sheets, sheet] }, sheet };
@@ -164,8 +182,7 @@ export function addEvent(pack: Pack): { pack: Pack; sheet: Sheet } {
 /** A sheet of the pack's own roles (day, creation, reference, return): `name` for a reference or a return sheet. */
 export function createRoleSheet(pack: Pack, role: SheetRole, template: TemplateId): Sheet {
   if (role === 'day') {
-    const lastDay = Math.max(0, ...pack.sheets.filter((s) => s.role === 'day').flatMap((s) => s.days));
-    return createSheet(template, 'day', [lastDay + 1]);
+    return createSheet(template, 'day', [lastDay(pack) + 1]);
   }
   const sheet = createSheet(template, role);
   if (role === 'reference') sheet.name = 'Référence';
@@ -229,8 +246,8 @@ export function sheetLabel(pack: Pack, sheet: Sheet): string {
 
 /**
  * The sheets of a hub grouped by role, as the tree shows them: reference,
- * then the locations by number, then the events by day; the other sheets
- * (from another type) last, in their order.
+ * then the locations by number, the events by day, the day sheets by day if
+ * there are any; the other sheets last, in their order.
  */
 export function hubGroups(pack: Pack): { role: SheetRole; label: string; sheets: Sheet[] }[] {
   const byNumber = (s: Sheet) => sheetLocation(pack, s)?.number ?? Number.POSITIVE_INFINITY;
@@ -241,8 +258,10 @@ export function hubGroups(pack: Pack): { role: SheetRole; label: string; sheets:
     { role: 'location', label: 'Lieux', sheets: [...of('location')].sort((a, b) => byNumber(a) - byNumber(b)) },
     { role: 'event', label: 'Événements', sheets: [...of('event')].sort((a, b) => byDay(a) - byDay(b)) },
   ];
-  const others = pack.sheets.filter((s) => !['reference', 'location', 'event'].includes(s.role));
-  if (others.length) groups.push({ role: 'day', label: 'Autres feuilles', sheets: others });
+  const days = [...of('day')].sort((a, b) => (a.days[0] ?? Number.POSITIVE_INFINITY) - (b.days[0] ?? Number.POSITIVE_INFINITY));
+  if (days.length) groups.push({ role: 'day', label: 'Jours', sheets: days });
+  const others = pack.sheets.filter((s) => !['reference', 'location', 'event', 'day'].includes(s.role));
+  if (others.length) groups.push({ role: 'return', label: 'Autres feuilles', sheets: others });
   return groups;
 }
 
@@ -649,15 +668,14 @@ export function listSteps(pack: Pack): { id: string; number: number; title: stri
 }
 
 /**
- * Fiche technique, computed: number of days and of day sheets (the creation
+ * Fiche technique, computed: number of days and of sheets (the creation
  * sheet is not counted: Creuxval reads « 7 jours · 5 feuilles »). A hub's
- * days are those of its calendar: up to its last event.
+ * days are those of its calendar: up to its last day.
  */
 export function technicalSheet(pack: Pack): { days: number; sheets: number } {
-  if (pack.type === 'hub') return { days: Math.max(0, ...pack.data.events.map((e) => e.day)), sheets: pack.sheets.length };
-  const daySheets = pack.sheets.filter((s) => s.role === 'day');
-  const days = new Set(daySheets.flatMap((s) => s.days));
-  return { days: days.size, sheets: daySheets.length };
+  if (pack.type === 'hub') return { days: lastDay(pack), sheets: pack.sheets.length };
+  const days = new Set([...pack.sheets.filter((s) => s.role === 'day').flatMap((s) => s.days), ...pack.data.events.map((e) => e.day)]);
+  return { days: days.size, sheets: pack.sheets.filter((s) => s.role !== 'creation').length };
 }
 
 /**

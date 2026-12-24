@@ -85,7 +85,7 @@ export function StepMap({ map, onOpen }: { map: StepMapData; onOpen?: (column: M
             ))}
           </tr>
           <tr class="map-steps">
-            <th class="map-label">{columns.some((c) => c.wholeFace) ? 'Face' : 'Étape'}</th>
+            <th class="map-label">{!columns.some((c) => c.wholeFace) ? 'Étape' : columns.every((c) => c.wholeFace || c.group === 'Départ') ? 'Face' : 'Étape ou face'}</th>
             {columns.map((c) => (
               <th key={c.stepId} class={starts.has(c.stepId) ? 'map-start' : undefined}>
                 <button type="button" title={c.wholeFace ? c.title : `${c.label ?? `§${c.number}`} · ${c.title}`} onClick={() => onOpen?.(c)}>

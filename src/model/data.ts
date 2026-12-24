@@ -125,7 +125,7 @@ export const DATA_SECTIONS: DataSection[] = [
   },
   {
     kind: 'locations',
-    label: 'Lieux (hub)',
+    label: 'Lieux',
     itemLabel: 'Lieu',
     types: ['hub'],
     fields: [
@@ -150,7 +150,7 @@ export const DATA_SECTIONS: DataSection[] = [
   },
   {
     kind: 'events',
-    label: 'Événements datés (hub)',
+    label: 'Événements datés',
     itemLabel: 'Événement',
     types: ['hub'],
     fields: [

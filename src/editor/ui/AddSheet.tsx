@@ -52,7 +52,7 @@ function Preview({ pack, sheet, zoom, names }: { pack: Pack; sheet: Sheet; zoom:
 function AddSheetDialog({ close }: { close: () => void }) {
   const pack = useStore((s) => s.history.present);
   const ref = useRef<HTMLDialogElement>(null);
-  const choices = useMemo(() => sheetChoices(pack.type), [pack.type]);
+  const choices = useMemo(() => sheetChoices(pack), [pack.type, pack.links]);
   const results = useMemo(() => new Map(choices.map((c) => [c.id, c.add(pack)])), [choices, pack]);
   const [id, setId] = useState(choices[0].id);
   const chosen = choices.find((c) => c.id === id)!;

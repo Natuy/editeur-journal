@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { TEMPLATES } from '../../config/formats';
 import { hubGroups, sheetEvent, sheetLabel } from '../../model/pack';
 import { numberLabel } from '../../render/context';
-import type { Sheet } from '../../model/types';
+import type { Pack, Sheet } from '../../model/types';
 import * as actions from '../actions';
 import { campaignIndexOf, useStore } from '../store';
 import { AddSheetButton } from './AddSheet';
@@ -65,8 +65,10 @@ const TOOLS: { page: 'map' | 'landmarks' | 'balance' | 'checks' | 'text'; label:
 ];
 
 /** « double page », or the role of a sheet that is not a day sheet: « retour · double page ». */
-function sheetKind(sheet: Sheet): string {
+function sheetKind(pack: Pack, sheet: Sheet): string {
   const pages = TEMPLATES[sheet.template].id === 'double' ? 'double page' : 'simple page';
+  const event = sheetEvent(pack, sheet);
+  if (event) return `jour ${event.day}`;
   return sheet.role === 'return' ? `retour · ${pages}` : sheet.role === 'replacement' ? 'nouvelle feuille' : pages;
 }
 
@@ -84,13 +86,12 @@ function HubSheets() {
           {g.sheets.length === 0 && <p class="tree-empty">Aucune feuille</p>}
           <ol class="tree-sheets">
             {g.sheets.map((sheet) => {
-              const event = sheetEvent(pack, sheet);
               return (
                 <li key={sheet.id} class="tree-sheet">
                   <div class="tree-sheet-head">
                     <span>
                       {sheetLabel(pack, sheet)}
-                      <small> · {event ? `jour ${event.day}` : TEMPLATES[sheet.template].id === 'double' ? 'double page' : 'simple page'}</small>
+                      <small> · {sheetKind(pack, sheet)}</small>
                     </span>
                   </div>
                   <ViewButtons sheet={sheet} />
@@ -184,7 +185,7 @@ export function Tree() {
                 <span class="grip" aria-hidden="true">⋮⋮</span>
                 <span>
                   {sheetLabel(pack, sheet)}
-                  <small> · {sheetKind(sheet)}</small>
+                  <small> · {sheetKind(pack, sheet)}</small>
                 </span>
               </div>
               <ViewButtons sheet={sheet} />

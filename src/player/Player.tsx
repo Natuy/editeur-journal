@@ -203,9 +203,12 @@ export function packPlayState(shared: PlayState, pack: Pack): PlayState {
   return { get: (k) => shared.get(map(k)), set: (k, v) => shared.set(map(k), v) };
 }
 
-/** The day a hub has reached: the latest event read (1 before any). */
+/** Key of the latest day read on the day sheets. */
+const DAY_READ = 'dayRead';
+
+/** The day the player has reached: the latest event or day read (1 before any). */
 function reachedDay(pack: Pack, play: PlayState): number {
-  let day = 1;
+  let day = Math.max(1, Number(play.get(DAY_READ) ?? 0));
   for (const sheet of pack.sheets) {
     const e = sheet.role === 'event' ? sheetEvent(pack, sheet) : undefined;
     if (e && play.get(`seen:${sheet.id}`) === true) day = Math.max(day, e.day);
@@ -213,7 +216,13 @@ function reachedDay(pack: Pack, play: PlayState): number {
   return day;
 }
 
-/** A location of a hub is locked until its day, or until the player has read its event. */
+/** The last day whose header is on the faces of a view. */
+function latestDay(view: PlayerView): number {
+  const days = view.faces.flatMap((i) => view.sheet.faces[i].blocks).map((b) => (b.type === 'dayHeader' ? b.params.day : 0));
+  return Math.max(0, ...days);
+}
+
+/** A location is locked until its day, or until the player has read its event. */
 export function isLocked(pack: Pack, play: PlayState, location: Location): boolean {
   if (location.lockKind === 'day') return reachedDay(pack, play) < location.lockDay;
   if (location.lockKind === 'event') {
@@ -326,8 +335,10 @@ export function Player({
     }
   };
   useEffect(() => onPack?.(pack), [pack, onPack]);
-  // The sheets read so far: a hub's events open its locations.
+  // The sheets read so far: the events and the days open the locations.
   useEffect(() => {
+    const day = view.sheet.role === 'day' ? latestDay(view) : 0;
+    if (day > Number(play.get(DAY_READ) ?? 0)) play.set(DAY_READ, day);
     if (view.sheet.role === 'event' && play.get(`seen:${view.sheet.id}`) !== true) play.set(`seen:${view.sheet.id}`, true);
     if (campaign && view.sheet.role === 'return') markReturned(packs, shared, pack);
   }, [view.sheet, play, campaign, packs, shared, pack]);
@@ -344,7 +355,7 @@ export function Player({
     if (other) showPack(other.pack.id, sheetId, faceIndex);
   };
   const openPack = campaign ? (id: string) => showPack(id) : undefined;
-  const locked = pack.type === 'hub' ? (l: Location) => isLocked(pack, play, l) : undefined;
+  const locked = (l: Location) => isLocked(pack, play, l);
   const ctx: RenderContextValue = {
     numbers,
     data: pack.data,
@@ -397,7 +408,7 @@ export function Player({
 
   const lockedSheet = (sheet: Sheet) => {
     const l = sheet.role === 'location' ? sheetLocation(pack, sheet) : undefined;
-    return !!(l && locked?.(l));
+    return !!(l && locked(l));
   };
 
   return (

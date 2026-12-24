@@ -6,7 +6,7 @@
  * this list.
  */
 import { newId } from './ids';
-import { addEvent, addSheet, createBlock, createRoleSheet, createSheet } from './pack';
+import { addEvent, addSheet, createBlock, createRoleSheet, createSheet, lastDay } from './pack';
 import { bold, keyword, testTag, text } from './richtext';
 import type { Block, ChoiceOption, Effect, Landmark, Pack, RichText, Sheet, TemplateId, TrackData } from './types';
 
@@ -448,8 +448,7 @@ const withBoxes = (flap: Sheet, title: string, landmarks: Landmark[]): Sheet => 
 /** Adds a day sheet from a skeleton, its days following the pack's last day, with the track or the landmarks it declares. */
 export function addSkeletonSheet(pack: Pack, id: SkeletonId): { pack: Pack; sheet: Sheet } {
   const skeleton = daySkeleton(id);
-  const lastDay = Math.max(0, ...pack.sheets.filter((s) => s.role === 'day').flatMap((s) => s.days));
-  const first = lastDay + 1;
+  const first = lastDay(pack) + 1;
   const days = Array.from({ length: skeleton.days }, (_, i) => first + i);
   const sheet = createSheet(skeleton.template, 'day', days);
   const track: TrackData = { id: newId(), name: freeName(pack.data.tracks, skeleton.track?.name ?? ''), boxes: skeleton.track?.boxes ?? 1, countdown: false };
@@ -467,7 +466,7 @@ export function addSkeletonSheet(pack: Pack, id: SkeletonId): { pack: Pack; shee
 
 const fill = (sheet: Sheet, faces: Block[][]) => sheet.faces.forEach((face, i) => (face.blocks = faces[i] ?? []));
 
-/** A new dated event of a hub (see addEvent), its sheet filled: what happens that day, and what came of it the next morning. */
+/** A new dated event (see addEvent), its sheet filled: what happens that day, and what came of it the next morning. */
 export function addEventSkeleton(pack: Pack): { pack: Pack; sheet: Sheet } {
   const { pack: next, sheet } = addEvent(pack);
   const event = next.data.events.find((e) => e.id === sheet.item)!;
@@ -475,7 +474,7 @@ export function addEventSkeleton(pack: Pack): { pack: Pack; sheet: Sheet } {
     [
       header(event.day, pack.data.defeats[0]?.symbol ?? ''),
       createBlock('pageTitle', { text: event.name }),
-      step('Ce qui arrive', paragraph("Ce qui se passe en ville ce jour-là, avant la première visite."), choice()),
+      step('Ce qui arrive', paragraph(pack.type === 'hub' ? 'Ce qui se passe en ville ce jour-là, avant la première visite.' : 'Ce qui se passe ce jour-là.'), choice()),
       turnHint('Retourne cette feuille demain matin.'),
     ],
     [consequences('Le lendemain matin', 'Si tu as choisi la première option : …', 'Si tu as choisi la deuxième option : …')],
