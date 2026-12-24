@@ -1,4 +1,5 @@
 /** Parameter panel: the selected component, or the sheet, or the pack. */
+import { declaredEffects } from '../../model/effects';
 import { sameNameEnemy } from '../../model/enemies';
 import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS } from '../../model/catalog';
 import { DATA_SECTIONS, refName } from '../../model/data';
@@ -11,7 +12,7 @@ import { addDefeatFromLibrary, exportGame, importGame, library, publishPackEchoe
 import { LIBRARY_TYPES } from '../../model/library';
 import { getGame } from '../../model/game';
 import { campaignIndexOf, useStore } from '../store';
-import { EffectsEditor } from './Effects';
+import { EffectsEditor, TextLinkOfBlock } from './Effects';
 import { PackCampaignFields } from './Campaign';
 import { FieldEditor, ListField, NumberField, RefTextField, TextField, visibleFields } from './Fields';
 import { useRef, useState } from 'preact/hooks';
@@ -93,16 +94,16 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
       <header class="panel-head">
         <h2 title={DESCRIPTIONS[block.type]}>{def.label}</h2>
         <div class="panel-actions">
-          <button type="button" class="icon" title="Monter" disabled={loc.index === 0} onClick={() => actions.moveSelected(-1)}>
+          <button type="button" class="icon" title="Monter (Alt+↑)" disabled={loc.index === 0} onClick={() => actions.moveSelected(-1)}>
             ↑
           </button>
-          <button type="button" class="icon" title="Descendre" disabled={loc.index === loc.list.length - 1} onClick={() => actions.moveSelected(1)}>
+          <button type="button" class="icon" title="Descendre (Alt+↓)" disabled={loc.index === loc.list.length - 1} onClick={() => actions.moveSelected(1)}>
             ↓
           </button>
-          <button type="button" class="small" onClick={actions.duplicateSelected}>
+          <button type="button" class="small" title="Dupliquer (Ctrl+D)" onClick={actions.duplicateSelected}>
             Dupliquer
           </button>
-          <button type="button" class="small danger" onClick={actions.removeSelected}>
+          <button type="button" class="small danger" title="Supprimer (Suppr)" onClick={actions.removeSelected}>
             Supprimer
           </button>
           {LIBRARY_TYPES.includes(block.type) && (
@@ -132,7 +133,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
             Paramètres
           </button>
           <button type="button" role="tab" aria-selected={effectsTab} onClick={() => setTab('effects')}>
-            Effets{block.effects?.length ? ` (${block.effects.length})` : ''}
+            Effets{declaredEffects(block).length ? ` (${declaredEffects(block).length})` : ''}
           </button>
         </div>
       )}
@@ -151,6 +152,7 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
               onChange={(value, fieldKey) => actions.updateBlock(block.id, { [field.key]: value }, fieldKey)}
             />
           ))}
+          <TextLinkOfBlock block={block} pack={pack} />
         </div>
       )}
       {!effectsTab && def.accepts && (

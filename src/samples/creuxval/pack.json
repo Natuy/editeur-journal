@@ -808,6 +808,77 @@
                               "type": "text",
                               "text": ". Si tu échoues, perds 1 PV ; il te vend la carte pour 3 or."
                             }
+                          ],
+                          "effects": [
+                            {
+                              "verb": "gives",
+                              "target": {
+                                "kind": "resource",
+                                "id": "game:fatigue"
+                              },
+                              "quantity": "+1",
+                              "certainty": "always"
+                            },
+                            {
+                              "verb": "gives",
+                              "target": {
+                                "kind": "landmark",
+                                "id": "lm001"
+                              },
+                              "quantity": "",
+                              "certainty": "possible",
+                              "condition": {
+                                "kind": "testSuccess",
+                                "stat": "Force",
+                                "nd": 8
+                              }
+                            },
+                            {
+                              "verb": "gives",
+                              "target": {
+                                "kind": "landmark",
+                                "id": "lm002"
+                              },
+                              "quantity": "",
+                              "certainty": "possible",
+                              "condition": {
+                                "kind": "testSuccess",
+                                "stat": "Force",
+                                "nd": 8
+                              }
+                            },
+                            {
+                              "verb": "consumes",
+                              "target": {
+                                "kind": "resource",
+                                "id": "game:pv"
+                              },
+                              "quantity": "1",
+                              "certainty": "possible",
+                              "condition": {
+                                "kind": "testFailure",
+                                "stat": "Force",
+                                "nd": 8
+                              }
+                            },
+                            {
+                              "verb": "consumes",
+                              "target": {
+                                "kind": "resource",
+                                "id": "game:or"
+                              },
+                              "quantity": "3",
+                              "certainty": "possible"
+                            },
+                            {
+                              "verb": "gives",
+                              "target": {
+                                "kind": "landmark",
+                                "id": "lm002"
+                              },
+                              "quantity": "",
+                              "certainty": "possible"
+                            }
                           ]
                         },
                         {
@@ -829,6 +900,26 @@
                               "type": "text",
                               "text": "."
                             }
+                          ],
+                          "effects": [
+                            {
+                              "verb": "consumes",
+                              "target": {
+                                "kind": "resource",
+                                "id": "game:or"
+                              },
+                              "quantity": "3",
+                              "certainty": "always"
+                            },
+                            {
+                              "verb": "gives",
+                              "target": {
+                                "kind": "landmark",
+                                "id": "lm002"
+                              },
+                              "quantity": "",
+                              "certainty": "always"
+                            }
                           ]
                         },
                         {
@@ -847,47 +938,6 @@
                 ],
                 "effects": [
                   {
-                    "verb": "consumes",
-                    "target": {
-                      "kind": "resource",
-                      "id": "game:or"
-                    },
-                    "quantity": "",
-                    "certainty": "possible"
-                  },
-                  {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "resource",
-                      "id": "game:fatigue"
-                    },
-                    "quantity": "+1",
-                    "certainty": "possible"
-                  },
-                  {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "landmark",
-                      "id": "lm001"
-                    },
-                    "quantity": "",
-                    "certainty": "possible",
-                    "condition": {
-                      "kind": "testSuccess",
-                      "stat": "Force",
-                      "nd": 8
-                    }
-                  },
-                  {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "landmark",
-                      "id": "lm002"
-                    },
-                    "quantity": "",
-                    "certainty": "possible"
-                  },
-                  {
                     "verb": "requires",
                     "target": {
                       "kind": "echo",
@@ -895,20 +945,6 @@
                     },
                     "quantity": "",
                     "certainty": "possible"
-                  },
-                  {
-                    "verb": "consumes",
-                    "target": {
-                      "kind": "resource",
-                      "id": "game:pv"
-                    },
-                    "quantity": "1",
-                    "certainty": "possible",
-                    "condition": {
-                      "kind": "testFailure",
-                      "stat": "Force",
-                      "nd": 8
-                    }
                   }
                 ]
               },
@@ -1257,7 +1293,7 @@
                       "kind": "resource",
                       "id": "game:or"
                     },
-                    "quantity": "",
+                    "quantity": "1 à 2",
                     "certainty": "possible"
                   },
                   {
@@ -1425,7 +1461,7 @@
                       "kind": "resource",
                       "id": "game:rations"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -1613,6 +1649,22 @@
                               "type": "text",
                               "text": " (Sens de la roche : +2). Si tu réussis, tu gagnes du temps : ce soir, ne coche pas le compte à rebours de Joris. Si tu échoues, le wagonnet déraille et tu perds 3 PV."
                             }
+                          ],
+                          "effects": [
+                            {
+                              "verb": "consumes",
+                              "target": {
+                                "kind": "resource",
+                                "id": "game:pv"
+                              },
+                              "quantity": "3",
+                              "certainty": "possible",
+                              "condition": {
+                                "kind": "testFailure",
+                                "stat": "Agilité",
+                                "nd": 8
+                              }
+                            }
                           ]
                         },
                         {
@@ -1665,7 +1717,7 @@
                       "kind": "resource",
                       "id": "game:charges"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -1674,7 +1726,7 @@
                       "kind": "resource",
                       "id": "rs00o"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -1694,20 +1746,6 @@
                     },
                     "quantity": "",
                     "certainty": "possible"
-                  },
-                  {
-                    "verb": "consumes",
-                    "target": {
-                      "kind": "resource",
-                      "id": "game:pv"
-                    },
-                    "quantity": "3",
-                    "certainty": "possible",
-                    "condition": {
-                      "kind": "testFailure",
-                      "stat": "Agilité",
-                      "nd": 8
-                    }
                   }
                 ]
               },
@@ -1970,7 +2008,7 @@
                       "kind": "resource",
                       "id": "game:rations"
                     },
-                    "quantity": "",
+                    "quantity": "2",
                     "certainty": "possible"
                   },
                   {
@@ -1988,7 +2026,7 @@
                       "kind": "resource",
                       "id": "game:charges"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -1997,7 +2035,7 @@
                       "kind": "resource",
                       "id": "rs00o"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2006,7 +2044,7 @@
                       "kind": "resource",
                       "id": "game:corde"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2243,7 +2281,7 @@
                       "kind": "resource",
                       "id": "game:charges"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2500,7 +2538,7 @@
                       "kind": "resource",
                       "id": "game:or"
                     },
-                    "quantity": "",
+                    "quantity": "2",
                     "certainty": "possible",
                     "condition": {
                       "kind": "combatWin",
@@ -2513,7 +2551,7 @@
                       "kind": "resource",
                       "id": "game:charges"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2522,7 +2560,7 @@
                       "kind": "resource",
                       "id": "rs00o"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible",
                     "condition": {
                       "kind": "combatWin",
@@ -2750,7 +2788,7 @@
                       "kind": "resource",
                       "id": "game:or"
                     },
-                    "quantity": "",
+                    "quantity": "3",
                     "certainty": "possible"
                   },
                   {
@@ -2759,7 +2797,7 @@
                       "kind": "resource",
                       "id": "game:rations"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -2768,7 +2806,7 @@
                       "kind": "resource",
                       "id": "rs00o"
                     },
-                    "quantity": "",
+                    "quantity": "3",
                     "certainty": "possible"
                   },
                   {
@@ -2854,6 +2892,35 @@
                               "type": "text",
                               "text": "récupère 3 PV et retire 3 de fatigue."
                             }
+                          ],
+                          "effects": [
+                            {
+                              "verb": "gives",
+                              "target": {
+                                "kind": "resource",
+                                "id": "game:pv"
+                              },
+                              "quantity": "3",
+                              "certainty": "always"
+                            },
+                            {
+                              "verb": "consumes",
+                              "target": {
+                                "kind": "resource",
+                                "id": "game:fatigue"
+                              },
+                              "quantity": "3",
+                              "certainty": "always"
+                            },
+                            {
+                              "verb": "gives",
+                              "target": {
+                                "kind": "landmark",
+                                "id": "lm005"
+                              },
+                              "quantity": "",
+                              "certainty": "always"
+                            }
                           ]
                         },
                         {
@@ -2882,6 +2949,26 @@
                               "type": "text",
                               "text": "."
                             }
+                          ],
+                          "effects": [
+                            {
+                              "verb": "consumes",
+                              "target": {
+                                "kind": "resource",
+                                "id": "rs00q"
+                              },
+                              "quantity": "",
+                              "certainty": "always"
+                            },
+                            {
+                              "verb": "givesMaybeRemoves",
+                              "target": {
+                                "kind": "landmark",
+                                "id": "lm008"
+                              },
+                              "quantity": "",
+                              "certainty": "always"
+                            }
                           ]
                         },
                         {
@@ -2903,6 +2990,26 @@
                               "type": "text",
                               "text": "."
                             }
+                          ],
+                          "effects": [
+                            {
+                              "verb": "gives",
+                              "target": {
+                                "kind": "landmark",
+                                "id": "lm007"
+                              },
+                              "quantity": "",
+                              "certainty": "always"
+                            },
+                            {
+                              "verb": "gives",
+                              "target": {
+                                "kind": "landmark",
+                                "id": "lm00d"
+                              },
+                              "quantity": "",
+                              "certainty": "always"
+                            }
                           ]
                         }
                       ],
@@ -2912,64 +3019,10 @@
                 ],
                 "effects": [
                   {
-                    "verb": "consumes",
-                    "target": {
-                      "kind": "resource",
-                      "id": "game:fatigue"
-                    },
-                    "quantity": "3",
-                    "certainty": "possible"
-                  },
-                  {
-                    "verb": "consumes",
-                    "target": {
-                      "kind": "resource",
-                      "id": "rs00q"
-                    },
-                    "quantity": "",
-                    "certainty": "possible"
-                  },
-                  {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "landmark",
-                      "id": "lm005"
-                    },
-                    "quantity": "",
-                    "certainty": "possible"
-                  },
-                  {
                     "verb": "requires",
                     "target": {
                       "kind": "landmark",
                       "id": "lm006"
-                    },
-                    "quantity": "",
-                    "certainty": "possible"
-                  },
-                  {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "landmark",
-                      "id": "lm007"
-                    },
-                    "quantity": "",
-                    "certainty": "possible"
-                  },
-                  {
-                    "verb": "givesMaybeRemoves",
-                    "target": {
-                      "kind": "landmark",
-                      "id": "lm008"
-                    },
-                    "quantity": "",
-                    "certainty": "possible"
-                  },
-                  {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "landmark",
-                      "id": "lm00d"
                     },
                     "quantity": "",
                     "certainty": "possible"
@@ -3238,7 +3291,7 @@
                       "kind": "resource",
                       "id": "game:charges"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {
@@ -3502,7 +3555,7 @@
                       "kind": "resource",
                       "id": "rs00p"
                     },
-                    "quantity": "",
+                    "quantity": "0 à 3",
                     "certainty": "possible"
                   },
                   {
@@ -3512,6 +3565,15 @@
                       "id": "game:pioche"
                     },
                     "quantity": "",
+                    "certainty": "possible"
+                  },
+                  {
+                    "verb": "consumes",
+                    "target": {
+                      "kind": "resource",
+                      "id": "game:pv"
+                    },
+                    "quantity": "2",
                     "certainty": "possible"
                   }
                 ]
@@ -3577,6 +3639,17 @@
                         }
                       ]
                     }
+                  }
+                ],
+                "effects": [
+                  {
+                    "verb": "gives",
+                    "target": {
+                      "kind": "resource",
+                      "id": "game:pv"
+                    },
+                    "quantity": "2",
+                    "certainty": "possible"
                   }
                 ]
               },
@@ -3655,7 +3728,7 @@
                       "kind": "resource",
                       "id": "rs00q"
                     },
-                    "quantity": "",
+                    "quantity": "1",
                     "certainty": "possible"
                   },
                   {

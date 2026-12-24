@@ -5,11 +5,11 @@
  */
 import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
-import { amounts, enemyOf, listTests } from './balance';
+import { effectFlow, enemyOf, listTests, lowAfter, type FlowItem } from './balance';
 import { blockCrossRefs, echoReads, otherPack, parseCrossKey, type CampaignIndex } from './campaign';
 import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
-import { richTexts } from './effects';
+import { declaredEffects, richTexts } from './effects';
 import { allSheets, faceName, sheetLabel, stepNumbers, sheetLocation } from './pack';
 import { faceDirectory, lockNoticeText, ownEffects, parseTarget } from './hub';
 import type { Block, Effect, Inline, Pack, RichText, Sheet } from './types';
@@ -115,7 +115,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     if (block.type === 'track' && block.params.track && !data.tracks.some((t) => t.id === block.params.track)) err('La piste vise une piste supprimée.');
     if (block.type === 'counter' && block.params.resource && !block.params.resource.startsWith('@') && !findResource(data, block.params.resource))
       err('Le compteur vise une ressource supprimée.');
-    for (const effect of block.effects ?? []) {
+    for (const effect of declaredEffects(block)) {
       if (effect.target.pack) continue; // checked with the references to other packs
       if (effectTargetName(pack, effect.target) === undefined) err('Un effet vise un élément supprimé des données du pack.');
       else if (effect.target.kind === 'echo' && effect.target.outcome && !data.echoes.find((e) => e.id === effect.target.id)?.outcomes.includes(effect.target.outcome))
@@ -276,6 +276,12 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       if (names.length > 1) dataIssue(`Plusieurs événements tombent le jour ${day} : ${names.map((n) => `« ${n} »`).join(', ')}.`, `Données du pack · Événements`);
   }
 
+  // ---- Feuille vide ----
+  // One message instead of one per missing component; a pack not started yet has nothing wrong in it.
+  const isEmpty = (sheet: Sheet) => sheet.faces.every((f) => !f.blocks.length);
+  const blank = pack.sheets.every(isEmpty);
+  if (blank) add('warning', 'Le pack est encore vide : ajoute des composants sur ses feuilles.', pack.sheets[0] ?? pack.folder, 0);
+
   // ---- Un jour n'a pas d'en-tête ou pas de bandeau de fin ----
   const days = new Map<number, { header: boolean; banner: boolean; sheet: Sheet; faceIndex: number }>();
   for (const sheet of pack.sheets) {
@@ -296,7 +302,13 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       }),
     );
   }
+  if (!blank)
+    for (const sheet of pack.sheets.filter(isEmpty)) {
+      const missing = [...days.values()].some((d) => d.sheet === sheet && !(d.header && d.banner));
+      add(missing ? 'error' : 'warning', missing ? "La feuille est vide : il manque l'en-tête de jour et le bandeau de fin." : 'La feuille est vide.', sheet, 0);
+    }
   for (const [day, entry] of [...days].sort((a, b) => a[0] - b[0])) {
+    if (isEmpty(entry.sheet)) continue;
     if (!entry.header) add('error', `Le jour ${day} n'a pas d'en-tête de jour.`, entry.sheet, entry.faceIndex);
     if (!entry.banner) add('error', `Le jour ${day} n'a pas de bandeau de fin.`, entry.sheet, entry.faceIndex);
   }
@@ -343,13 +355,19 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
 
   // ---- Effects in reading order: landmarks and resources ----
   const ordered: { effect: Effect; place: Place; index: number }[] = [];
+  /** The same, the options of a Choix kept apart: the player picks one. */
+  const flow: { item: FlowItem; place: Place }[] = [];
   let index = 0;
   for (const sheet of readingSheets(pack)) {
     sheet.faces.forEach((face, faceIndex) => {
       for (const top of face.blocks) {
         // A step and what it holds are read at once: they share an index.
         const i = index++;
-        walk([top], (block) => (block.effects ?? []).forEach((effect) => ordered.push({ effect, place: { sheet, faceIndex, top, block }, index: i })));
+        walk([top], (block) => {
+          const place = { sheet, faceIndex, top, block };
+          declaredEffects(block).forEach((effect) => ordered.push({ effect, place, index: i }));
+          effectFlow(block).forEach((item) => flow.push({ item, place }));
+        });
       }
     });
   }
@@ -428,23 +446,18 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   // ---- Une ressource peut passer sous zéro sur un chemin possible ----
   // Worst path: only certain gains count; a possible spending happens only
   // when the player has what it takes (« si tu as… »), a certain one always.
+  // On a Choix, only when no option can be paid for.
   for (const resource of [...GAME_RESOURCES, ...data.resources]) {
     let low = resource.start;
-    for (const { effect, place } of ordered) {
-      if (effect.target.kind !== 'resource' || effect.target.id !== resource.id) continue;
-      const q = amounts(effect.quantity);
-      if (effect.verb === 'gives' && effect.certainty === 'always') low += Math.min(...q);
-      if (effect.verb === 'consumes') {
-        const spent = Math.max(...q);
-        if (effect.certainty === 'always') {
-          if (low - spent < 0) {
-            const { sheet, faceIndex, top, block } = place;
-            add('warning', `« ${resource.name} » peut passer sous zéro ici (${low} au pire, −${spent}).`, sheet, faceIndex, top, block);
-            break;
-          }
-          low -= spent;
-        } else low = Math.max(0, low - spent);
+    for (const { item, place } of flow) {
+      const next = lowAfter(low, item, resource.id);
+      if (next < 0) {
+        const { sheet, faceIndex, top, block } = place;
+        const cost = Array.isArray(item) ? `chaque option en coûte plus que ce qu'il reste au pire, ${low}` : `${low} au pire, −${low - next}`;
+        add('warning', `« ${resource.name} » peut passer sous zéro ici (${cost}).`, sheet, faceIndex, top, block);
+        break;
       }
+      low = next;
     }
   }
 

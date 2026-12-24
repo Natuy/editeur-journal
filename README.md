@@ -40,7 +40,7 @@ Une seule fois, dans les réglages du dépôt : *Settings → Pages → Build an
 
 Un pack est un dossier : `pack.json` (le contenu) et `images/` (les illustrations).
 
-- Chrome et Edge : *Ouvrir…* et *Enregistrer* travaillent directement dans le dossier.
+- Chrome et Edge : *Fichier → Ouvrir un dossier…* et *Enregistrer* travaillent directement dans le dossier.
 - Tous les navigateurs : *Importer un dossier…* ou *Importer un fichier…*, et *Exporter* télécharge un `pack.json` autonome, images comprises.
 - La copie de travail est sauvegardée automatiquement dans le navigateur.
 - Les fichiers des formats 1 et 2 (lots 1 et 2) s'ouvrent toujours : ils sont convertis au format 3 à l'ouverture, et reçoivent une chemise par défaut.
@@ -52,16 +52,18 @@ Facultatif : l'éditeur peut lire et enregistrer les packs dans un dépôt GitHu
 
 1. Créer un [dépôt](https://github.com/new) **privé**, réservé aux packs, avec un fichier README (un dépôt vide est refusé).
 2. Créer un [jeton d'accès](https://github.com/settings/personal-access-tokens/new) limité à ce dépôt (*Only select repositories*), avec la seule permission *Contents : Read and write*.
-3. Dans l'éditeur, *Importer → Ouvrir en ligne (GitHub)…* ou *Exporter → Enregistrer en ligne (GitHub)…*, puis saisir le dépôt et le jeton. À refaire sur chaque ordinateur, et quand le jeton expire.
+3. Dans l'éditeur, *Fichier → Ouvrir en ligne (GitHub)…* ou *Fichier → Enregistrer en ligne (GitHub)…*, puis saisir le dépôt et le jeton. À refaire sur chaque ordinateur, et quand le jeton expire.
 
 - Un pack ouvert ou enregistré en ligne y reste lié : *Enregistrer* (Ctrl+S) crée un commit dans le dépôt. *Enregistrer sous…* le lie à un dossier de l'ordinateur à la place.
 - Si le dossier a changé en ligne depuis son ouverture, rien n'est écrasé : l'éditeur propose de recharger la version en ligne ou d'enregistrer la sienne comme copie.
-- Le jeton est gardé en clair par le navigateur, dans un espace commun à tous les sites de la même adresse (`natuy.github.io`). *Importer → Se déconnecter de GitHub* l'efface ; il se révoque sur GitHub.
+- Le jeton est gardé en clair par le navigateur, dans un espace commun à tous les sites de la même adresse (`natuy.github.io`). *Fichier → Se déconnecter de GitHub* l'efface ; il se révoque sur GitHub.
 
 ## Interface
 
 - **Arborescence** à gauche : le pack, ses données, puis la section repliable *Outils* (Contrôles, Carte des étapes, Graphe des repères, Équilibrage, Texte du pack), la chemise, les feuilles et les rabats.
 - **Faces** au centre. Le bouton *+ Composants* déplie la palette (cliquer pour ajouter, ou glisser sur la face) ; « / » dans un texte ouvre la même liste. Le zoom *Ajuster*, par défaut, fait tenir la face ou la double page dans la largeur disponible.
+- **Composant sélectionné** : ↑ et ↓ passent au composant voisin, Alt+↑ et Alt+↓ le déplacent, Ctrl+D le duplique, Suppr le supprime. On peut aussi le glisser ailleurs sur la face ou sur la face d'en face. Ces touches n'agissent pas pendant la saisie d'un texte.
+- **Menu *Fichier*** : nouveau pack, ouvrir, importer, enregistrer, exemples. **Menu *Exporter*** : fichier autonome, PDF, version web.
 - **Paramètres** à droite. Sur une page des *Outils* et en mode test, cette colonne est masquée : la page prend toute la largeur.
 - La disposition (arborescence repliée, largeur de la colonne, zoom, palette et *Outils* dépliés) est gardée par le navigateur.
 
@@ -78,6 +80,14 @@ Les tests et les combats se déclarent comme des **effets**, à part du texte im
 - **Conséquences d'un test ou d'un combat** : dans l'onglet *Effets* d'une étape, le menu *Certitude* propose, en plus de *Toujours* et *Possible*, « Si réussite », « Si échec » pour chaque Balise de test de l'étape et « Si victoire », « Si défaite » pour chaque Bloc ennemi. Un Encart de conséquences propose aussi ceux de l'étape précédente.
 - **Combat d'un Bloc ennemi** : son onglet *Effets* déclare l'attaque (2d6 + caractéristique ≥ seuil, dégâts), la variante liée à un repère, la préparation (cases cochées d'office si l'on a, ou n'a pas, un repère), et pour chaque ligne de la table d'intention les PV que tu perds, ceux qu'il regagne et le modificateur de ta prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. *Remplir d'après le texte* propose une déclaration à vérifier.
 - **Approximatif** : une case, sur chaque effet et sur le combat déclaré, dit que la déclaration ne représente pas complètement ce qui a lieu (« au bout de 3 réussites », une piste annexe…). La page *Équilibrage* liste ces déclarations en tête et marque d'un ≈ chaque chiffre qui en dépend.
+
+**Texte et effets, sans saisir deux fois.** Sous le texte qu'on écrit comme dans l'onglet *Effets*, l'éditeur compare les deux :
+
+- *Lu dans le texte, pas encore déclaré* : « Si tu échoues, perds 1 PV », « +2 fatigue », « coche Ami d'Aubin et Carte de la mine »… Un clic déclare l'effet, avec sa quantité et sa condition ; *Tout déclarer* les ajoute d'un coup.
+- *Déclaré, mais absent du texte* : un clic ajoute la phrase au texte de l'option ou de l'étape, à reformuler ensuite.
+- Quantités différentes : un clic met celle du texte dans l'effet, ou celle de l'effet dans le texte.
+
+Rien n'est ajouté sans clic : le texte peut dire les choses autrement, et une phrase inhabituelle n'est pas toujours reconnue.
 
 Les contrôles signalent un combat non déclaré, une intention sans effet et un test sans conséquence (avertissements). La carte des étapes laisse de côté les effets « Si échec » et « Si défaite », comme celle du prototype.
 

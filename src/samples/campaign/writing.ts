@@ -4,7 +4,7 @@
  */
 import { createBlock } from '../../model/pack';
 import { bold, crossEchoRef, crossKeyword, keyword, rich, text } from '../../model/richtext';
-import type { Block, BlockParams, Effect, Inline, ListItem, NightRow, ResultRow, RichText } from '../../model/types';
+import type { Block, BlockParams, ChoiceOption, Effect, Inline, ListItem, NightRow, ResultRow, RichText } from '../../model/types';
 
 export { bold, rich, text };
 
@@ -13,6 +13,11 @@ type Part = string | Inline;
 export const step = (title: string, children: Block[], effects: Effect[] = []): Block => ({ ...createBlock('step', { title }), children, effects });
 export const para = (...parts: Part[]) => createBlock('paragraph', { text: rich(...parts) });
 export const list = (...items: RichText[]): Block => createBlock('list', { items: items.map((t): ListItem => ({ text: t, sub: [] })) });
+/** Option of a Choix: its text, and what it does when the player picks it. */
+export const option = (value: RichText, ...effects: Effect[]): ChoiceOption => ({ label: '', text: value, ...(effects.length ? { effects } : {}) });
+export const choice = (prompt: RichText, ...options: ChoiceOption[]): Block => createBlock('choice', { prompt, options });
+/** An effect that always happens (in an option: each time it is picked). */
+export const sure = (effect: Effect): Effect => ({ ...effect, certainty: 'always' });
 export const consequences = (title: string, children: Block[], effects: Effect[] = []): Block => ({ ...createBlock('consequences', { title }), children, effects });
 export const endBanner = (title: string, instruction: string) => createBlock('endBanner', { title, instruction });
 export const nightList = (rows: NightRow[], groupTitle = ''): Block => createBlock('nightList', { common: true, questTitle: '', rows: rows.map((r) => ({ ...r })), groupTitle });

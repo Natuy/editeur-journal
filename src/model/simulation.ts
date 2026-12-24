@@ -14,13 +14,16 @@
  *   (possible); on a test, with the chance of the test at the character's
  *   current characteristic; a spending happens only when the player has what
  *   it takes, unless it is certain;
+ * - on a Choix whose options declare effects, the player picks one option at
+ *   random among those they can pay for;
  * - a fight is played round by round with the current PV; a lost fight, or
  *   PV at 0, is a defeat: the player goes on with half their PV max;
  * - fatigue above 10 costs PV; PV never go above PV max.
  */
 import { enemyOf, nightRowEffects, playFight, random, testChance, amounts, type EnemyReading } from './balance';
 import { GAME_RESOURCES } from './data';
-import { ownEffects } from './hub';
+import { choiceOutcomes } from './effects';
+import { shopEffects } from './hub';
 import { sheetEvent, sheetLocation } from './pack';
 import { groupOf } from './stepmap';
 import type { Block, Effect, NightRow, Pack, Sheet } from './types';
@@ -29,6 +32,8 @@ import type { Block, Effect, NightRow, Pack, Sheet } from './types';
 
 type SimEvent =
   | { kind: 'effects'; effects: Effect[] }
+  /** Choix: the effects of each option; the player picks one. */
+  | { kind: 'choice'; options: Effect[][] }
   | { kind: 'fight'; enemy: EnemyReading }
   | { kind: 'night'; rows: NightRow[]; effects: Map<NightRow, Effect[]> };
 
@@ -42,8 +47,10 @@ function blockEvents(pack: Pack, blocks: Block[]): SimEvent[] {
       out.push({ kind: 'night', rows, effects: new Map(rows.map((r) => [r, nightRowEffects(r, pack)])) });
       return;
     }
-    const effects = ownEffects(b);
+    const effects = [...(b.effects ?? []), ...shopEffects(b)];
     if (effects.length) out.push({ kind: 'effects', effects });
+    const options = choiceOutcomes(b);
+    if (options) out.push({ kind: 'choice', options });
     if (b.type === 'enemy') {
       const enemy = enemyOf(b, pack.data);
       if (enemy.attack && enemy.hp > 0) out.push({ kind: 'fight', enemy });
@@ -168,6 +175,22 @@ class Play {
       } else if (e.verb === 'gives' || this.rnd() < 0.5) this.set(key, this.get(key) + n);
     }
   }
+  /** One option at random, among those the player can pay for (any, when they can pay for none). */
+  choice(pack: Pack, options: Effect[][]): void {
+    const payable = options.filter((effects) => {
+      const left = new Map<string, number>();
+      return effects.every((e) => {
+        // Losing PV or fatigue is not a price: it never closes an option.
+        if (e.target.kind !== 'resource' || e.verb === 'requires' || e.certainty !== 'always' || e.target.id === 'game:pv' || e.target.id === 'game:fatigue') return true;
+        const key = keyOf(pack, e.target.id, e.target.pack);
+        const q = amounts(e.quantity);
+        const value = (left.get(key) ?? this.get(key)) + (e.verb === 'consumes' ? -Math.max(...q) : Math.min(...q));
+        left.set(key, value);
+        return value >= 0;
+      });
+    });
+    this.effects(pack, this.pick(payable.length ? payable : options) ?? []);
+  }
   fight(enemy: EnemyReading): void {
     const stat = this.get(STAT_IDS[enemy.attack!.stat] ?? 'game:force') || 1;
     const result = playFight(enemy, { pv: this.get('game:pv'), stat, rollModifier: 0, damageBonus: 0, variant: false, preparation: false }, this.rnd);
@@ -185,6 +208,7 @@ class Play {
   run(pack: Pack, events: SimEvent[]): void {
     for (const ev of events) {
       if (ev.kind === 'effects') this.effects(pack, ev.effects);
+      else if (ev.kind === 'choice') this.choice(pack, ev.options);
       else if (ev.kind === 'fight') this.fight(ev.enemy);
       else this.night(pack, ev);
     }
@@ -267,7 +291,7 @@ function resourceNames(packs: Pack[]): { names: Map<string, string>; touched: Se
       for (const face of sheet.faces)
         for (const b of face.blocks)
           for (const ev of blockEvents(p, [b]))
-            for (const e of ev.kind === 'effects' ? ev.effects : ev.kind === 'night' ? [...ev.effects.values()].flat() : [])
+            for (const e of ev.kind === 'effects' ? ev.effects : ev.kind === 'choice' ? ev.options.flat() : ev.kind === 'night' ? [...ev.effects.values()].flat() : [])
               if (e.target.kind === 'resource') touched.add(keyOf(p, e.target.id, e.target.pack));
   return { names, touched };
 }

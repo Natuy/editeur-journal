@@ -60,10 +60,10 @@ describe('day skeletons', () => {
 
   it('adds no error to the pack checks', () => {
     const base = createPack();
-    const before = runChecks(base).filter((c) => c.level === 'error').length;
     let pack = base;
     for (const s of DAY_SKELETONS.filter((s) => !s.id.startsWith('empty'))) pack = addSheet(pack, createSkeletonSheet(pack, s.id));
-    expect(runChecks(pack).filter((c) => c.level === 'error').length).toBe(before);
+    // Day 1 of the new pack is still empty: only that sheet has an error.
+    expect(runChecks(pack).filter((c) => c.level === 'error' && c.sheetId !== base.sheets[0].id)).toEqual([]);
   });
 });
 

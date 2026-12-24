@@ -103,6 +103,8 @@ export function Toolbar() {
   const folder = useStore((s) => s.campaign?.folder ?? s.folder);
   const remote = useStore((s) => s.remote);
   const place = remote ? `En ligne « ${remote.dir} »` : folder ? `Dossier « ${folder.name} »` : 'Pas encore enregistré dans un dossier';
+  // Without a folder or an online copy, « enregistré » would be untrue: nothing has been saved anywhere yet.
+  const saved = dirty ? 'non enregistré' : remote || folder ? 'enregistré' : 'sans modification';
   const title = useStore((s) => s.history.present.title);
   const type = useStore((s) => s.history.present.type);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -119,16 +121,15 @@ export function Toolbar() {
           {title || 'Sans titre'}
         </span>
         <small
-          title={`${campaign ? `Campagne « ${campaign.title} » · ` : ''}${place}${remote ? ` (${remote.repo})` : ''} · ${
-            dirty ? 'modifications non enregistrées' : 'enregistré'
-          } · la copie de travail est sauvegardée automatiquement dans le navigateur`}
+          title={`${campaign ? `Campagne « ${campaign.title} » · ` : ''}${place}${remote ? ` (${remote.repo})` : ''} · ${saved} · la copie de travail est sauvegardée automatiquement dans le navigateur`}
         >
           {campaign ? 'Campagne · ' : ''}
-          {remote ? `En ligne « ${remote.dir} »` : folder ? `« ${folder.name} »` : 'Hors dossier'} · {dirty ? 'non enregistré' : 'enregistré'} · copie auto
+          {remote ? `En ligne « ${remote.dir} »` : folder ? `« ${folder.name} »` : 'Hors dossier'} · {saved} · copie auto
         </small>
       </h1>
       <div class="toolbar-group" role="group" aria-label="Fichier">
-        <Menu label="Nouveau">
+        <Menu label="Fichier">
+          <p class="menu-heading" role="presentation">Nouveau pack</p>
           <Item onClick={() => fileActions.newPack('linear')} title="Un pack qui se joue jour après jour, comme Creuxval">
             Pack linéaire
           </Item>
@@ -138,8 +139,7 @@ export function Toolbar() {
           <Item onClick={() => fileActions.newPack('expedition')} title="Une aventure qui part d'un hub et y revient, comme le Gué-Noir">
             Expédition
           </Item>
-        </Menu>
-        <Menu label="Importer">
+          <hr />
           {folders && (
             <Item
               onClick={() => void fileActions.openFolder()}
@@ -158,18 +158,9 @@ export function Toolbar() {
           <Item onClick={() => void online.openOnline()} title="Ouvrir un pack ou une campagne de ton dépôt GitHub">
             Ouvrir en ligne (GitHub)…
           </Item>
-          <DisconnectItem />
           <hr />
-          <Item onClick={() => void fileActions.openExample()} title="Le pack 1 complet, repris du prototype">
-            Exemple : Creuxval
-          </Item>
-          <Item onClick={() => void fileActions.openExampleCampaign()} title="Creuxval, le hub de Salicorne et ses deux expéditions, retours compris">
-            Exemple : campagne La route du sel
-          </Item>
-        </Menu>
-        <Menu label="Exporter">
           <Item onClick={() => void fileActions.save()} title={remote ? 'Enregistrer en ligne, dans ton dépôt GitHub (Ctrl+S)' : folders ? 'Enregistrer dans le dossier du pack (Ctrl+S)' : 'Télécharger le pack (Ctrl+S)'}>
-            Enregistrer
+            Enregistrer <kbd>Ctrl+S</kbd>
           </Item>
           {folders && <Item onClick={() => void fileActions.save(true)}>Enregistrer sous…</Item>}
           {!remote && (
@@ -177,6 +168,17 @@ export function Toolbar() {
               Enregistrer en ligne (GitHub)…
             </Item>
           )}
+          <hr />
+          <p class="menu-heading" role="presentation">Exemples</p>
+          <Item onClick={() => void fileActions.openExample()} title="Le pack 1 complet, repris du prototype">
+            Creuxval
+          </Item>
+          <Item onClick={() => void fileActions.openExampleCampaign()} title="Creuxval, le hub de Salicorne et ses deux expéditions, retours compris">
+            Campagne La route du sel
+          </Item>
+          <DisconnectItem />
+        </Menu>
+        <Menu label="Exporter">
           {campaign ? (
             <>
               <Item onClick={() => void fileActions.exportCampaign()} title="Télécharger toute la campagne en un seul fichier : fichier du jeu et packs, images comprises">

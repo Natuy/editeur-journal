@@ -209,6 +209,19 @@ button.primary {
   margin: 0.25rem 0;
 }
 
+.toolbar .menu-list .menu-heading {
+  margin: 0;
+  padding: 0.35rem 0.6rem 0.1rem;
+  font-size: 0.8em;
+  color: var(--ui-mute);
+}
+.menu-list kbd {
+  float: right;
+  margin-left: 1.5rem;
+  font: inherit;
+  color: var(--ui-mute);
+}
+
 /* ---- Tree ---- */
 .tree {
   padding: 0.75rem;
@@ -384,12 +397,15 @@ button.primary {
   outline: 1px dashed #2d55c488;
   outline-offset: 2px;
 }
+.canvas .face [data-selected] {
+  cursor: grab;
+}
 .face [data-selected] {
   outline: 2px solid var(--ui-accent) !important;
   outline-offset: 2px;
 }
 
-/* Drop from the palette: a line before or after the block, a frame around a container. */
+/* Drop from the palette, or move of a block: a line before or after the block, a frame around a container. */
 .face [data-drop='before'] {
   box-shadow: 0 -3px 0 0 var(--ui-accent);
 }
@@ -722,6 +738,14 @@ button.primary {
 .effect .icon {
   justify-self: end;
 }
+.option-effects {
+  margin-bottom: 1.2rem;
+}
+.option-move {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+}
 .proposals {
   margin-top: 0.8rem;
 }
@@ -730,7 +754,20 @@ button.primary {
   margin: 0 0 0.3rem;
 }
 .proposals button {
+  text-align: start;
+  white-space: normal;
   margin: 0 0.3rem 0.3rem 0;
+}
+.proposals {
+  border-left: 3px solid var(--ui-accent);
+  padding-left: 0.7rem;
+}
+.proposals-all {
+  font-weight: 700;
+}
+.proposals-differ {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
 }
 .data-section {
   border-top: 1px solid var(--ui-line);

@@ -13,6 +13,7 @@ import { restore, startAutosave } from './editor/autosave';
 import { restoreCampaign } from './editor/campaign';
 import { migrationNotice, save } from './editor/fileActions';
 import { loadSavedGame, startGameSave } from './editor/game';
+import { onBlockKey } from './editor/shortcuts';
 import { getState, setState } from './editor/store';
 import { App } from './editor/ui/App';
 import { requestSearchFocus } from './editor/ui/TextPage';
@@ -51,6 +52,7 @@ document.addEventListener(
   },
   true,
 );
+document.addEventListener('keydown', onBlockKey);
 
 async function start(): Promise<void> {
   // The game first: packs read their character flap from it.

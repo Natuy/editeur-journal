@@ -38,7 +38,7 @@ const quest = (label: string, id: string) => keyword(label, { kind: 'quest', id 
 const cx = (subject: string, outcome: string, echo: string) => crossEchoRef(subject, outcome, CREUXVAL.title, CREUXVAL.id, echo);
 /** An echo of Salicorne, read by one of its locations. */
 const own = (subject: string, outcome: string, echo: string) => echoRef(subject, outcome, '', echo);
-const gives = (id: string, kind: Effect['target']['kind'] = 'landmark'): Effect => ({ verb: 'gives', target: { kind, id }, quantity: '', certainty: 'possible' });
+const gives = (id: string, kind: Effect['target']['kind'] = 'landmark', quantity = ''): Effect => ({ verb: 'gives', target: { kind, id }, quantity, certainty: 'possible' });
 const onTest = (effect: Effect, kind: 'testSuccess' | 'testFailure', stat: string, nd: number): Effect => ({ ...effect, condition: { kind, stat, nd } });
 const has = (id: string): Effect => ({ verb: 'requires', target: { kind: 'landmark', id }, quantity: '', certainty: 'possible' });
 const gold = (verb: 'gives' | 'consumes', quantity: string): Effect => ({ verb, target: { kind: 'resource', id: 'game:or' }, quantity, certainty: 'possible' });
@@ -171,7 +171,7 @@ function locationSheets(map: Sheet): Sheet[] {
               rich('Observe les barges : ', testTag('Esprit', 7), '. Réussite : les coques portent des entailles de flèches. Coche ', lm('Rumeur : la Pie', L.pie), '.'),
             ),
           ],
-          [onTest(gives(L.port), 'testSuccess', 'Force', 8), onTest(gold('gives', '4'), 'testSuccess', 'Force', 8), onTest(gold('gives', '2'), 'testFailure', 'Force', 8), onTest(gives(L.pie), 'testSuccess', 'Esprit', 7)],
+          [gives('game:fatigue', 'resource', '2'), onTest(gives(L.port), 'testSuccess', 'Force', 8), onTest(gold('gives', '4'), 'testSuccess', 'Force', 8), onTest(gold('gives', '2'), 'testFailure', 'Force', 8), onTest(gives(L.pie), 'testSuccess', 'Esprit', 7)],
         ),
         step(
           'Un visage connu',
@@ -308,7 +308,7 @@ function locationSheets(map: Sheet): Sheet[] {
               rich('Si tu as ', cx('Creuxval', 'ami', CREUXVAL.village), ', Aubin lui a écrit : coche ', lm('Estime du Guet', L.guet), ' sans test.'),
             ),
           ],
-          [onTest(gives(L.guet), 'testSuccess', 'Force', 9), needsEcho(CREUXVAL.village, 'ami')],
+          [onTest(gives(L.guet), 'testSuccess', 'Force', 9), onTest(gives('game:fatigue', 'resource', '1'), 'testFailure', 'Force', 9), needsEcho(CREUXVAL.village, 'ami')],
         ),
       ],
       [
@@ -452,7 +452,7 @@ function eventSheets(folderId: string): Sheet[] {
             rich('Si tu as dormi dehors dans les Vasières, tu les as vus passer : +2 fatigue, et coche ', lm('Rumeur : les Salés', L.sales), '.'),
           ),
         ],
-        [gives(L.sales)],
+        [gives('game:fatigue', 'resource', '2'), gives(L.sales)],
       ),
       tomorrow,
       'Au réveil du jour 5',
@@ -474,7 +474,7 @@ function eventSheets(folderId: string): Sheet[] {
           rich('Concours de force sur la place : ', testTag('Force', 9), ', +1 fatigue. Réussite : 5 or, et si tu as ', lm('Estime du Guet', L.guet), ', Brune Haussard te tape dans le dos devant tout le monde.'),
           rich('Si tu as ', lm('Rumeur : la Pie', L.pie), ", tu aperçois une femme à plume noire dans la foule. Elle disparaît avant que tu ne l'approches."),
         ),
-      ], [onTest(gold('gives', '5'), 'testSuccess', 'Force', 9), has(L.guet), has(L.pie)]),
+      ], [gives('game:fatigue', 'resource', '1'), onTest(gold('gives', '5'), 'testSuccess', 'Force', 9), has(L.guet), has(L.pie)]),
       tomorrow,
       'Au réveil du jour 6',
       [para('Pendant la nuit, quelqu\'un a glissé une plume noire sous ta porte, avec un mot : « La Guilde vole les sauniers. Moi, je vole la Guilde. » Coche ', lm('Message de la Pie', L.message), '.')],

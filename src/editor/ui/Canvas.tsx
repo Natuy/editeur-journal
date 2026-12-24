@@ -5,19 +5,19 @@ import { faceSizeMm, TEMPLATES, type Template } from '../../config/formats';
 import { packFormat } from '../../model/pack';
 import { fitZoom } from '../zoom';
 import { describe } from '../../layout/overflow';
-import { allSheets, faceName } from '../../model/pack';
+import { allSheets, faceName, findBlock } from '../../model/pack';
 import { refNumbers } from '../../model/refs';
 import { packSheetOf, RenderContext, type RenderContextValue } from '../../render/context';
 import { Face } from '../../render/Face';
 import * as actions from '../actions';
-import { campaignIndexOf, useStore } from '../store';
+import { campaignIndexOf, getState, pack as currentPack, useStore } from '../store';
 import { InlineEditor } from './InlineEditor';
 import { ChecksPage, MapPage, PlayPage } from './Pages';
 import { Palette } from './Palette';
 import { LandmarkPage } from './LandmarkGraph';
 import { TextPage } from './TextPage';
 import { BalancePage } from './BalancePage';
-import { draggedLibraryModel, draggedType, endDrag } from './drag';
+import { draggedLibraryModel, draggedType, endDrag, movedBlock, startMove } from './drag';
 import { placeFromLibrary } from '../game';
 
 /** Render context of the editor canvas: selection marker and in-place editing. */
@@ -93,7 +93,7 @@ function nearest(texts: HTMLElement[], x: number, y: number): HTMLElement | null
   return found;
 }
 
-// ---- Drop from the palette ----
+// ---- Drop from the palette, or move of a block ----
 
 let marked: HTMLElement | undefined;
 
@@ -113,7 +113,7 @@ function dropAt(e: DragEvent, faceId: string): actions.DropTarget | undefined {
     const r = el.getBoundingClientRect();
     chain.push({ id: el.dataset.blockId!, after: e.clientY > r.top + r.height / 2 });
   }
-  return actions.dropTarget(type, faceId, chain);
+  return actions.dropTarget(type, faceId, chain, movedBlock());
 }
 
 function onDragOver(e: DragEvent, faceId: string): void {
@@ -126,7 +126,7 @@ function onDragOver(e: DragEvent, faceId: string): void {
     return;
   }
   e.preventDefault();
-  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  if (e.dataTransfer) e.dataTransfer.dropEffect = movedBlock() ? 'move' : 'copy';
   const el = target.blockId ? frame.querySelector<HTMLElement>(`[data-block-id="${target.blockId}"]`) : frame.querySelector<HTMLElement>('.face');
   mark(el ?? undefined, target.blockId ? target.where : 'into');
 }
@@ -135,17 +135,46 @@ function onDrop(e: DragEvent, faceId: string): void {
   const type = draggedType(e);
   const target = dropAt(e, faceId);
   const model = draggedLibraryModel();
+  const moved = movedBlock();
   mark();
   endDrag();
   if (!type || !target) return;
   e.preventDefault();
-  if (model) placeFromLibrary(model, target.at);
+  if (moved) actions.moveBlockTo(moved, target.at);
+  else if (model) placeFromLibrary(model, target.at);
   else actions.insertAt(type, target.at);
 }
 
 function onDragLeave(e: DragEvent): void {
   const frame = e.currentTarget as HTMLElement;
   if (!frame.contains(e.relatedTarget as Node | null)) mark();
+}
+
+/**
+ * A block is draggable only from the press to the release, so that its texts
+ * stay editable and selectable. It is the one a click would select.
+ */
+function onPress(e: PointerEvent): void {
+  const target = e.target as HTMLElement;
+  if (e.button !== 0 || e.pointerType === 'touch' || target.closest('.inline-edit')) return;
+  const el = target.closest<HTMLElement>('[data-block-id]');
+  if (!el) return;
+  el.draggable = true;
+  const release = () => {
+    el.removeAttribute('draggable');
+    for (const type of ['pointerup', 'dragend']) document.removeEventListener(type, release);
+  };
+  for (const type of ['pointerup', 'dragend']) document.addEventListener(type, release);
+}
+
+function onDragStart(e: DragEvent): void {
+  const target = e.target as HTMLElement;
+  // An image starts its own drag: it stands for its block. The pressed block carries the attribute.
+  const el = (target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement)?.closest<HTMLElement>('[data-block-id][draggable]');
+  const block = el && findBlock(currentPack(), el.dataset.blockId!)?.block;
+  if (!block || getState().inlineEdit) return;
+  startMove(e, block.type, block.id);
+  e.dataTransfer?.setDragImage(el, 12, 12);
 }
 
 export function Canvas() {
@@ -219,6 +248,12 @@ export function Canvas() {
                   {result ? ` · ${describe(result)}` : ''}
                 </output>
                 <div class={`face-frame${frameSize ? ` face-frame--${frameSize}` : ''}`} onClick={(e) => onClick(e as unknown as MouseEvent, face.id)}
+                  onPointerDown={(e) => onPress(e as unknown as PointerEvent)}
+                  onDragStart={(e) => onDragStart(e as unknown as DragEvent)}
+                  onDragEnd={() => {
+                    mark();
+                    endDrag();
+                  }}
                   onDragOver={(e) => onDragOver(e as unknown as DragEvent, face.id)}
                   onDragLeave={(e) => onDragLeave(e as unknown as DragEvent)}
                   onDrop={(e) => onDrop(e as unknown as DragEvent, face.id)}

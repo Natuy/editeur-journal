@@ -32,7 +32,8 @@ describe('Creuxval', () => {
   it('lists every test in reading order with its declared consequences', () => {
     const tests = listTests(pack);
     expect(tests[0]).toMatchObject({ stat: 'Force', nd: 8, group: 'Jour 1' });
-    expect(tests[0].success!.map((e) => e.target.kind)).toEqual(['landmark']);
+    // Ami d'Aubin and Carte de la mine, declared on the option of the Choix that holds the test.
+    expect(tests[0].success!.map((e) => e.target.id)).toEqual(['lm001', 'lm002']);
     expect(tests[0].failure).toEqual([expect.objectContaining({ verb: 'consumes', target: { kind: 'resource', id: 'game:pv' }, quantity: '1' })]);
     expect(tests.at(-1)).toMatchObject({ stat: 'Agilité', nd: 8, group: 'Encarts de défaite' });
     expect(tests.at(-1)!.success).toBeUndefined();

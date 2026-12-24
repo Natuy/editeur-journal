@@ -69,6 +69,8 @@ export type NightStatus = (typeof NIGHT_STATUSES)[number];
 export interface ChoiceOption {
   label: string;
   text: RichText;
+  /** What the option does when the player picks it, declared: exclusive of the other options' effects. */
+  effects?: Effect[];
 }
 
 export interface ShopItem {

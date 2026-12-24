@@ -192,6 +192,14 @@ function orList(items: string[]): string {
   return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} ou ${items[items.length - 1]}`;
 }
 
+/**
+ * As on the prototype's map: only the fatigue shows its quantities (the
+ * other cells give them on hover), and the PV have no row. What a day costs
+ * or gives in PV is on the balance page.
+ */
+const SHOWN_QUANTITY = 'game:fatigue';
+const LEFT_OUT = 'game:pv';
+
 /** Signed quantity of a chip: consuming 3 reads « −3 ». */
 function signed(verb: EffectVerb, quantity: string): string {
   const q = quantity.trim();
@@ -307,6 +315,7 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
     const verbs = new Map<string, { row: MapRow; verbs: Set<EffectVerb>; quantities: string[] }>();
     for (const effect of unitEffects(unit.blocks)) {
       const t = effect.target;
+      if (t.kind === 'resource' && t.id === LEFT_OUT) continue;
       let row: MapRow | undefined;
       let note: string | undefined;
       if (t.pack) {
@@ -363,7 +372,11 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
       const key = row.label + '\u0000' + t.kind + '\u0000' + (t.pack ?? '');
       const entry = verbs.get(key) ?? verbs.set(key, { row, verbs: new Set(), quantities: [] }).get(key)!;
       entry.verbs.add(effect.verb);
-      if (effect.quantity.trim() && t.kind === 'resource') entry.quantities.push(signed(effect.verb, effect.quantity));
+      if (effect.quantity.trim() && t.kind === 'resource') {
+        const quantity = signed(effect.verb, effect.quantity);
+        if (t.id === SHOWN_QUANTITY) entry.quantities.push(quantity);
+        else if (!row.notes?.get(id)?.split(', ').includes(quantity)) note = quantity;
+      }
       if (note) (row.notes ??= new Map()).set(id, [row.notes?.get(id), note].filter(Boolean).join(', '));
     }
     for (const { row, verbs: v, quantities } of verbs.values()) {

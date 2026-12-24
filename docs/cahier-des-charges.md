@@ -40,7 +40,7 @@ Cinq composants demandent une décision ou un jet au joueur. Ce qui change d’u
 
 | Composant | Affichage fixe | Paramètres saisis | Exemples |
 | --- | --- | --- | --- |
-| Choix | Phrase d’amorce, puis liste d’options ; libellé en gras facultatif devant chaque option | Amorce (« Choisis une seule action »…), options (libellé, texte), option « ne rien faire » | §1, §6, §11, §14 |
+| Choix | Phrase d’amorce, puis liste d’options ; libellé en gras facultatif devant chaque option | Amorce (« Choisis une seule action »…), options (libellé, texte, effets), option « ne rien faire » | §1, §6, §11, §14 |
 | Choix en cartes | Cartes côte à côte, titre en petites capitales et description | Cartes (titre, description) | Traits du §0 |
 | Table de résultats | Liste dont chaque ligne commence par une plage de dé en gras (« 1–2 : ») | Dé (1d6…), lignes (plage, résultat), règle de relance facultative | Rumeurs du §4, cristal du §14 |
 | Boutique | Tableau à deux colonnes, prix alignés à droite en gras | Articles (nom, précision, prix) | Magasin de la veuve Ferrand (§3) |
@@ -230,7 +230,7 @@ Les caractéristiques, ressources et objets de la fiche personnage sont déclar�
 
 ### Effets des étapes
 
-L’auteur déclare pour chaque étape ce qu’elle donne, consomme ou requiert. Le texte reste libre ; ces effets sont une donnée à part, saisie dans un onglet « Effets » du panneau de paramètres.
+L’auteur déclare pour chaque étape ce qu’elle donne, consomme ou requiert. Le texte reste libre ; ces effets sont une donnée à part, saisie dans un onglet « Effets » du panneau de paramètres. Pour éviter la double saisie, l’éditeur compare les deux et propose, en un clic, de déclarer ce que le texte dit, d’écrire dans le texte ce qui est déclaré, ou d’aligner deux quantités différentes. Il n’ajoute rien de lui-même.
 
 Une ligne d’effet comporte quatre champs, une condition facultative et une case « approximatif » :
 
@@ -245,6 +245,8 @@ Une ligne d’effet comporte quatre champs, une condition facultative et une cas
 
 - La **présence** d’un test ou d’un combat est lue dans les Balises de test et les Blocs ennemis de l’étape. Ce qu’ils **produisent** se déclare : les conséquences d’un test ou d’un combat sont des effets avec une condition (« −1 PV, Si échec : Force ND 8 »), et le combat lui-même se déclare dans l’onglet « Effets » du Bloc ennemi (voir Combat). Un test est désigné par sa caractéristique et son ND dans l’étape.
 - Un Encart de conséquences peut aussi porter les conséquences des tests et combats de l’étape précédente (« Si tu as tué le rampeur »).
+- Les **options d'un Choix** portent chacune leurs effets, dans l'onglet « Effets » du Choix : le joueur n'en choisit qu'une. « Toujours » y veut dire « chaque fois que l'option est choisie », et une condition de test ou de combat peut s'y ajouter. Ce qui ne dépend pas du choix reste sur l'étape, et un effet déjà déclaré sur l'étape peut être déplacé vers une option. L'option « ne rien faire » n'a pas d'effet. Les effets d'option sont facultatifs : un pack qui n'en a pas garde son comportement.
+- Pour les contrôles et l'équilibrage, un Choix compte pour une seule option : la pire que le joueur peut payer pour la valeur la plus basse, la meilleure pour la plus haute. Une ressource n'y passe sous zéro que si aucune option ne peut être payée. La simulation tire une option au hasard parmi celles que le joueur peut payer.
 - Un **Encart de conséquences** et une **Liste de nuit** portent aussi des effets. L’encart est rattaché à l’étape qui le suit sur la face ; la nuit est rattachée à son jour.
 - Quand un Mot-clé apparaît dans une étape sans effet correspondant, l’éditeur propose d’en créer un.
 - Ces effets alimentent les contrôles de cohérence, la carte des étapes et l’équilibrage : leurs symboles + obtenu, − consommé, « si » requis et ± obtenu puis peut-être perdu correspondent aux quatre verbes. La carte des étapes laisse de côté les effets « Si échec » et « Si défaite », comme celle du prototype ; l’équilibrage les compte.
@@ -257,7 +259,8 @@ L’éditeur signale les problèmes en continu, dans une liste cliquable qui mè
 | --- | --- |
 | Une face déborde de sa surface imprimable | Erreur |
 | Un renvoi vise une étape, un repère ou un écho qui n’existe pas | Erreur |
-| Un jour n’a pas d’en-tête ou pas de bandeau de fin | Erreur |
+| Un jour n’a pas d’en-tête ou pas de bandeau de fin | Erreur (une seule si la feuille est vide) |
+| Une feuille autre qu’un jour, ou le pack entier, est vide | Avertissement |
 | Le badge de défaite d’un jour renvoie à un encart absent | Erreur |
 | Une ligne d’écho n’a pas de règle d’attribution sur la face bilan | Avertissement |
 | Un repère est testé avant d’avoir pu être obtenu | Avertissement |
@@ -276,7 +279,7 @@ L’éditeur offre cinq vues de travail et deux exports. Tous sont générés de
 
 - **Aperçu classeur** : le pack affiché comme dans le prototype, avec les rabats, la navigation face par face et le respect de l’ordre recto puis verso.
 - **Mode test** : l’aperçu devient jouable (compteurs, cases, dés, liste de nuit interactive) pour tester une partie sans imprimer.
-- **Carte des étapes** : générée à partir des données, avec ce que chaque étape demande, donne ou consomme, pour l’équilibrage.
+- **Carte des étapes** : générée à partir des données, avec ce que chaque étape demande, donne ou consomme, pour l’équilibrage. Comme sur le prototype, seule la fatigue y affiche ses quantités (celles des autres ressources se lisent au survol) et les PV n’y figurent pas : ils sont dans l’équilibrage.
 - **Équilibrage** : calculé à partir des déclarations. Il donne la chance de chaque test (2d6 + caractéristique ≥ ND, pour une caractéristique de 1 à 3) avec ses conséquences déclarées. Chaque combat déclaré est simulé (part des combats gagnés, durée, PV perdus). Pour chaque ressource, il donne la valeur la plus basse et la plus haute possibles à la fin de chaque journée, nuits et combats compris. On y règle les PV de départ, un modificateur des jets et un bonus aux dégâts. Les effets et combats marqués approximatifs y sont listés en tête, et chaque chiffre qui en dépend porte la marque ≈ : conséquences d’un test, chances d’un combat, et ressources à partir du jour de l’effet.
 - **Texte du pack** : tous les textes sans la mise en page, pour relire, chercher et remplacer dans tout le pack (un seul pas d’annulation, sans jamais toucher aux composants en ligne ni au rabat personnage commun) et copier le texte vers un correcteur.
 - **Export imprimable** : PDF prêt pour l’imprimeur, faces imposées en recto verso, marges et fonds perdus.
