@@ -998,9 +998,17 @@ button.primary {
 }
 .add-sheet-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   padding: 3px;
+}
+/* Four pages need the whole row. */
+.add-sheet-card--double {
+  grid-column: 1 / -1;
+}
+.add-sheet-card .sheet-preview {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
 }
 .add-sheet-card {
   position: relative;
@@ -1055,16 +1063,15 @@ button.primary {
   font-size: 0.85rem;
   text-align: center;
 }
+.sheet-preview-pages {
+  display: flex;
+  box-shadow: 0 1px 4px #0005;
+}
 .sheet-preview .face-frame {
   overflow: hidden;
-  box-shadow: 0 1px 4px #0005;
   font-weight: 400;
   text-align: start;
   cursor: inherit;
-}
-/* A card shows the top of the face, where a skeleton's components are. */
-.add-sheet-card .face-frame {
-  height: calc(var(--face-h) * var(--zoom) * 0.62);
 }
 @media (max-width: 60rem) {
   .add-sheet-body {

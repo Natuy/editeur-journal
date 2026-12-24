@@ -1,11 +1,10 @@
 /**
  * « Ajouter une feuille »: the button of the tree, and the dialog where the
- * author picks a sheet by its look. Each choice shows its first face; the
- * selected one shows every face, as it would arrive in the pack.
+ * author picks a sheet by its look. Each choice shows all its pages, those of
+ * an open spread side by side; the selected one shows them larger.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { faceDirectory } from '../../model/hub';
-import { faceName } from '../../model/pack';
 import { refNumbers } from '../../model/refs';
 import { sheetChoices, type SheetChoice } from '../../model/sheetChoices';
 import type { Pack, Sheet } from '../../model/types';
@@ -14,8 +13,8 @@ import { Face } from '../../render/Face';
 import * as actions from '../actions';
 import { campaignIndexOf, setState, useStore } from '../store';
 
-/** Some faces of a sheet as it would be in the pack, reduced; `inert`: a picture, nothing in it can be reached. */
-function Preview({ pack, sheet, faces, zoom, names }: { pack: Pack; sheet: Sheet; faces: number[]; zoom: number; names?: boolean }) {
+/** The pages of a sheet as it would be in the pack, reduced, by view (a face, or faces 2–3 open); `inert`: a picture, nothing in it can be reached. */
+function Preview({ pack, sheet, zoom, names }: { pack: Pack; sheet: Sheet; zoom: number; names?: boolean }) {
   const assets = useStore((s) => s.assets);
   const campaign = useStore((s) => campaignIndexOf(s));
   const context = useMemo(
@@ -33,12 +32,16 @@ function Preview({ pack, sheet, faces, zoom, names }: { pack: Pack; sheet: Sheet
   return (
     <RenderContext.Provider value={context}>
       <div class="sheet-preview" style={{ '--zoom': String(zoom) }}>
-        {faces.map((i) => (
-          <figure key={i}>
-            <div class="face-frame" inert aria-hidden="true">
-              <Face sheet={sheet} faceIndex={i} />
+        {actions.viewFaces(sheet.template).map((faces, view) => (
+          <figure key={view}>
+            <div class="sheet-preview-pages" inert aria-hidden="true">
+              {faces.map((i, at) => (
+                <div class="face-frame" key={i}>
+                  <Face sheet={sheet} faceIndex={i} side={faces.length > 1 ? (at === 0 ? 'left' : 'right') : undefined} />
+                </div>
+              ))}
             </div>
-            {names && <figcaption>{faceName(sheet, i)}</figcaption>}
+            {names && <figcaption>{actions.viewLabel(sheet.template, view)}</figcaption>}
           </figure>
         ))}
       </div>
@@ -98,9 +101,9 @@ function AddSheetDialog({ close }: { close: () => void }) {
                   {choices
                     .filter((c) => c.group === group && !c.variantOf)
                     .map((c) => (
-                      <label key={c.id} class={`add-sheet-card${c.id === base ? ' current' : ''}`} onDblClick={() => add(c.id === base ? chosen : c)}>
+                      <label key={c.id} class={`add-sheet-card add-sheet-card--${c.template}${c.id === base ? ' current' : ''}`} onDblClick={() => add(c.id === base ? chosen : c)}>
                         <input type="radio" name="sheet-choice" checked={c.id === base} onChange={() => setId(c.id)} />
-                        <Preview pack={results.get(c.id)!.pack} sheet={results.get(c.id)!.sheet} faces={[0]} zoom={0.138} />
+                        <Preview pack={results.get(c.id)!.pack} sheet={results.get(c.id)!.sheet} zoom={0.1} />
                         <span>{c.label}</span>
                       </label>
                     ))}
@@ -120,7 +123,7 @@ function AddSheetDialog({ close }: { close: () => void }) {
                 ))}
               </div>
             )}
-            <Preview key={id} pack={next} sheet={sheet} faces={sheet.faces.map((_, i) => i)} zoom={0.42} names />
+            <Preview key={id} pack={next} sheet={sheet} zoom={sheet.faces.length > 2 ? 0.28 : 0.42} names />
           </section>
         </div>
         <div class="add-sheet-buttons">
