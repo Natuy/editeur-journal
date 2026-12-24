@@ -288,7 +288,18 @@ export function Tree() {
         />
       </ol>
       <FlapButton sheet={pack.questFlap} label="Rabat quêtes" />
-      <FlapButton sheet={pack.characterFlap} label="Rabat personnage (commun)" />
+      <section class="tree-common" aria-label="Commun à tous les packs">
+        <h3 class="tree-group-head">Commun à tous les packs</h3>
+        <FlapButton sheet={pack.characterFlap} label="Rabat personnage" />
+        <div class="tree-sheet">
+          <div class="tree-sheet-head">
+            <span>
+              Création<small> · simple page</small>
+            </span>
+          </div>
+          <ViewButtons sheet={pack.creationSheet} />
+        </div>
+      </section>
       <AddSheets />
     </nav>
   );

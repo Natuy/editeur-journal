@@ -202,6 +202,11 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       add('error', `La condition du remplacement vise l'issue « ${c.subject} : ${c.outcome} », qui n'existe plus.`, sheet, 0);
   }
 
+  // ---- La feuille de création est commune à tous les packs ----
+  for (const sheet of pack.sheets)
+    if (sheet.role === 'creation')
+      add('warning', "La feuille de création est commune à tous les packs : range-la dans le jeu depuis les paramètres de la feuille.", sheet, 0);
+
   // ---- Une feuille de lieu ou d'événement vise un lieu ou un événement déclaré ----
   for (const sheet of pack.sheets) {
     if (sheet.role === 'location' && !data.locations.some((l) => l.id === sheet.item))

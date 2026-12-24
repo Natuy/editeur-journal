@@ -14,7 +14,7 @@
  */
 import { CATALOG, type Field } from './catalog';
 import { DATA_SECTIONS } from './data';
-import { apartSteps, dayNumbers, stepNumbers } from './pack';
+import { apartSteps, creationNumbers, dayNumbers, stepNumbers } from './pack';
 import { normalize, REF_TOKEN as TOKEN } from './richtext';
 export { showRefs } from './richtext';
 export { dayNumbers } from './pack';
@@ -26,7 +26,7 @@ const WRITTEN_DAYS = /\b(jours?\s+)(\d+(?:\s*(?:,|à|et|-|–)\s*\d+)*)/gi;
 
 /** Numbers shown by the renvois: steps (§N) and day headers (jour N), by block id. */
 export function refNumbers(pack: Pack): Map<string, number> {
-  return new Map([...stepNumbers(pack), ...dayNumbers(pack)]);
+  return new Map([...creationNumbers(pack), ...stepNumbers(pack), ...dayNumbers(pack)]);
 }
 
 /** What written renvois can point to: step and day by number. */

@@ -79,7 +79,13 @@ export function PackRender() {
   return (
     <div class="pack-render" ref={root} aria-hidden="true">
       <RenderContext.Provider value={ctx}>
-        {allSheets(pack).map((sheet) => sheet.faces.map((face, i) => <Face key={face.id} sheet={sheet} faceIndex={i} />))}
+        {allSheets(pack).map((sheet) => (
+          <div key={sheet.id} class="pack-render-sheet" data-creation={sheet === pack.creationSheet || undefined}>
+            {sheet.faces.map((face, i) => (
+              <Face key={face.id} sheet={sheet} faceIndex={i} />
+            ))}
+          </div>
+        ))}
       </RenderContext.Provider>
     </div>
   );

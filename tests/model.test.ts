@@ -37,9 +37,8 @@ describe('pack structure', () => {
 
   it('numbers steps continuously over the pack, and renumbers on reorder', () => {
     let pack = packWithSteps();
-    expect(titles(pack)).toEqual(['0:A', '1:B', '2:C']);
-    pack = { ...pack, firstStepNumber: 1 };
     expect(titles(pack)).toEqual(['1:A', '2:B', '3:C']);
+    expect(titles({ ...pack, firstStepNumber: 0 })).toEqual(['0:A', '1:B', '2:C']);
     pack = moveSheet(pack, pack.sheets[1].id, 0);
     expect(titles(pack)).toEqual(['1:C', '2:A', '3:B']);
   });

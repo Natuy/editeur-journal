@@ -32,7 +32,7 @@ export interface PlayerView {
   replaced?: { by: PlayedPack; id: string };
 }
 
-/** Views in the order the player reads them: the cover, the sheets, then the rest of the chemise. */
+/** Views in the order the player reads them: the common creation sheet, the cover, the sheets, then the rest of the chemise. */
 export function playerViews(pack: Pack): PlayerView[] {
   const viewsOf = (sheet: Sheet, name: string): PlayerView[] => {
     const layout = TEMPLATES[sheet.template].layout;
@@ -48,8 +48,13 @@ export function playerViews(pack: Pack): PlayerView[] {
   const sheets = readingSheets(pack)
     .filter((s) => s !== pack.folder)
     .flatMap((s) => viewsOf(s, sheetLabel(pack, s)));
-  return [folder[0], ...sheets, ...folder.slice(1)];
+  // An older pack may still hold its own creation sheet.
+  const creation = pack.sheets.some((s) => s.role === 'creation') ? [] : viewsOf(pack.creationSheet, 'Création');
+  return [...creation, folder[0], ...sheets, ...folder.slice(1)];
 }
+
+/** The page a pack opens on: the one after its cover. */
+const firstPage = (views: PlayerView[]) => Math.min(views.length - 1, 1 + views.findIndex((v) => v.sheet.role === 'folder'));
 
 /** Play state kept in the browser, by pack (or by campaign). */
 function usePlayState(storageKey: string): [PlayState, () => void] {
@@ -299,7 +304,9 @@ export function Player({
   const [asked, setAsked] = useState(startFace);
   const askedIndex = asked ? views.findIndex((v) => showsFace(v, asked.sheetId, asked.faceIndex)) : -1;
   const saved = shared.get(`ui:view:${pack.id}`);
-  const index_ = askedIndex >= 0 ? askedIndex : typeof saved === 'number' ? saved : Math.min(1, views.length - 1);
+  // A new game opens on the creation sheet; once it has begun, another pack opens on its first page.
+  const started = campaign && packs.some((p) => shared.get(`ui:view:${p.pack.id}`) !== undefined);
+  const index_ = askedIndex >= 0 ? askedIndex : typeof saved === 'number' ? saved : started ? firstPage(views) : 0;
   const viewIndex = Math.max(0, Math.min(index_, views.length - 1));
   const view = views[viewIndex];
   const setIndex = (i: number | ((old: number) => number)) => {
@@ -367,9 +374,9 @@ export function Player({
       },
     [owner, index, shared],
   );
-  const viewCtx: RenderContextValue = ownerCtx ? { ...ctx, ...ownerCtx } : ctx;
-  // The character flap is the same in every pack: its boxes are shared.
+  // The character flap and the creation sheet are the same in every pack: their boxes are shared.
   const characterCtx: RenderContextValue = { ...ctx, play: shared };
+  const viewCtx: RenderContextValue = view.sheet === pack.creationSheet ? characterCtx : ownerCtx ? { ...ctx, ...ownerCtx } : ctx;
 
   const [wide, setWide] = useState<'character' | 'quest'>();
   const toggleWide = (flap: 'character' | 'quest') => setWide(wide === flap ? undefined : flap);

@@ -70,7 +70,7 @@ describe('chemise', () => {
   });
 
   it('closes day 7 with the epilogue §17 and the rewards §18, before the end banner', () => {
-    const html = render(pack.sheets[5], 1);
+    const html = render(pack.sheets[4], 1);
     const text = plain(html);
     expect(text).toMatch(/17Épilogue.*18Récompenses.*Fin du pack/s);
     expect(text).not.toContain('Faire son sac');

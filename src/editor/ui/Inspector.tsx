@@ -3,12 +3,13 @@ import { declaredEffects } from '../../model/effects';
 import { sameNameEnemy } from '../../model/enemies';
 import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS, type Field } from '../../model/catalog';
 import { DATA_SECTIONS, refName } from '../../model/data';
-import { allSheets, faceName, findBlock, packFormat, parseDays, PACK_TYPE_LABELS, ROLE_LABELS, SHEET_ROLES, sheetLabel, stepNumbers, technicalSheetText } from '../../model/pack';
+import { allSheets, creationNumbers, faceName, findBlock, packFormat, parseDays, PACK_TYPE_LABELS, ROLE_LABELS, SHEET_ROLES, sheetLabel, stepNumbers, technicalSheetText } from '../../model/pack';
 import { toPlain } from '../../model/richtext';
 import { PACK_TYPES, type Block, type Pack, type PackData, type PackType, type Sheet, type SheetRole } from '../../model/types';
 import { FORMATS, TEMPLATES, type FormatId } from '../../config/formats';
 import * as actions from '../actions';
-import { addDefeatFromLibrary, exportGame, importGame, library, publishPackEchoes, removeFromLibrary, resetCharacterFlap, saveBlockToLibrary, saveDefeatToLibrary } from '../game';
+import { addDefeatFromLibrary, exportGame, importGame, library, publishPackEchoes, removeFromLibrary, moveCreationToGame, resetCharacterFlap, resetCreationSheet, saveBlockToLibrary, saveDefeatToLibrary } from '../game';
+import { pdfExporter } from '../../export/pdf';
 import { LIBRARY_TYPES } from '../../model/library';
 import { getGame } from '../../model/game';
 import { campaignIndexOf, useStore } from '../store';
@@ -114,7 +115,7 @@ function RareFields({ fields, block, pack }: { fields: Field[]; block: Block; pa
 function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
   const def = CATALOG[block.type];
   const loc = findBlock(pack, block.id)!;
-  const numbers = stepNumbers(pack);
+  const numbers = new Map([...creationNumbers(pack), ...stepNumbers(pack)]);
   const [tab, setTab] = useState<'params' | 'effects'>('params');
   const hasEffects = EFFECT_TYPES.includes(block.type);
   const effectsTab = hasEffects && tab === 'effects';
@@ -212,6 +213,35 @@ function FlapPanel() {
         Un rabat propre au pack, sur deux colonnes : mention de face, titres de rubrique, compteurs, cases à cocher et pistes de
         cases. Les cases et les compteurs peuvent renvoyer aux données du pack : un renommage s'y reporte.
       </p>
+    </section>
+  );
+}
+
+function CreationPanel({ pack }: { pack: Pack }) {
+  return (
+    <section class="panel" aria-label="Feuille de création">
+      <header class="panel-head">
+        <h2>Feuille de création</h2>
+      </header>
+      <p class="notice-inline">
+        Cette feuille est <b>commune à tous les packs</b> : le joueur crée son personnage une seule fois. Elle est enregistrée dans le fichier du
+        jeu, pas avec le pack, et le PDF d'un pack ne l'imprime pas.
+      </p>
+      <p class="muted small">N'y mets rien qui dépende d'un pack : ses repères, ses quêtes et ses environnements n'existent pas dans les autres.</p>
+      <div class="panel-actions">
+        <button type="button" class="small" onClick={() => void pdfExporter.exportPdf(pack, packFormat(pack), 'creation')}>
+          Imprimer / PDF de cette feuille
+        </button>
+        <button
+          type="button"
+          class="small"
+          onClick={() => {
+            if (confirm('Remplacer la feuille de création par celle par défaut ? (Ctrl+Z pour annuler)')) resetCreationSheet();
+          }}
+        >
+          Rétablir la feuille par défaut
+        </button>
+      </div>
     </section>
   );
 }
@@ -387,6 +417,7 @@ function SheetPanel({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
   const [days, setDays] = useState(sheet.days.join(', '));
   if (sheet.role === 'questFlap') return <FlapPanel />;
   if (sheet.role === 'characterFlap') return <CharacterFlapPanel />;
+  if (sheet === pack.creationSheet) return <CreationPanel pack={pack} />;
   if (sheet.role === 'folder') return <FolderPanel />;
   const index = pack.sheets.indexOf(sheet);
   return (
@@ -413,6 +444,20 @@ function SheetPanel({ sheet, pack }: { sheet: Sheet; pack: Pack }) {
           </button>
         </div>
       </header>
+      {sheet.role === 'creation' && (
+        <p class="notice-inline">
+          La feuille de création est <b>commune à tous les packs</b>.{' '}
+          <button
+            type="button"
+            class="small"
+            onClick={() => {
+              if (confirm('Remplacer la feuille de création commune par celle-ci, et la retirer du pack ? (Ctrl+Z pour annuler)')) moveCreationToGame(sheet.id);
+            }}
+          >
+            Ranger celle-ci dans le jeu
+          </button>
+        </p>
+      )}
       <div class="field">
         <label for="sheet-role">Rôle de la feuille</label>
         <select id="sheet-role" value={sheet.role} onChange={(e) => actions.setSheetRole(sheet.id, e.currentTarget.value as SheetRole)}>

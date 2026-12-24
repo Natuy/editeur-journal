@@ -7,10 +7,13 @@
 import { applyFormat, type PageFormat } from '../config/formats';
 import type { Pack } from '../model/types';
 
+/** What is printed: a pack, or the creation sheet common to all packs (never printed with one). */
+export type PdfPart = 'pack' | 'creation';
+
 export interface PdfExporter {
   /** Label shown to the author. */
   readonly label: string;
-  exportPdf(pack: Pack, format: PageFormat): Promise<void>;
+  exportPdf(pack: Pack, format: PageFormat, part?: PdfPart): Promise<void>;
 }
 
 /**
@@ -21,9 +24,12 @@ export interface PdfExporter {
 export class BrowserPrintExporter implements PdfExporter {
   readonly label = 'Imprimer / PDF';
 
-  async exportPdf(_pack: Pack, format: PageFormat): Promise<void> {
+  async exportPdf(_pack: Pack, format: PageFormat, part: PdfPart = 'pack'): Promise<void> {
     applyFormat(format);
     await document.fonts?.ready;
+    // Read by the print rules of the pack's rendering (app.css).
+    document.documentElement.dataset.print = part;
+    window.addEventListener('afterprint', () => delete document.documentElement.dataset.print, { once: true });
     window.print();
   }
 }

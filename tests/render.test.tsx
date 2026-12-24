@@ -142,23 +142,24 @@ describe('example pack (Creuxval in full)', () => {
       </RenderContext.Provider>,
     );
 
-  it('numbers its steps §0 to §19 in reading order, the review face last', () => {
-    expect([...numbers.values()]).toEqual([...Array(20).keys()]);
+  it('numbers its steps §1 to §19 in reading order, the review face last', () => {
+    expect([...numbers.values()]).toEqual([...Array(20).keys()].slice(1));
     // Épilogue and Récompenses close day 7; « Faire son sac », common to the packs, is on the review face.
-    const day7 = pack.sheets[5].faces[1].blocks.filter((b) => b.type === 'step');
+    const day7 = pack.sheets[4].faces[1].blocks.filter((b) => b.type === 'step');
     expect(day7.map((b) => b.type === 'step' && `${numbers.get(b.id)} ${b.params.title}`)).toEqual(['17 Épilogue', '18 Récompenses']);
     const review = pack.folder.faces[2].blocks.filter((b) => b.type === 'step');
     expect(review.map((b) => b.type === 'step' && `${numbers.get(b.id)} ${b.params.title}`)).toEqual(['19 Faire son sac']);
   });
 
-  it('has the creation sheet, the 7 days and the quest flap', () => {
-    expect(pack.sheets.map((s) => s.role)).toEqual(['creation', 'day', 'day', 'day', 'day', 'day']);
+  it("has the 7 days and the quest flap; the creation sheet is the game's", () => {
+    expect(pack.sheets.map((s) => s.role)).toEqual(['day', 'day', 'day', 'day', 'day']);
+    expect(render(pack.creationSheet, 0)).toContain('Choisis ton trait');
     expect(pack.sheets.flatMap((s) => s.days)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(pack.questFlap.faces[0].blocks.length).toBeGreaterThan(20);
   });
 
   it('prints the folios, and no folio on the flap', () => {
-    const faces = pack.sheets[1].faces.map((_, i) => render(pack.sheets[1], i));
+    const faces = pack.sheets[0].faces.map((_, i) => render(pack.sheets[0], i));
     expect(faces.map((f) => f.match(/class="folio">([^<]*)</)![1])).toEqual(['Face 1', 'Face 2', 'Face 3', 'Face 4']);
     const flap = render(pack.questFlap, 0);
     expect(flap).not.toContain('class="folio"');

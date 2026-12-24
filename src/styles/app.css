@@ -275,7 +275,8 @@ button.primary {
   font-weight: 700;
 }
 .tree-sheets,
-.tree-sheets ul {
+.tree-sheets ul,
+.tree-common ul {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -309,7 +310,8 @@ button.primary {
   opacity: 0.5;
   letter-spacing: -2px;
 }
-.tree-sheets ul {
+.tree-sheets ul,
+.tree-common ul {
   padding-inline-start: 1rem;
 }
 .tree-view {
@@ -423,6 +425,11 @@ button.primary {
 }
 .palette button[draggable='true'] {
   cursor: grab;
+}
+
+.tree-common {
+  margin-top: 0.8rem;
+  border-top: 1px solid var(--ui-line-dark);
 }
 
 /* ---- Palette ---- */
@@ -956,6 +963,11 @@ button.primary {
   }
   .pack-render .face {
     break-after: page;
+  }
+  /* The common creation sheet is printed alone, never with a pack. */
+  html:not([data-print='creation']) .pack-render-sheet[data-creation],
+  html[data-print='creation'] .pack-render-sheet:not([data-creation]) {
+    display: none;
   }
   .pack-render .face--folder {
     page: folder;

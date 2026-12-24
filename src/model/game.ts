@@ -1,6 +1,7 @@
 /**
  * Game level (niveau du jeu): what every pack shares. The character flap
- * (rabat personnage) is common to all packs and edited apart from them; the
+ * (rabat personnage) and the creation sheet (the player makes a character
+ * once) are common to all packs and edited apart from them; the
  * echoes of published packs are kept so that a Renvoi d'écho can offer them.
  *
  * The game is stored apart from packs (its own file, and the browser's
@@ -8,9 +9,9 @@
  * pack model when a pack is created or opened.
  */
 import { createBlock, createSheet } from './pack';
-import { rich } from './richtext';
+import { rich, text } from './richtext';
 import type { LibraryItem } from './library';
-import type { Block, Sheet } from './types';
+import type { Block, RichText, Sheet } from './types';
 
 /** Echo of a published pack, as the following packs refer to it. */
 export interface PublishedEcho {
@@ -23,13 +24,14 @@ export interface PublishedEcho {
 
 export interface Game {
   characterFlap: Sheet;
+  creationSheet: Sheet;
   echoes: PublishedEcho[];
   /** Bibliothèque de modèles: enemies and encarts reused between packs. */
   library: LibraryItem[];
 }
 
 export const GAME_FILE_KIND = 'editeur-journal/game';
-export const GAME_FILE_VERSION = 1;
+export const GAME_FILE_VERSION = 2;
 
 /**
  * Character flap of the prototype (#flapL), as printed: what only makes
@@ -82,8 +84,69 @@ export function defaultCharacterFlap(): Sheet {
   return sheet;
 }
 
+/** Creation sheet of the prototype, without what is told of its pack: how to play, the trait, and a memo on the verso. */
+export function defaultCreationSheet(): Sheet {
+  const sheet = createSheet('single', 'creation');
+  const bold = (value: string): RichText => [{ type: 'text', text: value, marks: ['bold'] }];
+  const rule = (term: string, value: string) => ({ term: text(term), text: text(value) });
+  sheet.faces[0].blocks = [
+    createBlock('pageTitle', { text: 'Avant de partir' }),
+    createBlock('lede', { text: text("À faire une seule fois : ton personnage te suit d'un pack à l'autre.") }),
+    createBlock('rulesBox', {
+      rules: [
+        rule('Test', 'lance 2d6 et ajoute la caractéristique demandée. Tu réussis si le total atteint le niveau de difficulté (ND).'),
+        rule('Obscur', 'sans charge de torche, tes tests et attaques prennent −2.'),
+        { term: [], text: [...bold('Fatigue'), ...text(' (0 à 10) : +2 chaque jour, plus certains choix. Au-delà de 10, chaque point en trop fait perdre 1 PV à la place.')] },
+        rule('☾ Fin de journée', "arrête-toi là pour aujourd'hui et applique la routine de la nuit (rabat de gauche)."),
+        rule('Recto verso', "ne retourne une page qu'une fois tout son recto joué. Les versos révèlent les conséquences de tes choix."),
+        rule('À 0 PV', "lis l'encart indiqué à côté du titre du jour, sur la page de défaite de la chemise."),
+      ],
+    }),
+    {
+      ...createBlock('step', { title: 'Choisis ton trait' }),
+      children: [
+        createBlock('cardChoice', {
+          cards: [
+            { title: 'Vision nocturne', text: text("Esprit +1. Dans l'Obscur, aucune pénalité et aucune charge de torche à barrer en journée.") },
+            { title: 'Entraînement militaire', text: text('Force +1, PV max 12. Tes attaques infligent +1 dégât.') },
+            { title: 'Sens de la roche', text: text('Agilité +1. +2 aux tests contre les éboulements et les pièges.') },
+          ],
+        }),
+        createBlock('paragraph', {
+          text: [
+            ...text('Ajoute ensuite '),
+            ...bold('1 point libre'),
+            ...text(' à la caractéristique de ton choix. Ton équipement de départ (8 or, 2 rations, 1 torche) est déjà noté sur ta fiche ; coche aussi ta pioche.'),
+          ],
+        }),
+      ],
+    } as Block,
+    createBlock('turnHint', { text: text('Retourne la feuille une fois ton trait choisi.') }),
+  ];
+  sheet.faces[1].blocks = [
+    createBlock('pageTitle', { text: 'Aide-mémoire' }),
+    createBlock('lede', { text: text('À relire quand tu as un doute en cours de partie.') }),
+    createBlock('rulesBox', {
+      rules: [
+        rule('Test', '2d6 + caractéristique ≥ ND.'),
+        rule('Combat', "à chaque tour, 2d6 + Force contre la défense de l'ennemi pour l'atteindre, puis 1d6 pour son intention."),
+        rule('Obscur', "sans charge de torche, −2 aux tests et attaques. Chaque jour dans l'Obscur coûte 1 charge (pas avec Vision nocturne)."),
+        rule('Fatigue', '+2 par jour et selon tes choix. Au-delà de 10, chaque point en trop fait perdre 1 PV.'),
+        rule('Nuit ☾', '+2 fatigue pour la journée. Une ration : +1 PV. Un feu (1 charge) : −3 fatigue.'),
+        rule('Repères', 'ce que tu as fait ou appris dans un pack. Coche-les sur sa feuille de quêtes ; ils restent dans ce pack.'),
+        rule(
+          'Échos',
+          "ce que le monde retient de toi. Tu les coches au dos de la chemise à la fin d'un pack. Quand un autre pack dit « Si tu as Joris : sauvé (Le chant sous Creuxval) », va relire le dos de cette chemise.",
+        ),
+        rule('Objets uniques', 'écris-les dans les notes de ta fiche, avec leur effet.'),
+      ],
+    }),
+  ];
+  return sheet;
+}
+
 export function defaultGame(): Game {
-  return { characterFlap: defaultCharacterFlap(), echoes: [], library: [] };
+  return { characterFlap: defaultCharacterFlap(), creationSheet: defaultCreationSheet(), echoes: [], library: [] };
 }
 
 let current: Game | undefined;
@@ -101,6 +164,11 @@ export function setGame(game: Game): void {
 /** A copy of the game's character flap, to hold in a pack being edited. */
 export function characterFlapCopy(): Sheet {
   return structuredClone(getGame().characterFlap);
+}
+
+/** A copy of the game's creation sheet, held the same way. */
+export function creationSheetCopy(): Sheet {
+  return structuredClone(getGame().creationSheet);
 }
 
 export function serializeGame(game: Game): string {
@@ -122,8 +190,12 @@ export function parseGame(json: string): Game {
   if (!flap || flap.template !== 'characterFlap' || !Array.isArray(flap.faces) || flap.faces.length !== 1) {
     throw new GameFileError('Rabat personnage absent ou invalide.');
   }
+  // Version 1: the creation sheet was still in the packs.
+  const creation = data.game.creationSheet;
+  if (creation && (!(creation.template === 'single' || creation.template === 'double') || !Array.isArray(creation.faces))) throw new GameFileError('Feuille de création invalide.');
   return {
     characterFlap: flap,
+    creationSheet: creation ?? defaultCreationSheet(),
     echoes: Array.isArray(data.game.echoes) ? data.game.echoes : [],
     library: Array.isArray(data.game.library) ? data.game.library : [],
   };

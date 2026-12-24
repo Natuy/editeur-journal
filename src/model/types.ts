@@ -609,4 +609,6 @@ export interface Pack {
    * pack file: it lives in the game file (see game.ts).
    */
   characterFlap: Sheet;
+  /** Feuille de création: common to every pack too, held and saved the same way. */
+  creationSheet: Sheet;
 }

@@ -56,7 +56,7 @@ describe('texts of the pack', () => {
     expect([...groups].some((g) => g.startsWith('Chemise'))).toBe(true);
     expect([...groups].some((g) => g.startsWith('Données du pack'))).toBe(true);
     expect(texts.some((t) => t.label.startsWith('Étape §1'))).toBe(true);
-    expect(texts.filter((t) => t.common).every((t) => t.group.startsWith('Rabat personnage'))).toBe(true);
+    expect(texts.filter((t) => t.common).every((t) => /^(Rabat personnage|Création)/.test(t.group))).toBe(true);
   });
 
   it('reads and writes each text where it lives', () => {
