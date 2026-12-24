@@ -1,6 +1,7 @@
 /** Generated pages shown in the centre: Carte des étapes and Contrôles. */
-import { useMemo } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { countIssues, runChecks, type Issue } from '../../model/checks';
+import { findFace } from '../../model/pack';
 import { buildStepMap } from '../../model/stepmap';
 import { Player, type PlayedPack } from '../../player/Player';
 import { StepMap, StepMapKey } from '../../render/StepMap';
@@ -135,6 +136,11 @@ export function PlayPage() {
   const pack = useStore((s) => s.history.present);
   const assets = useStore((s) => s.assets);
   const campaign = useStore((s) => s.campaign);
+  // The face being edited when the test starts (the view that holds it).
+  const [startFace] = useState(() => {
+    const found = findFace(pack, getState().activeFaceId ?? '');
+    return found && { sheetId: found.sheet.id, faceIndex: found.faceIndex };
+  });
   const packs = useMemo<PlayedPack[]>(() => {
     const own = { pack, resolveAsset: (path: string) => assets.get(path) };
     if (!campaign || campaign.entries.length < 2) return [own];
@@ -144,6 +150,7 @@ export function PlayPage() {
     <Player
       packs={packs}
       start={pack.id}
+      startFace={startFace}
       title={campaign?.title}
       characterFlap={pack.characterFlap}
       storageKey={packs.length > 1 ? `editeur-journal/play-campaign/${campaign!.title}` : undefined}

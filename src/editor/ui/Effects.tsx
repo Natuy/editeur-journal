@@ -1,15 +1,15 @@
 /** « Effets » tab: what a step (or consequences, or night) gives, consumes or requires. */
 import { EFFECT_TYPES } from '../../model/catalog';
-import { conditionChoices, conditionLabel, conditionValue, effectSummary } from '../../model/balance';
+import { conditionChoices, conditionLabel, conditionValue, effectSummary, enemiesAfter, enemyOf } from '../../model/balance';
 import { EFFECT_TARGET_LABELS, EFFECT_VERB_LABELS, EFFECT_VERB_SYMBOLS, effectTargetName, effectTargets } from '../../model/data';
 import { declaredEffects, optionName, readChecks } from '../../model/effects';
-import { compareEffects, effectSentences } from '../../model/effectText';
+import { compareEffects, differenceKey, effectSentences } from '../../model/effectText';
 import { findBlock } from '../../model/pack';
 import { toPlain } from '../../model/richtext';
 import { EFFECT_VERBS, type Block, type BlockOf, type Effect, type EffectTargetKind, type Pack } from '../../model/types';
 import * as actions from '../actions';
 import { campaignIndexOf, useStore } from '../store';
-import { CombatEditor } from './CombatEditor';
+import { CombatEditor, FightLinkSelect } from './CombatEditor';
 
 const targetKey = (t: Effect['target']) => `${t.kind}|${t.id}|${t.outcome ?? ''}|${t.pack ?? ''}`;
 
@@ -133,7 +133,14 @@ export function TextLink({ holder, option, pack, only, title }: { holder: Block;
   const toDeclare = found.toDeclare.filter((m) => !only || m.blockId === only);
   const differing = found.differing.filter((d) => !only || d.mention.blockId === only);
   const toWrite = only ? [] : found.toWrite.map((i) => effects[i]);
-  if (!toDeclare.length && !differing.length && !toWrite.length) return null;
+  // Those set aside are recalled in the « Effets » tab only.
+  const aside = only ? 0 : found.dismissed;
+  if (!toDeclare.length && !differing.length && !toWrite.length && !aside) return null;
+  const Dismiss = ({ of }: { of: string }) => (
+    <button type="button" class="icon proposals-dismiss" title="Laisser tel quel : ne plus le proposer" aria-label="Ne plus proposer" onClick={() => actions.dismissDifference(holder.id, option, of)}>
+      ×
+    </button>
+  );
   const name = (e: Effect) => effectTargetName(pack, e.target, campaign) ?? '?';
   const label = (e: Effect) =>
     `${EFFECT_VERB_LABELS[e.verb]} : ${e.quantity ? `${e.quantity} ` : ''}${name(e)}${e.condition ? ` · ${conditionLabel(pack, e.condition)}` : ''}`;
@@ -145,9 +152,12 @@ export function TextLink({ holder, option, pack, only, title }: { holder: Block;
         <>
           <h3>Lu dans le texte, pas encore déclaré</h3>
           {toDeclare.map((m, i) => (
-            <button type="button" class="small" key={i} title="Ajouter cet effet, à vérifier ensuite dans la liste" onClick={() => declare([m.effect])}>
-              + {label(m.effect)}
-            </button>
+            <div class="proposal" key={i}>
+              <button type="button" class="small" title="Ajouter cet effet, à vérifier ensuite dans la liste" onClick={() => declare([m.effect])}>
+                + {label(m.effect)}
+              </button>
+              <Dismiss of={differenceKey('declare', m.effect)} />
+            </div>
           ))}
           {toDeclare.length > 1 && (
             <button type="button" class="small proposals-all" onClick={() => declare(toDeclare.map((m) => m.effect))}>
@@ -173,6 +183,7 @@ export function TextLink({ holder, option, pack, only, title }: { holder: Block;
                 Mettre {declared.replace(/^[+−-]/, '')} dans le texte
               </button>
             )}
+            <Dismiss of={differenceKey('differ', mention.effect, effects[index].quantity)} />
           </p>
         );
       })}
@@ -180,11 +191,22 @@ export function TextLink({ holder, option, pack, only, title }: { holder: Block;
         <>
           <h3>Déclaré, mais absent du texte</h3>
           {effectSentences(pack, toWrite, campaign).map(({ text, effects: said }, i) => (
-            <button type="button" class="small" key={i} title="Ajouter cette phrase à la fin du texte, à reformuler ensuite" onClick={() => actions.writeEffectsInText(holder.id, option, said)}>
-              Écrire : « {toPlain(text)} »
-            </button>
+            <div class="proposal" key={i}>
+              <button type="button" class="small" title="Ajouter cette phrase à la fin du texte, à reformuler ensuite" onClick={() => actions.writeEffectsInText(holder.id, option, said)}>
+                Écrire : « {toPlain(text)} »
+              </button>
+              {said.length === 1 && <Dismiss of={differenceKey('write', said[0])} />}
+            </div>
           ))}
         </>
+      )}
+      {aside > 0 && (
+        <p class="muted small">
+          {aside} proposition{aside > 1 ? 's' : ''} écartée{aside > 1 ? 's' : ''}.{' '}
+          <button type="button" class="link" onClick={() => actions.dismissDifference(holder.id, option)}>
+            Montrer de nouveau
+          </button>
+        </p>
       )}
     </div>
   );
@@ -209,6 +231,7 @@ export function TextLinkOfBlock({ block, pack }: { block: Block; pack: Pack }) {
 function ChoiceEffects({ block, pack }: { block: BlockOf<'choice'>; pack: Pack }) {
   const step = findBlock(pack, block.id)?.parent;
   const stepEffects = step?.effects ?? [];
+  const enemies = enemiesAfter(pack, block.id);
   return (
     <div class="effects">
       <p class="muted small">
@@ -227,6 +250,9 @@ function ChoiceEffects({ block, pack }: { block: BlockOf<'choice'>; pack: Pack }
             set={(next, field) => actions.setOptionEffects(block.id, i, next, field)}
           />
           <TextLink holder={block} option={i} pack={pack} />
+          {enemies.map((e) => (
+            <FightLinkSelect key={e.id} choice={block} index={i} enemy={e.id} label={`« ${enemyOf(e, pack.data).name} »`} />
+          ))}
           {stepEffects.length > 0 && (
             <select
               class="option-move"

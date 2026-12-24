@@ -7,7 +7,7 @@
 import { CATALOG, type Field } from './catalog';
 import { sheetLabel } from './pack';
 import { DATA_SECTIONS, type DataKind } from './data';
-import { allSheets, faceName, findBlock, stepNumbers, updateData, updatePack, updateParams } from './pack';
+import { allSheets, creationNumbers, faceName, findBlock, stepNumbers, updateData, updatePack, updateParams } from './pack';
 import { getPath, patchAt } from './paths';
 import { normalize, REF_TOKEN, resolveInline, showRefs, type InlineContext } from './richtext';
 import { fixTypography } from './typography';
@@ -62,7 +62,7 @@ const isBlank = (v: TextValue) => (typeof v === 'string' ? !v.trim() : v.every((
 /** Every text of the pack that is not empty, in the order of the tree. */
 export function collectTexts(pack: Pack): TextEntry[] {
   const out: TextEntry[] = [];
-  const numbers = stepNumbers(pack);
+  const numbers = new Map([...creationNumbers(pack), ...stepNumbers(pack)]);
   const push = (e: Omit<TextEntry, 'key'>) => {
     if (!isBlank(e.value)) out.push({ ...e, key: `${ownerKey(e.owner)}|${e.path}` });
   };
@@ -90,7 +90,7 @@ export function collectTexts(pack: Pack): TextEntry[] {
         depth,
         sheetId: sheet.id,
         faceIndex,
-        common: sheet === pack.characterFlap || undefined,
+        common: sheet === pack.characterFlap || sheet === pack.creationSheet || undefined,
       });
     block.children?.forEach((c) => visit(sheet, faceIndex, c, depth + 1));
   };

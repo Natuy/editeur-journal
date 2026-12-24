@@ -195,7 +195,7 @@ export async function exportCampaignWeb(): Promise<void> {
   try {
     const packs = campaignToSave();
     const texts = await Promise.all(packs.map(async (p) => (await files.exportSelfContained(p.pack, p.assets)).text()));
-    const blob = await webExporter.exportCampaignWeb(campaign.title, texts, pack().characterFlap);
+    const blob = await webExporter.exportCampaignWeb(campaign.title, texts, pack());
     files.download(blob, `${files.campaignExportName(campaign.title).replace(/\.json$/, '')}.html`);
     notify(`Campagne exportée en version web : ${packs.length} packs dans un seul fichier .html, jouable hors ligne.`);
   } catch (e) {

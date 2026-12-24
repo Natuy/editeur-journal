@@ -19,6 +19,7 @@ import {
   endBanner,
   enemy,
   gives,
+  leadsTo,
   gold,
   hint,
   hp,
@@ -132,7 +133,7 @@ function days23(): Sheet {
       choice(
         rich("Six huttes sur pilotis autour d'une cage, reliées par des passerelles. Choisis ", bold('une'), ' façon de reconnaître le camp :'),
         option(rich(bold('Observer'), ' depuis les roseaux : ', testTag('Esprit', 8), '. Réussite : coche ', lm('Relève de la garde', L.releve), '.'), onTest(gives(L.releve), 'testSuccess', 'Esprit', 8)),
-        option(rich(bold('Capturer une sentinelle'), ' : combat. Victoire : coche ', lm('Mot de passe', L.passe), '.'), { ...gives(L.passe), condition: { kind: 'combatWin', enemy: sentinelle.id } }),
+        leadsTo(option(rich(bold('Capturer une sentinelle'), ' : combat. Victoire : coche ', lm('Mot de passe', L.passe), '.'), { ...gives(L.passe), condition: { kind: 'combatWin', enemy: sentinelle.id } }), sentinelle),
         option(rich(bold('Contourner par les roseaux'), ' : +2 fatigue, coche ', lm('Chemin des roseaux', L.roseaux), '.'), sure(gives('game:fatigue', 'resource', '2')), sure(gives(L.roseaux))),
       ),
     ]),
@@ -183,6 +184,23 @@ function days23(): Sheet {
 
 function day4(): Sheet {
   const sheet = createSheet('single', 'day', [4]);
+  const bandits = enemy({
+    name: 'Bandits',
+    hp: 5,
+    count: 2,
+    countMax: 3,
+    countCondition: 'Camp alerté',
+    groupNote: "Lance l'intention une fois par bandit encore debout.",
+    attack: text('2d6 + Force ≥ 7 inflige 2 dégâts à un bandit. Chaque bandit a 5 PV : une ligne de 5 cases par bandit.'),
+    intentDie: '1d6',
+    intentNote: 'à lancer après ton action',
+    intents: [
+      intent('1–2', text('Il hésite.')),
+      intent('3–5', text('Coup de coutelas : tu perds 2 PV.'), 2),
+      intent('6', text("Il se sert d'un otage comme bouclier : barre 1 otage s'il n'est pas déjà sauvé.")),
+    ],
+    combat: { stat: 'Force', threshold: 7, damage: 2, variant: null, preparation: null },
+  });
   sheet.faces[0].blocks = [
     dayHeader(4, 'Le camp', '', '✕'),
     createBlock('pageTitle', { text: "L'assaut" }),
@@ -195,28 +213,12 @@ function day4(): Sheet {
           testTag('Agilité', 9),
           " (Relève de la garde : −2 au ND, Chemin des roseaux : +2). Chaque échec barre 1 otage ; tu peux recommencer jusqu'à deux fois. Réussite : ouvre la cage, coche tous les otages restants « sauvés ».",
         ), requires(L.releve), requires(L.roseaux), onTest(gives(T.perdus, 'track', '1'), 'testFailure', 'Agilité', 9), onTest(gives(T.sauves, 'track', '4'), 'testSuccess', 'Agilité', 9)),
-        option(rich(bold('La force'), ' : combat contre les bandits. Avec ', hubLm('Estime du Guet', 'sa-estime-guet'), ', deux gardes t\'accompagnent : chaque bandit commence avec 3 PV de moins. Victoire : ouvre la cage.'), hubRequires('sa-estime-guet')),
+        leadsTo(option(rich(bold('La force'), ' : combat contre les bandits. Avec ', hubLm('Estime du Guet', 'sa-estime-guet'), ', deux gardes t\'accompagnent : chaque bandit commence avec 3 PV de moins. Victoire : ouvre la cage.'), hubRequires('sa-estime-guet')), bandits),
         option(rich(bold('Le mot de passe'), ' (', lm('Mot de passe', L.passe), ") : tu entres comme un des leurs. Aucun test, mais la Pie t'attend dans sa hutte."), requires(L.passe)),
         option(rich(bold("L'invitation"), ' (', lm('Invitation', L.invitation), ") : Gaspard te mène à la Pie. Pas de combat aujourd'hui."), requires(L.invitation)),
       ),
     ]),
-    enemy({
-      name: 'Bandits',
-      hp: 5,
-      count: 2,
-      countMax: 3,
-      countCondition: 'Camp alerté',
-      groupNote: "Lance l'intention une fois par bandit encore debout.",
-      attack: text('2d6 + Force ≥ 7 inflige 2 dégâts à un bandit. Chaque bandit a 5 PV : une ligne de 5 cases par bandit.'),
-      intentDie: '1d6',
-      intentNote: 'à lancer après ton action',
-      intents: [
-        intent('1–2', text('Il hésite.')),
-        intent('3–5', text('Coup de coutelas : tu perds 2 PV.'), 2),
-        intent('6', text("Il se sert d'un otage comme bouclier : barre 1 otage s'il n'est pas déjà sauvé.")),
-      ],
-      combat: { stat: 'Force', threshold: 7, damage: 2, variant: null, preparation: null },
-    }),
+    bandits,
   ];
   sheet.faces[1].blocks = [
     consequences("Après l'assaut", [
@@ -234,6 +236,20 @@ function day4(): Sheet {
 
 function day5(): Sheet {
   const sheet = createSheet('single', 'day', [5]);
+  const pie = enemy({
+    name: 'La Pie',
+    hp: 12,
+    attack: text('2d6 + Force ≥ 8 inflige 2 dégâts.'),
+    intentDie: '1d6',
+    intentNote: 'à lancer après ton action',
+    intents: [
+      intent('1', text('Plume : une dague lancée, tu perds 2 PV.'), 2),
+      intent('2–3', text('Feinte : ta prochaine attaque prend −1.'), 0, -1),
+      intent('4–5', text('Coup double : tu perds 3 PV.'), 3),
+      intent('6', text('Si elle a 6 PV ou moins, elle saute dans la Brume : le combat s\'arrête, elle est en fuite. Sinon, elle recule.')),
+    ],
+    combat: { stat: 'Force', threshold: 8, damage: 2, variant: null, preparation: null },
+  });
   sheet.faces[0].blocks = [
     dayHeader(5, '', '', '✕'),
     createBlock('pageTitle', { text: 'La Pie' }),
@@ -241,7 +257,7 @@ function day5(): Sheet {
       para("La Pie t'attend, dague à la main, les derniers otages derrière elle. « La Guilde a coupé les salaires de moitié. Ces hommes travaillaient pour rien. Moi, je leur rends leur part. »"),
       choice(
         [],
-        option(rich(
+        leadsTo(option(rich(
           bold('Parler'),
           ' (seulement avec ',
           hubLm('Message de la Pie', 'sa-message-pie'),
@@ -257,24 +273,11 @@ function day5(): Sheet {
           requires(L.invitation),
           { verb: 'requires', target: { kind: 'echo', id: CREUXVAL.mine, outcome: 'fermée', pack: CREUXVAL.id }, quantity: '', certainty: 'possible' },
           onTest(gives(T.sauves, 'track', '4'), 'testSuccess', 'Esprit', 9),
-        ),
-        option(rich(bold('Combattre'), '.')),
+        ), pie, 'Esprit', 9),
+        leadsTo(option(rich(bold('Combattre'), '.')), pie),
       ),
     ]),
-    enemy({
-      name: 'La Pie',
-      hp: 12,
-      attack: text('2d6 + Force ≥ 8 inflige 2 dégâts.'),
-      intentDie: '1d6',
-      intentNote: 'à lancer après ton action',
-      intents: [
-        intent('1', text('Plume : une dague lancée, tu perds 2 PV.'), 2),
-        intent('2–3', text('Feinte : ta prochaine attaque prend −1.'), 0, -1),
-        intent('4–5', text('Coup double : tu perds 3 PV.'), 3),
-        intent('6', text('Si elle a 6 PV ou moins, elle saute dans la Brume : le combat s\'arrête, elle est en fuite. Sinon, elle recule.')),
-      ],
-      combat: { stat: 'Force', threshold: 8, damage: 2, variant: null, preparation: null },
-    }),
+    pie,
   ];
   sheet.faces[1].blocks = [
     consequences('Après la rencontre', [

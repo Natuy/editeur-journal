@@ -14,6 +14,8 @@ export interface Embedded {
   title?: string;
   /** The game's character flap, the same in every pack. */
   characterFlap: Sheet;
+  /** The game's creation sheet; absent from exports made when each pack had its own. */
+  creationSheet?: Sheet;
 }
 
 /** JSON safe inside a <script> element. */

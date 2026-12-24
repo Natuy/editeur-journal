@@ -66,11 +66,21 @@ export type DefeatSymbol = string;
 export const NIGHT_STATUSES = ['mandatory', 'optional', 'either'] as const;
 export type NightStatus = (typeof NIGHT_STATUSES)[number];
 
+/** An option that leads to a fight, always or on the success or failure of its test. */
+export interface FightLink {
+  enemy: string;
+  condition?: Extract<EffectCondition, { stat: string }>;
+}
+
 export interface ChoiceOption {
   label: string;
   text: RichText;
   /** What the option does when the player picks it, declared: exclusive of the other options' effects. */
   effects?: Effect[];
+  /** The fights the option leads to: a Bloc ennemi named by an option is fought only when the player picks it. */
+  fights?: FightLink[];
+  /** Proposals of the editor the author set aside (see `Block.dismissed`). */
+  dismissed?: string[];
 }
 
 export interface ShopItem {
@@ -232,6 +242,8 @@ export interface BlockParams {
     intents: ResultRow[];
     /** The fight, declared (« Effets » tab); null until declared. */
     combat: EnemyCombat | null;
+    /** The player may avoid the fight (« Sinon, combats-le »); without object when options lead to it (see FightLink). */
+    avoidable?: boolean;
     /** Renvoi to an enemy of the pack data: its card (name, PV, attack, intents) comes from there. */
     enemy?: string;
     /** Group: number of enemies (one PV track each), more under a condition (« 2, ou 3 avec Camp alerté »). */
@@ -322,6 +334,8 @@ export interface BlockOf<T extends BlockType> {
   params: BlockParams[T];
   /** What the block gives, consumes or requires (steps, consequences, night lists). */
   effects?: Effect[];
+  /** Differences between the text and the effects that the author left as they are: the editor no longer shows them (see effectText.ts). */
+  dismissed?: string[];
   /** Child blocks, for container components only. */
   children?: Block[];
 }
@@ -595,4 +609,6 @@ export interface Pack {
    * pack file: it lives in the game file (see game.ts).
    */
   characterFlap: Sheet;
+  /** Feuille de création: common to every pack too, held and saved the same way. */
+  creationSheet: Sheet;
 }

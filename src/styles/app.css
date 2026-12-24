@@ -275,7 +275,8 @@ button.primary {
   font-weight: 700;
 }
 .tree-sheets,
-.tree-sheets ul {
+.tree-sheets ul,
+.tree-common ul {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -309,7 +310,8 @@ button.primary {
   opacity: 0.5;
   letter-spacing: -2px;
 }
-.tree-sheets ul {
+.tree-sheets ul,
+.tree-common ul {
   padding-inline-start: 1rem;
 }
 .tree-view {
@@ -425,27 +427,38 @@ button.primary {
   cursor: grab;
 }
 
+.tree-common {
+  margin-top: 0.8rem;
+  border-top: 1px solid var(--ui-line-dark);
+}
+
 /* ---- Palette ---- */
 /*
- * Fixed height: the palette changes with the selection, the faces below it
- * must not move (a double-click would land elsewhere). Groups sit side by
- * side; a long list scrolls inside.
+ * Open, the palette covers the tree over its whole height: the faces do not
+ * move and the list has room. With the tree folded, the column opens for it.
  */
 .palette {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr));
-  align-items: start;
-  gap: 0 1.2rem;
-  height: 11.5rem;
+  grid-area: left;
+  z-index: 3;
   overflow: auto;
-  margin: 0 0 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--ui-line-dark);
-  border-radius: 8px;
-  max-width: 1200px;
+  padding: 0.6rem 0.75rem 2rem;
+  background: var(--ui-bg);
+  border-right: 1px solid var(--ui-line-dark);
+}
+.app--palette {
+  grid-template-columns: 230px minmax(0, 1fr) var(--panel-w, 360px);
+}
+.palette-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.palette-head h2 {
+  margin: 0;
+  font: 700 1.15rem 'Alegreya SC', Georgia, serif;
 }
 .palette-group h3 {
-  margin: 0.2rem 0 0.3rem;
+  margin: 1rem 0 0.3rem;
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -454,12 +467,14 @@ button.primary {
 .palette-family {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0.3rem;
-  margin: 0.2rem 0;
+  margin: 0.2rem 0 0.7rem;
+}
+.palette-family button {
+  text-align: start;
 }
 .palette-family > span {
-  min-width: 7.5rem;
+  flex-basis: 100%;
   font-size: 0.85rem;
   opacity: 0.75;
 }
@@ -762,6 +777,15 @@ button.primary {
   border-left: 3px solid var(--ui-accent);
   padding-left: 0.7rem;
 }
+.proposal {
+  display: flex;
+  align-items: flex-start;
+}
+.proposals .proposals-dismiss {
+  flex: none;
+  border-color: transparent;
+  background: transparent;
+}
 .proposals-all {
   font-weight: 700;
 }
@@ -939,6 +963,11 @@ button.primary {
   }
   .pack-render .face {
     break-after: page;
+  }
+  /* The common creation sheet is printed alone, never with a pack. */
+  html:not([data-print='creation']) .pack-render-sheet[data-creation],
+  html[data-print='creation'] .pack-render-sheet:not([data-creation]) {
+    display: none;
   }
   .pack-render .face--folder {
     page: folder;
@@ -1474,6 +1503,21 @@ button.primary {
   font-size: 0.88rem;
   margin: 0.7rem 0 0.25rem;
 }
+.rare-fields {
+  border-top: 1px solid var(--ui-line);
+  margin: 0.6rem 0;
+  padding-top: 0.4rem;
+}
+.rare-fields summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.3rem 0;
+}
+.combat-link {
+  display: block;
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
 .combat-row {
   display: flex;
   flex-wrap: wrap;
@@ -1555,14 +1599,11 @@ button.primary {
 }
 
 /* ---- Palette drawer ---- */
-.palette-drawer {
-  margin: 0 0 0.6rem;
-}
 .palette-bar {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.8rem;
 }
 .palette-toggle {
   font: inherit;
@@ -1615,6 +1656,13 @@ button.primary {
   grid-template-columns: 2.4rem minmax(0, 1fr) 0;
 }
 .app--no-panel .right {
+  display: none;
+}
+/* The test takes the whole width: the flaps beside the pages can be read. */
+.app.app--play {
+  grid-template-columns: 0 minmax(0, 1fr) 0;
+}
+.app--play .left {
   display: none;
 }
 

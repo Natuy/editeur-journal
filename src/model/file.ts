@@ -10,7 +10,7 @@ import { DEFAULT_FORMAT, FORMATS } from '../config/formats';
 import { CATALOG } from './catalog';
 import { emptyData } from './data';
 import { newId } from './ids';
-import { characterFlapCopy } from './game';
+import { characterFlapCopy, creationSheetCopy } from './game';
 import { allSheets, createBlock, createFolder, createQuestFlap, defaultNightRows } from './pack';
 import { PACK_TYPES, type Block, type Effect, type Pack, type RichText } from './types';
 
@@ -33,7 +33,7 @@ export const PACK_FILE_NAME = 'pack.json';
 export const IMAGES_DIR = 'images';
 
 /** A pack as saved: without the character flap, common to every pack. */
-export type SavedPack = Omit<Pack, 'characterFlap'>;
+export type SavedPack = Omit<Pack, 'characterFlap' | 'creationSheet'>;
 
 export interface PackFile {
   kind: typeof FILE_KIND;
@@ -62,7 +62,7 @@ export interface DroppedOutcome {
 }
 
 export function toFile(pack: Pack, assets?: Record<string, string>): Omit<PackFile, 'pack'> & { pack: SavedPack } {
-  const { characterFlap: _common, ...saved } = pack;
+  const { characterFlap: _flap, creationSheet: _creation, ...saved } = pack;
   return assets
     ? { kind: FILE_KIND, version: FILE_VERSION, pack: saved, assets }
     : { kind: FILE_KIND, version: FILE_VERSION, pack: saved };
@@ -107,6 +107,7 @@ export function parse(json: string): ParsedPack {
   pack.folder ??= createFolder();
   pack.questFlap ??= createQuestFlap();
   pack.characterFlap = characterFlapCopy();
+  pack.creationSheet = creationSheetCopy();
   const migration = migrateV5(pack);
   declareDayTracks(pack);
   allSheets(pack).forEach((sheet, s) => {

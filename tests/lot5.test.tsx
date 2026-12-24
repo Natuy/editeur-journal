@@ -22,17 +22,16 @@ describe('web export', () => {
     expect(readEmbedded('')).toBeUndefined();
   });
 
-  it('reads the views in order: cover, sheets, then the chemise', () => {
+  it('reads the views in order: the common creation sheet, cover, sheets, then the chemise', () => {
     const views = playerViews(pack).map((v) => v.label);
-    expect(views[0]).toBe('Chemise · Couverture');
-    expect(views[1]).toBe('Création · Recto');
+    expect(views.slice(0, 4)).toEqual(['Création · Recto', 'Création · Verso', 'Chemise · Couverture', 'Jour 1 · Face 1']);
     expect(views.slice(-3)).toEqual(['Chemise · Défaite', 'Chemise · Bilan', 'Chemise · Dos']);
     expect(views).toContain('Jour 1 · Faces 2–3');
   });
 });
 
 describe('test mode rendering', () => {
-  const render = (values: Record<string, PlayValue> | undefined, sheet = pack.sheets[1], face = 0) =>
+  const render = (values: Record<string, PlayValue> | undefined, sheet = pack.sheets[0], face = 0) =>
     renderToString(
       <RenderContext.Provider
         value={{
@@ -53,7 +52,7 @@ describe('test mode rendering', () => {
   });
 
   it('boxes become checkboxes, ticked from the play state', () => {
-    const choice = pack.sheets[1].faces[0].blocks.flatMap((b) => [b, ...(b.children ?? [])]).find((b) => b.type === 'choice')!;
+    const choice = pack.sheets[0].faces[0].blocks.flatMap((b) => [b, ...(b.children ?? [])]).find((b) => b.type === 'choice')!;
     const html = render({ [`choice:${choice.id}:0`]: true });
     expect(html.match(/role="checkbox"/g)!.length).toBeGreaterThanOrEqual(3);
     expect(html).toContain('aria-checked="true"');

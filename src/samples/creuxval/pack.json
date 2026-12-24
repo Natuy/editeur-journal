@@ -7,7 +7,7 @@
     "title": "Le chant sous Creuxval",
     "synopsis": "Il y a trois semaines, la mine d'argent de Creuxval s'est tue. Les mineurs du dernier poste ne sont jamais remontés et, la nuit, la terre chante sous le village. Descends jusqu'au fond, retrouve les disparus et découvre ce qui chante dans la roche.",
     "newRule": "l'Obscur",
-    "firstStepNumber": 0,
+    "firstStepNumber": 1,
     "nightRows": [
       {
         "action": "Journée",
@@ -335,366 +335,6 @@
       ]
     },
     "sheets": [
-      {
-        "id": "sh00x",
-        "template": "single",
-        "role": "creation",
-        "days": [],
-        "faces": [
-          {
-            "id": "f00y",
-            "blocks": [
-              {
-                "id": "b010",
-                "type": "pageTitle",
-                "params": {
-                  "text": "Avant de descendre"
-                }
-              },
-              {
-                "id": "b011",
-                "type": "lede",
-                "params": {
-                  "text": [
-                    {
-                      "type": "text",
-                      "text": "Il y a trois semaines, la mine d'argent de Creuxval s'est tue. Tu arrives demain."
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "b012",
-                "type": "rulesBox",
-                "params": {
-                  "rules": [
-                    {
-                      "term": [
-                        {
-                          "type": "text",
-                          "text": "Test"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "lance 2d6 et ajoute la caractéristique demandée. Tu réussis si le total atteint le niveau de difficulté (ND)."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [
-                        {
-                          "type": "env",
-                          "ref": "env00s"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "sans charge de torche, tes tests et attaques prennent −2."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "Fatigue",
-                          "marks": [
-                            "bold"
-                          ]
-                        },
-                        {
-                          "type": "text",
-                          "text": " (0 à 10) : +2 chaque jour, plus certains choix. Au-delà de 10, chaque point en trop fait perdre 1 PV à la place."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [
-                        {
-                          "type": "text",
-                          "text": "☾ Fin de journée"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "arrête-toi là pour aujourd'hui et applique la routine de la nuit (rabat de gauche)."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [
-                        {
-                          "type": "text",
-                          "text": "Recto verso"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "ne retourne une page qu'une fois tout son recto joué. Les versos révèlent les conséquences de tes choix."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [
-                        {
-                          "type": "text",
-                          "text": "À 0 PV"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "lis l'encart (● ◆ ▲ ■) indiqué à côté du titre du jour, sur la page de défaite de la chemise."
-                        }
-                      ]
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "b015",
-                "type": "step",
-                "params": {
-                  "title": "Choisis ton trait"
-                },
-                "children": [
-                  {
-                    "id": "b013",
-                    "type": "cardChoice",
-                    "params": {
-                      "cards": [
-                        {
-                          "title": "Vision nocturne",
-                          "text": [
-                            {
-                              "type": "text",
-                              "text": "Esprit +1. Dans l'Obscur, aucune pénalité et aucune charge de torche à barrer en journée."
-                            }
-                          ]
-                        },
-                        {
-                          "title": "Entraînement militaire",
-                          "text": [
-                            {
-                              "type": "text",
-                              "text": "Force +1, PV max 12. Tes attaques infligent +1 dégât."
-                            }
-                          ]
-                        },
-                        {
-                          "title": "Sens de la roche",
-                          "text": [
-                            {
-                              "type": "text",
-                              "text": "Agilité +1. +2 aux tests contre les éboulements et les pièges."
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "id": "b014",
-                    "type": "paragraph",
-                    "params": {
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "Ajoute ensuite "
-                        },
-                        {
-                          "type": "text",
-                          "text": "1 point libre",
-                          "marks": [
-                            "bold"
-                          ]
-                        },
-                        {
-                          "type": "text",
-                          "text": " à la caractéristique de ton choix. Ton équipement de départ (8 or, 2 rations, 1 torche, une pioche) est déjà noté."
-                        }
-                      ]
-                    }
-                  }
-                ],
-                "effects": [
-                  {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "resource",
-                      "id": "game:pioche"
-                    },
-                    "quantity": "",
-                    "certainty": "possible"
-                  }
-                ]
-              },
-              {
-                "id": "b016",
-                "type": "turnHint",
-                "params": {
-                  "text": [
-                    {
-                      "type": "text",
-                      "text": "Retourne la feuille une fois ton trait choisi."
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "id": "f00z",
-            "blocks": [
-              {
-                "id": "b017",
-                "type": "pageTitle",
-                "params": {
-                  "text": "Aide-mémoire"
-                }
-              },
-              {
-                "id": "b018",
-                "type": "lede",
-                "params": {
-                  "text": [
-                    {
-                      "type": "text",
-                      "text": "À relire quand tu as un doute en cours de partie."
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "b019",
-                "type": "rulesBox",
-                "params": {
-                  "rules": [
-                    {
-                      "term": [
-                        {
-                          "type": "text",
-                          "text": "Test"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "2d6 + caractéristique ≥ ND."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [
-                        {
-                          "type": "text",
-                          "text": "Combat"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "à chaque tour, 2d6 + Force contre la défense de l'ennemi pour l'atteindre, puis 1d6 pour son intention."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [
-                        {
-                          "type": "env",
-                          "ref": "env00s"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "sans charge de torche, −2 aux tests et attaques. Chaque jour dans l'Obscur coûte 1 charge (pas avec Vision nocturne)."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [
-                        {
-                          "type": "text",
-                          "text": "Fatigue"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "+2 par jour et selon tes choix. Au-delà de 10, chaque point en trop fait perdre 1 PV."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [
-                        {
-                          "type": "text",
-                          "text": "Nuit ☾"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "+2 fatigue pour la journée. Une ration : +1 PV. Un feu (1 charge) : −3 fatigue."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [
-                        {
-                          "type": "text",
-                          "text": "Repères"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "ce que tu as fait ou appris dans ce pack. Coche-les sur la feuille de quêtes ; ils restent dans le pack."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [
-                        {
-                          "type": "text",
-                          "text": "Échos"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "ce que le monde retient de toi. Tu les coches au dos de la chemise à la fin du pack. Quand un pack dit « Si tu as Joris : sauvé (Le chant sous Creuxval) », va relire le dos de cette chemise."
-                        }
-                      ]
-                    },
-                    {
-                      "term": [
-                        {
-                          "type": "text",
-                          "text": "Objets uniques"
-                        }
-                      ],
-                      "text": [
-                        {
-                          "type": "text",
-                          "text": "écris-les dans les notes de ta fiche, avec leur effet."
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        ]
-      },
       {
         "id": "sh01a",
         "template": "double",
@@ -1059,6 +699,9 @@
                     "quantity": "",
                     "certainty": "possible"
                   }
+                ],
+                "dismissed": [
+                  "declare|gives|resource|game:fatigue|||2"
                 ]
               },
               {
@@ -1708,7 +1351,7 @@
                       "kind": "resource",
                       "id": "game:fatigue"
                     },
-                    "quantity": "+2 à +4",
+                    "quantity": "+2",
                     "certainty": "possible"
                   },
                   {
@@ -2017,7 +1660,7 @@
                       "kind": "resource",
                       "id": "game:fatigue"
                     },
-                    "quantity": "+2 à +4",
+                    "quantity": "+2",
                     "certainty": "possible"
                   },
                   {
@@ -2267,15 +1910,6 @@
                 ],
                 "effects": [
                   {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "resource",
-                      "id": "game:fatigue"
-                    },
-                    "quantity": "+2",
-                    "certainty": "possible"
-                  },
-                  {
                     "verb": "consumes",
                     "target": {
                       "kind": "resource",
@@ -2410,7 +2044,8 @@
                       "ifMissing": true,
                       "boxes": 2
                     }
-                  }
+                  },
+                  "avoidable": true
                 },
                 "children": []
               },
@@ -3335,6 +2970,9 @@
                       "nd": 9
                     }
                   }
+                ],
+                "dismissed": [
+                  "declare|consumes|resource|game:pv|||2"
                 ]
               },
               {
@@ -4643,6 +4281,9 @@
                     "quantity": "",
                     "certainty": "possible"
                   }
+                ],
+                "dismissed": [
+                  "declare|requires|landmark|lm006|||"
                 ]
               },
               {

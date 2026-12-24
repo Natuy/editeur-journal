@@ -2,6 +2,7 @@
  * Editor actions. Every change of the pack goes through `apply`, which
  * checks the placement rules, records the undo step and marks the pack dirty.
  */
+import { followCombat } from '../model/balance';
 import { declareEnemy } from '../model/enemies';
 import { TEMPLATES, type FormatId } from '../config/formats';
 import { createSkeletonSheet, type SkeletonId } from '../model/skeletons';
@@ -13,7 +14,7 @@ import { correctQuantity, writeEffects, type QuantityPlace } from '../model/effe
 import { newId } from '../model/ids';
 import { linkBlock, linkData, refIndex } from '../model/refs';
 import { setText, type TextEntry, type TextValue } from '../model/texts';
-import type { Block, BlockType, DataRef, Effect, Pack, PackData, PackType, ReplacementCondition, SheetRole, TemplateId } from '../model/types';
+import type { Block, BlockType, DataRef, Effect, FightLink, Pack, PackData, PackType, ReplacementCondition, SheetRole, TemplateId } from '../model/types';
 import { revokeAll, type AssetMap } from './assets';
 import { campaignIndexOf, getState, pack, PANEL_WIDTH, saveLayout, setState, type ViewRef } from './store';
 
@@ -327,7 +328,15 @@ export function moveBlockTo(id: string, at: ops.InsertPosition): void {
 
 /** Changes parameters of a block; the « §N » and « jour N » written in its texts become renvois. */
 export function updateBlock(id: string, patch: Record<string, unknown>, field: string): void {
-  apply(linkRefs(ops.updateParams(pack(), id, patch), id), `${id}:${field}`);
+  let next = linkRefs(ops.updateParams(pack(), id, patch), id);
+  // The declared fight of an enemy follows its text.
+  const before = ops.findBlock(pack(), id)?.block;
+  const after = ops.findBlock(next, id)?.block;
+  if (before?.type === 'enemy' && after?.type === 'enemy') {
+    const follow = followCombat(before, after);
+    if (Object.keys(follow).length) next = ops.updateParams(next, id, follow);
+  }
+  apply(next, `${id}:${field}`);
 }
 
 /**
@@ -519,6 +528,11 @@ export function setOptionEffects(id: string, option: number, effects: Effect[], 
   apply(ops.setOptionEffects(pack(), id, option, effects), `${id}:options:${option}:effects:${field}`);
 }
 
+/** Says whether an option of a Choix leads to a fight. */
+export function setOptionFight(id: string, option: number, enemy: string, link: FightLink | undefined): void {
+  apply(ops.setOptionFight(pack(), id, option, enemy, link));
+}
+
 /** The effects of a block, or of one option of a Choix. */
 export function effectsAt(id: string, option?: number): Effect[] {
   const block = ops.findBlock(pack(), id)?.block;
@@ -528,6 +542,13 @@ export function effectsAt(id: string, option?: number): Effect[] {
 /** Declares effects read in the text, or corrected from it, in one undo step; the fields reload. */
 export function declareEffects(id: string, option: number | undefined, effects: Effect[]): void {
   if (apply(option === undefined ? ops.setEffects(pack(), id, effects) : ops.setOptionEffects(pack(), id, option, effects))) reloadFields();
+}
+
+/** Sets aside a difference between the text and the effects; without key, shows again those set aside. */
+export function dismissDifference(id: string, option: number | undefined, key?: string): void {
+  const block = ops.findBlock(pack(), id)?.block;
+  const holder = option === undefined ? block : block?.type === 'choice' ? block.params.options[option] : undefined;
+  if (holder) apply(ops.setDismissed(pack(), id, option, key ? [...(holder.dismissed ?? []), key] : []));
 }
 
 /** Writes in the text effects declared first. */
@@ -578,7 +599,7 @@ export function replaceTexts(changes: { entry: Pick<TextEntry, 'owner' | 'path'>
   return true;
 }
 
-/** Unfolds or folds the component palette above the faces. */
+/** Opens or closes the component palette, in place of the tree. */
 export function togglePalette(): void {
   setState((s) => ({ paletteOpen: !s.paletteOpen }));
   saveLayout();

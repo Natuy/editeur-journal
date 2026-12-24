@@ -7,6 +7,7 @@ import { Canvas } from './Canvas';
 import { Inspector } from './Inspector';
 import { OnlineDialogs } from './Online';
 import { PackRender } from './PackRender';
+import { Palette } from './Palette';
 import { Toolbar } from './Toolbar';
 import { Tree } from './Tree';
 
@@ -62,12 +63,14 @@ export function App() {
   const format = useStore((s) => packFormat(s.history.present));
   useEffect(() => applyFormat(format), [format]);
   const collapsed = useStore((s) => s.treeCollapsed);
+  const palette = useStore((s) => s.paletteOpen && s.page === undefined && !!(s.selectedBlockId || s.activeFaceId));
   const panelWidth = useStore((s) => s.panelWidth);
   // Generated pages (tools, test mode) have nothing to set in the parameter column: they take its room.
-  const noPanel = useStore((s) => s.page !== undefined);
+  const page = useStore((s) => s.page);
+  const noPanel = page !== undefined;
   return (
     <>
-      <div class={`app${collapsed ? ' app--tree-collapsed' : ''}${noPanel ? ' app--no-panel' : ''}`} style={{ '--panel-w': `${panelWidth}px` }}>
+      <div class={`app${collapsed ? ' app--tree-collapsed' : ''}${noPanel ? ' app--no-panel' : ''}${page === 'play' ? ' app--play' : ''}${palette ? ' app--palette' : ''}`} style={{ '--panel-w': `${panelWidth}px` }}>
         <Toolbar />
         <aside class="left">
           <button
@@ -81,6 +84,7 @@ export function App() {
           </button>
           {!collapsed && <Tree />}
         </aside>
+        {!noPanel && <Palette />}
         <main class="center">
           <Canvas />
         </main>

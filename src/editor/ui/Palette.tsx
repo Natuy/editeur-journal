@@ -1,7 +1,7 @@
 /**
- * Component palette, by family, in a drawer above the faces (folded by
- * default: the faces get the room). Offers only what the current position
- * accepts.
+ * Component palette, by family. Folded by default; open, it takes the place
+ * of the tree, over its whole height: the faces do not move and stay in
+ * full view to drop on. Offers only what the current position accepts.
  */
 import { CATALOG, DESCRIPTIONS, FAMILIES } from '../../model/catalog';
 import { findBlock, findFace } from '../../model/pack';
@@ -91,6 +91,21 @@ function LibraryGroup() {
   );
 }
 
+/** The button above the faces. */
+export function PaletteBar() {
+  const open = useStore((s) => s.paletteOpen);
+  return (
+    <div class="palette-bar">
+      <button type="button" class="palette-toggle" aria-expanded={open} aria-controls="palette" onClick={actions.togglePalette}>
+        {open ? '− Composants' : '+ Composants'}
+      </button>
+      <span class="palette-hint">
+        {open ? 'Clique pour ajouter, ou glisse sur la face.' : 'Ouvre la palette, ou tape « / » dans un texte de la face.'}
+      </span>
+    </div>
+  );
+}
+
 export function Palette() {
   const pack = useStore((s) => s.history.present);
   const selectedId = useStore((s) => s.selectedBlockId);
@@ -100,27 +115,21 @@ export function Palette() {
   void pack;
   const loc = selectedId ? findBlock(pack, selectedId) : undefined;
   const face = loc ? { sheet: loc.sheet, faceIndex: loc.faceIndex } : activeFaceId ? findFace(pack, activeFaceId) : undefined;
-  if (!face) return null;
+  if (!face || !open) return null;
   const surface = surfaceOf(face.sheet, face.faceIndex);
   const container = loc && CATALOG[loc.block.type].accepts ? loc.block : undefined;
   const sameLevel = loc?.parent ? allowedTypes(surface, loc.parent) : allowedTypes(surface);
   return (
-    <div class="palette-drawer">
-      <div class="palette-bar">
-        <button type="button" class="palette-toggle" aria-expanded={open} aria-controls="palette" onClick={actions.togglePalette}>
-          {open ? '− Composants' : '+ Composants'}
+    <section class="palette" id="palette" aria-label="Palette de composants">
+      <div class="palette-head">
+        <h2>Composants</h2>
+        <button type="button" class="palette-toggle" title="Fermer la palette et revenir à l'arborescence" onClick={actions.togglePalette}>
+          ×
         </button>
-        <span class="palette-hint">
-          {open ? 'Clique pour ajouter, ou glisse sur la face.' : 'Ouvre la palette, ou tape « / » dans un texte de la face.'}
-        </span>
       </div>
-      {open && (
-        <section class="palette" id="palette" aria-label="Palette de composants">
-          {container && <Group title={`Dans ce composant (${CATALOG[container.type].label})`} types={allowedTypes(surface, container)} into />}
-          <Group title={loc ? 'Après la sélection' : 'À la fin de la face'} types={sameLevel} into={false} />
-          <LibraryGroup />
-        </section>
-      )}
-    </div>
+      {container && <Group title={`Dans ce composant (${CATALOG[container.type].label})`} types={allowedTypes(surface, container)} into />}
+      <Group title={loc ? 'Après la sélection' : 'À la fin de la face'} types={sameLevel} into={false} />
+      <LibraryGroup />
+    </section>
   );
 }

@@ -1,10 +1,10 @@
 /**
  * The game in the editor: loaded from the browser's storage at start, saved
- * whenever the character flap held by the current pack changes (edit, undo,
+ * whenever the character flap or the creation sheet held by the current pack changes (edit, undo,
  * redo), exported and imported as its own file.
  */
-import { defaultCharacterFlap, getGame, parseGame, publishEchoes, serializeGame, setGame, type Game } from '../model/game';
-import { apply, insertBlockAt, notify, selectBlock } from './actions';
+import { defaultCharacterFlap, defaultCreationSheet, getGame, parseGame, publishEchoes, serializeGame, setGame, type Game } from '../model/game';
+import { apply, insertBlockAt, notify, selectBlock, showView } from './actions';
 import { addToLibrary, blockItem, defeatItem, instantiate, instantiateDefeat, type LibraryItem } from '../model/library';
 import * as ops from '../model/pack';
 import type { InsertPosition } from '../model/pack';
@@ -29,7 +29,7 @@ function store(game: Game): void {
   try {
     localStorage.setItem(KEY, serializeGame(game));
   } catch {
-    notify("Le rabat personnage n'a pas pu être enregistré dans le navigateur.", 'error');
+    notify("Le fichier du jeu (rabat personnage, feuille de création) n'a pas pu être enregistré dans le navigateur.", 'error');
   }
 }
 
@@ -38,20 +38,22 @@ export function adoptGame(game: Game): void {
   store(game);
 }
 
-/** Saves the character flap each time the pack's copy of it changes. */
+/** Saves the common sheets each time the pack's copy of them changes. */
 export function startGameSave(): void {
-  let last = pack().characterFlap;
+  let last = { flap: pack().characterFlap, creation: pack().creationSheet };
   subscribe(() => {
-    const flap = getState().history.present.characterFlap;
-    if (flap === last) return;
-    last = flap;
-    if (JSON.stringify(flap) !== JSON.stringify(getGame().characterFlap)) store({ ...getGame(), characterFlap: structuredClone(flap) });
+    const { characterFlap: flap, creationSheet: creation } = getState().history.present;
+    if (flap === last.flap && creation === last.creation) return;
+    last = { flap, creation };
+    const game = getGame();
+    if (JSON.stringify([flap, creation]) !== JSON.stringify([game.characterFlap, game.creationSheet]))
+      store({ ...game, characterFlap: structuredClone(flap), creationSheet: structuredClone(creation) });
   });
 }
 
 export function exportGame(): void {
   download(new Blob([serializeGame(getGame())], { type: 'application/json' }), 'jeu.json');
-  notify('Fichier du jeu exporté (rabat personnage et échos publiés).');
+  notify('Fichier du jeu exporté (rabat personnage, feuille de création et échos publiés).');
 }
 
 export async function importGame(list: FileList | null): Promise<void> {
@@ -60,7 +62,7 @@ export async function importGame(list: FileList | null): Promise<void> {
   try {
     const game = parseGame(await file.text());
     store(game);
-    apply({ ...pack(), characterFlap: structuredClone(game.characterFlap) });
+    apply({ ...pack(), characterFlap: structuredClone(game.characterFlap), creationSheet: structuredClone(game.creationSheet) });
     notify('Fichier du jeu importé.');
   } catch (e) {
     notify(e instanceof Error ? e.message : String(e), 'error');
@@ -93,6 +95,22 @@ export function resetCharacterFlap(): void {
   flap.faces[0].id = old.faces[0].id;
   apply({ ...pack(), characterFlap: flap }, 'game:reset');
   notify('Rabat personnage rétabli (version imprimée par défaut).');
+}
+
+/** Puts back the default creation sheet (undoable). */
+export function resetCreationSheet(): void {
+  const old = pack().creationSheet;
+  const sheet = { ...defaultCreationSheet(), id: old.id };
+  sheet.faces.forEach((f, i) => (f.id = old.faces[i]?.id ?? f.id));
+  apply({ ...pack(), creationSheet: sheet }, 'game:reset-creation');
+  notify('Feuille de création rétablie.');
+}
+
+/** The creation sheet a pack still holds becomes the game's (undoable). */
+export function moveCreationToGame(sheetId: string): void {
+  apply(ops.creationToGame(pack(), sheetId));
+  showView({ sheetId: pack().creationSheet.id, view: 0 });
+  notify('Feuille de création rangée dans le jeu : elle sert à tous les packs.');
 }
 
 // ---- Bibliothèque de modèles ----

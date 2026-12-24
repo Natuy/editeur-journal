@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as actions from '../src/editor/actions';
 import { pack as current } from '../src/editor/store';
 import { effectSummary } from '../src/model/balance';
-import { compareEffects, correctQuantity, readTexts, writeEffects } from '../src/model/effectText';
+import { compareEffects, correctQuantity, differenceKey, readTexts, writeEffects } from '../src/model/effectText';
 import { createBlock, createPack, findBlock } from '../src/model/pack';
 import { keyword, rich, testTag, toPlain } from '../src/model/richtext';
 import { gueNoirPack } from '../src/samples/campaign/guenoir';
@@ -119,7 +119,7 @@ describe('writing the effects in the text', () => {
     const next = writeEffects(pack, c.id, 0, effects);
     expect(optionText(next, c.id)).toBe('Pousse la porte : Test Force ND 8. Si tu réussis, coche Ami et gagne 3 or. +1 fatigue et perds 2 PV.');
     const after = compareEffects(next, findBlock(next, c.id)!.block, 0);
-    expect(after).toEqual({ toDeclare: [], differing: [], toWrite: [] });
+    expect(after).toEqual({ toDeclare: [], differing: [], toWrite: [], dismissed: 0 });
     // Without the declarations, the sentence gives them back.
     expect(readTexts(next, findBlock(next, c.id)!.block, 0).map((m) => m.effect)).toEqual(effects);
   });
@@ -151,7 +151,7 @@ describe('writing the effects in the text', () => {
 });
 
 describe('the example packs', () => {
-  it('declare what their texts say, except what would count twice', () => {
+  it('declare what their texts say', () => {
     const found: string[] = [];
     for (const pack of [examplePack(), salicornePack(), gueNoirPack(), varletPack()]) {
       const visit = (b: Block): void => {
@@ -165,15 +165,27 @@ describe('the example packs', () => {
       };
       for (const sheet of pack.sheets) for (const f of sheet.faces) f.blocks.forEach(visit);
     }
-    expect(found).toEqual([
-      // The fatigue of the evenings to come: counted on days 2 to 4.
-      'Bertille : +2 Fatigue',
-      // Only without the test, whose failure already costs 3 PV.
-      'Le boyau effondré : −2 PV',
-      // Told again on the last page: Pompe réparée is required by the Épilogue.
-      'Récompenses : si Pompe réparée',
-      // Paid, and counted, in the rewards of the Varlet expedition.
-      'Dame Ysolde : +15 Or',
-    ]);
+    // What would count twice is set aside in the packs: the fatigue told by Bertille (counted on days 2 to 4),
+    // the 2 PV without the test at the boyau (its failure costs 3), Pompe réparée told again in the
+    // Récompenses, the 15 or of Dame Ysolde (counted in the rewards of the Varlet expedition).
+    expect(found).toEqual([]);
+  });
+
+  it('a proposal set aside comes back when the text changes, or when asked', () => {
+    const pack = createPack();
+    const text = createBlock('paragraph', { text: rich('Perds 2 PV.') });
+    const step = { ...createBlock('step', { title: 'Essai' }), children: [text] } as Block;
+    pack.sheets[0].faces[0].blocks = [step];
+    actions.loadPack(pack, new Map());
+    const compared = () => compareEffects(current(), findBlock(current(), step.id)!.block);
+    const [mention] = compared().toDeclare;
+    actions.dismissDifference(step.id, undefined, differenceKey('declare', mention.effect));
+    expect(compared()).toMatchObject({ toDeclare: [], dismissed: 1 });
+    actions.updateBlock(text.id, { text: rich('Perds 3 PV.') }, 'text');
+    expect(compared().toDeclare).toHaveLength(1);
+    actions.undo();
+    actions.dismissDifference(step.id, undefined);
+    expect(compared()).toMatchObject({ dismissed: 0 });
+    expect(compared().toDeclare).toHaveLength(1);
   });
 });

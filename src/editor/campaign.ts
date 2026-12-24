@@ -4,7 +4,7 @@
  * « not saved » state while another one is shown.
  */
 import { campaignIndex, packsReferringTo, refreshCrossRefs } from '../model/campaign';
-import { characterFlapCopy } from '../model/game';
+import { characterFlapCopy, creationSheetCopy } from '../model/game';
 import { initHistory } from '../model/history';
 import { createPack } from '../model/pack';
 import type { Pack, PackType } from '../model/types';
@@ -43,13 +43,13 @@ export function revokeEverything(): void {
 /** Shows an entry of the campaign: its history, images and state become the editor's. */
 function enter(campaign: CampaignState, index: number, keepPage = false): void {
   const entry = campaign.entries[index];
-  // Names of the other packs as they are now (renames), and the common character flap as it is now.
+  // Names of the other packs as they are now (renames), and the common sheets as they are now.
   const index_ = campaignIndex(
     campaign.title,
     campaign.entries.map((e) => e.history.present),
   );
   const refreshed = refreshCrossRefs(entry.history.present, index_);
-  const present = { ...refreshed, characterFlap: characterFlapCopy() };
+  const present = { ...refreshed, characterFlap: characterFlapCopy(), creationSheet: creationSheetCopy() };
   const history = { ...entry.history, present };
   const first = present.sheets[0];
   const s = getState();

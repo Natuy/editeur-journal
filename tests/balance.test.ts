@@ -85,13 +85,13 @@ describe('Creuxval', () => {
 
   it('gives each resource a range per day, nights included', () => {
     const curve = resourceCurve(pack);
-    expect(curve.groups).toEqual(['Création', 'Jour 1', 'Jour 2', 'Jour 3', 'Jour 4', 'Jour 5', 'Jour 6', 'Jour 7', 'Bilan']);
+    expect(curve.groups).toEqual(['Jour 1', 'Jour 2', 'Jour 3', 'Jour 4', 'Jour 5', 'Jour 6', 'Jour 7', 'Bilan']);
     const or = curve.resources.find((r) => r.name === 'Or')!;
     expect(or.start).toBe(8);
     expect(or.ranges.every((x) => x.low <= x.high)).toBe(true);
     // « +2 fatigue » each night (obligatory row) raises the highest fatigue day after day.
     const fatigue = curve.resources.find((r) => r.name === 'Fatigue')!;
-    expect(fatigue.ranges[2].high).toBeGreaterThan(fatigue.ranges[1].high + 1);
+    expect(fatigue.ranges[1].high).toBeGreaterThan(fatigue.ranges[0].high + 1);
   });
 });
 

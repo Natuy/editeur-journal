@@ -79,6 +79,8 @@ Les tests et les combats se déclarent comme des **effets**, à part du texte im
 
 - **Conséquences d'un test ou d'un combat** : dans l'onglet *Effets* d'une étape, le menu *Certitude* propose, en plus de *Toujours* et *Possible*, « Si réussite », « Si échec » pour chaque Balise de test de l'étape et « Si victoire », « Si défaite » pour chaque Bloc ennemi. Un Encart de conséquences propose aussi ceux de l'étape précédente.
 - **Combat d'un Bloc ennemi** : son onglet *Effets* déclare l'attaque (2d6 + caractéristique ≥ seuil, dégâts), la variante liée à un repère, la préparation (cases cochées d'office si l'on a, ou n'a pas, un repère), et pour chaque ligne de la table d'intention les PV que tu perds, ceux qu'il regagne et le modificateur de ta prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. *Remplir d'après le texte* propose une déclaration à vérifier.
+- **Quand a lieu un combat** : toujours, seulement par les options d'un Choix qui y mènent (d'office, ou selon le résultat de leur test), ou « Le joueur peut l'éviter ». La simulation et la courbe des ressources en tiennent compte.
+- **Lecture du texte** : le combat déclaré suit l'attaque et les intentions pendant la saisie ; une valeur changée à la main est gardée.
 - **Approximatif** : une case, sur chaque effet et sur le combat déclaré, dit que la déclaration ne représente pas complètement ce qui a lieu (« au bout de 3 réussites », une piste annexe…). La page *Équilibrage* liste ces déclarations en tête et marque d'un ≈ chaque chiffre qui en dépend.
 
 **Texte et effets, sans saisir deux fois.** Sous le texte qu'on écrit comme dans l'onglet *Effets*, l'éditeur compare les deux :
@@ -101,7 +103,9 @@ Les PV de départ, un modificateur des jets (−2 dans l'Obscur) et un bonus aux
 
 ## Fichier du jeu
 
-Le rabat personnage et la bibliothèque des échos des packs publiés sont communs à tous les packs : ils ne sont pas dans `pack.json`. Le navigateur les garde ; le panneau du rabat personnage les exporte et les importe dans un fichier `jeu.json`.
+Le rabat personnage, la feuille de création et la bibliothèque des échos des packs publiés sont communs à tous les packs : ils ne sont pas dans `pack.json`. Le navigateur les garde ; le panneau du rabat personnage les exporte et les importe dans un fichier `jeu.json`.
+
+La feuille de création n'est jouée qu'une fois : elle est rangée sous *Commun à tous les packs* dans l'arborescence, le PDF d'un pack ne l'imprime pas (son panneau l'imprime à part), et le mode test comme la version web l'ouvrent au début d'une nouvelle partie. Un ancien pack qui contient encore la sienne reçoit un avertissement ; les paramètres de cette feuille proposent de la ranger dans le jeu, sans changer les numéros des étapes.
 
 ## Organisation du code
 
@@ -119,4 +123,4 @@ Le rabat personnage et la bibliothèque des échos des packs publiés sont commu
 | `src/layout/overflow.ts` | Mesure du débordement des faces |
 | `src/layout/resolution.ts` | Contrôle de résolution des illustrations à leur largeur imprimée |
 | `src/export/pdf.ts` | Interface unique « pack → PDF » (impression navigateur pour l'instant) |
-| `src/samples/creuxval/` | Exemple : Creuxval en entier (chemise, feuille de création, jours 1 à 7, rabat quêtes), au format de fichier des packs |
+| `src/samples/creuxval/` | Exemple : Creuxval en entier (chemise, jours 1 à 7, rabat quêtes), au format de fichier des packs |

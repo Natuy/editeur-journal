@@ -32,6 +32,7 @@ function start(): void {
     const file = parse(text);
     const pack = file.pack;
     pack.characterFlap = embedded.characterFlap;
+    if (embedded.creationSheet) pack.creationSheet = embedded.creationSheet;
     const assets = new Map<string, ResolvedAsset>();
     for (const [path, url] of Object.entries(file.assets ?? {})) {
       const svg = url.startsWith('data:image/svg+xml') ? decodeSvg(url) : undefined;

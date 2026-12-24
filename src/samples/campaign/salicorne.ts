@@ -354,17 +354,21 @@ function locationSheets(map: Sheet): Sheet[] {
       'La maison Varlet',
       [
         createBlock('lockNotice'),
-        step(
-          'Dame Ysolde',
-          [
-            para(
-              'Dame Ysolde Varlet reçoit en noir. Son fils Bastien est descendu dans la crypte familiale il y a trois nuits, et depuis, les lanternes du quartier bas s\'éteignent. Elle t\'offre 15 or pour le ramener et refermer la crypte. Si tu acceptes, coche ',
-              lm('Promesse à Ysolde', L.ysolde),
-              '.',
-            ),
-          ],
-          [gives(L.ysolde)],
-        ),
+        {
+          // The 15 or are paid, and counted, in the rewards of the Varlet expedition.
+          dismissed: ['declare|gives|resource|game:or|||15'],
+          ...step(
+            'Dame Ysolde',
+            [
+              para(
+                'Dame Ysolde Varlet reçoit en noir. Son fils Bastien est descendu dans la crypte familiale il y a trois nuits, et depuis, les lanternes du quartier bas s\'éteignent. Elle t\'offre 15 or pour le ramener et refermer la crypte. Si tu acceptes, coche ',
+                lm('Promesse à Ysolde', L.ysolde),
+                '.',
+              ),
+            ],
+            [gives(L.ysolde)],
+          ),
+        } as Block,
       ],
       [list(rich('Ysolde avance 5 or sur la récompense si tu as ', lm('Promesse à Ysolde', L.ysolde), ' (une seule fois).'), rich('Si tu as ', crossEchoRef('Bastien', 'sauvé', VARLET.title, VARLET.id, 'va-bastien'), ' et ', own('Crypte des Varlet', 'scellée', 'sa-crypte'), ', Ysolde te jure une dette : écris « Dette des Varlet » dans tes notes.'))],
       back,

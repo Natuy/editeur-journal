@@ -16,25 +16,33 @@
  *   it takes, unless it is certain;
  * - on a Choix whose options declare effects, the player picks one option at
  *   random among those they can pay for;
+ * - a fight named by options is fought only when one of them is picked (and
+ *   its test, if any, says so); one the player may avoid, one time in two;
+ *   an effect « Si victoire » or « Si défaite » follows the fight played;
  * - a fight is played round by round with the current PV; a lost fight, or
  *   PV at 0, is a defeat: the player goes on with half their PV max;
  * - fatigue above 10 costs PV; PV never go above PV max.
  */
 import { enemyOf, nightRowEffects, playFight, random, testChance, amounts, type EnemyReading } from './balance';
 import { GAME_RESOURCES } from './data';
-import { choiceOutcomes } from './effects';
 import { shopEffects } from './hub';
 import { sheetEvent, sheetLocation } from './pack';
+import { toPlain } from './richtext';
 import { groupOf } from './stepmap';
-import type { Block, Effect, NightRow, Pack, Sheet } from './types';
+import type { Block, Effect, EffectCondition, FightLink, NightRow, Pack, Sheet } from './types';
 
 // ---- What a pack makes the player do ----
+
+interface SimOption {
+  effects: Effect[];
+  fights: FightLink[];
+}
 
 type SimEvent =
   | { kind: 'effects'; effects: Effect[] }
   /** Choix: the effects of each option; the player picks one. */
-  | { kind: 'choice'; options: Effect[][] }
-  | { kind: 'fight'; enemy: EnemyReading }
+  | { kind: 'choice'; options: SimOption[] }
+  | { kind: 'fight'; id: string; enemy: EnemyReading; avoidable: boolean }
   | { kind: 'night'; rows: NightRow[]; effects: Map<NightRow, Effect[]> };
 
 /** Events of some blocks, in reading order. */
@@ -49,11 +57,15 @@ function blockEvents(pack: Pack, blocks: Block[]): SimEvent[] {
     }
     const effects = [...(b.effects ?? []), ...shopEffects(b)];
     if (effects.length) out.push({ kind: 'effects', effects });
-    const options = choiceOutcomes(b);
-    if (options) out.push({ kind: 'choice', options });
+    if (b.type === 'choice' && b.params.options.some((o) => o.effects?.length || o.fights?.length)) {
+      const options = b.params.options.map((o): SimOption => ({ effects: o.effects ?? [], fights: o.fights ?? [] }));
+      // « Ne rien faire » is an option too.
+      if (toPlain(b.params.passOption).trim()) options.push({ effects: [], fights: [] });
+      out.push({ kind: 'choice', options });
+    }
     if (b.type === 'enemy') {
       const enemy = enemyOf(b, pack.data);
-      if (enemy.attack && enemy.hp > 0) out.push({ kind: 'fight', enemy });
+      if (enemy.attack && enemy.hp > 0) out.push({ kind: 'fight', id: b.id, enemy, avoidable: !!b.params.avoidable });
     }
     b.children?.forEach(visit);
   };
@@ -148,14 +160,19 @@ class Play {
   open(pack: Pack): void {
     for (const r of pack.data.resources) if (!this.values.has(keyOf(pack, r.id))) this.values.set(keyOf(pack, r.id), r.start);
   }
-  private chance(e: Effect): number {
-    const c = e.condition;
-    if (c?.kind === 'testSuccess' || c?.kind === 'testFailure') {
-      const p = testChance(this.get(STAT_IDS[c.stat] ?? '') || 1, c.nd);
-      return c.kind === 'testSuccess' ? p : 1 - p;
+  /**
+   * Whether a condition holds. A test is rolled once for everything that
+   * hangs on it (`rolls`); a fight not played here counts one time in two.
+   */
+  private holds(c: EffectCondition, rolls: Map<string, boolean>): boolean {
+    if ('enemy' in c) return this.rnd() < 0.5;
+    const key = `${c.stat}|${c.nd}`;
+    let passed = rolls.get(key);
+    if (passed === undefined) {
+      passed = this.rnd() < testChance(this.get(STAT_IDS[c.stat] ?? '') || 1, c.nd);
+      rolls.set(key, passed);
     }
-    if (c) return 0.5;
-    return e.certainty === 'always' ? 1 : 0.5;
+    return c.kind === 'testSuccess' ? passed : !passed;
   }
   private amount(e: Effect): number {
     const q = amounts(e.quantity);
@@ -163,10 +180,10 @@ class Play {
     const hi = Math.max(...q);
     return lo + Math.floor(this.rnd() * (hi - lo + 1));
   }
-  effects(pack: Pack, effects: Effect[]): void {
+  effects(pack: Pack, effects: Effect[], rolls = new Map<string, boolean>()): void {
     for (const e of effects) {
       if (e.target.kind !== 'resource' || e.verb === 'requires') continue;
-      if (this.rnd() >= this.chance(e)) continue;
+      if (e.condition ? !this.holds(e.condition, rolls) : e.certainty !== 'always' && this.rnd() < 0.5) continue;
       const key = keyOf(pack, e.target.id, e.target.pack);
       const n = this.amount(e);
       if (e.verb === 'consumes') {
@@ -176,8 +193,8 @@ class Play {
     }
   }
   /** One option at random, among those the player can pay for (any, when they can pay for none). */
-  choice(pack: Pack, options: Effect[][]): void {
-    const payable = options.filter((effects) => {
+  choose(pack: Pack, options: SimOption[]): SimOption | undefined {
+    const payable = options.filter(({ effects }) => {
       const left = new Map<string, number>();
       return effects.every((e) => {
         // Losing PV or fatigue is not a price: it never closes an option.
@@ -189,12 +206,13 @@ class Play {
         return value >= 0;
       });
     });
-    this.effects(pack, this.pick(payable.length ? payable : options) ?? []);
+    return this.pick(payable.length ? payable : options);
   }
-  fight(enemy: EnemyReading): void {
+  fight(enemy: EnemyReading): boolean {
     const stat = this.get(STAT_IDS[enemy.attack!.stat] ?? 'game:force') || 1;
     const result = playFight(enemy, { pv: this.get('game:pv'), stat, rollModifier: 0, damageBonus: 0, variant: false, preparation: false }, this.rnd);
     this.set('game:pv', result.won ? result.pv : 0);
+    return result.won;
   }
   night(pack: Pack, event: Extract<SimEvent, { kind: 'night' }>): void {
     // Mandatory rows always, optional ones one time in two, one row among the « l'un ou l'autre ».
@@ -206,11 +224,38 @@ class Play {
     }
   }
   run(pack: Pack, events: SimEvent[]): void {
+    const toCome = new Set(events.flatMap((ev) => (ev.kind === 'fight' ? [ev.id] : [])));
+    const throughOption = new Set(events.flatMap((ev) => (ev.kind === 'choice' ? ev.options.flatMap((o) => o.fights.map((f) => f.enemy)) : [])));
+    const chosen = new Set<string>();
+    // What depends on a fight read further on waits for its outcome.
+    const waiting = new Map<string, Effect[]>();
+    const outcomes = new Map<string, boolean>();
+    const read = (effects: Effect[], rolls?: Map<string, boolean>) => {
+      const now: Effect[] = [];
+      for (const e of effects) {
+        const c = e.condition;
+        const enemy = c && 'enemy' in c ? c.enemy : undefined;
+        if (enemy && outcomes.has(enemy)) {
+          if (outcomes.get(enemy) === (c!.kind === 'combatWin')) now.push({ ...e, condition: undefined, certainty: 'always' });
+        } else if (enemy && toCome.has(enemy)) waiting.set(enemy, [...(waiting.get(enemy) ?? []), e]);
+        else now.push(e);
+      }
+      this.effects(pack, now, rolls);
+    };
     for (const ev of events) {
-      if (ev.kind === 'effects') this.effects(pack, ev.effects);
-      else if (ev.kind === 'choice') this.choice(pack, ev.options);
-      else if (ev.kind === 'fight') this.fight(ev.enemy);
-      else this.night(pack, ev);
+      if (ev.kind === 'effects') read(ev.effects);
+      else if (ev.kind === 'choice') {
+        const option = this.choose(pack, ev.options);
+        if (!option) continue;
+        const rolls = new Map<string, boolean>();
+        read(option.effects, rolls);
+        for (const f of option.fights) if (!f.condition || this.holds(f.condition, rolls)) chosen.add(f.enemy);
+      } else if (ev.kind === 'fight') {
+        toCome.delete(ev.id);
+        if (throughOption.has(ev.id) ? !chosen.has(ev.id) : ev.avoidable && this.rnd() < 0.5) continue;
+        outcomes.set(ev.id, this.fight(ev.enemy));
+        read(waiting.get(ev.id) ?? []);
+      } else this.night(pack, ev);
     }
   }
   pick<T>(items: T[]): T | undefined {
@@ -291,7 +336,7 @@ function resourceNames(packs: Pack[]): { names: Map<string, string>; touched: Se
       for (const face of sheet.faces)
         for (const b of face.blocks)
           for (const ev of blockEvents(p, [b]))
-            for (const e of ev.kind === 'effects' ? ev.effects : ev.kind === 'choice' ? ev.options.flat() : ev.kind === 'night' ? [...ev.effects.values()].flat() : [])
+            for (const e of ev.kind === 'effects' ? ev.effects : ev.kind === 'choice' ? ev.options.flatMap((o) => o.effects) : ev.kind === 'night' ? [...ev.effects.values()].flat() : [])
               if (e.target.kind === 'resource') touched.add(keyOf(p, e.target.id, e.target.pack));
   return { names, touched };
 }

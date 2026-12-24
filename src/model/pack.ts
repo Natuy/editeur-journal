@@ -5,10 +5,10 @@
 import { DEFAULT_FORMAT, FORMATS, TEMPLATES, type FormatId, type PageFormat } from '../config/formats';
 import { CATALOG } from './catalog';
 import { emptyData } from './data';
-import { characterFlapCopy } from './game';
+import { characterFlapCopy, creationSheetCopy } from './game';
 import { newId } from './ids';
 import { showRefs } from './richtext';
-import type { Block, BlockParams, BlockType, Effect, Face, HubEvent, Location, NightRow, Pack, PackData, PackType, Sheet, SheetRole, TemplateId } from './types';
+import type { Block, BlockParams, BlockType, Effect, Face, FightLink, HubEvent, Location, NightRow, Pack, PackData, PackType, Sheet, SheetRole, TemplateId } from './types';
 
 export { newId };
 
@@ -104,7 +104,7 @@ export function campaignPackLabel(pack: Pick<Pack, 'type' | 'number'>): string {
 
 /** Roles of the sheets a pack's type offers (cahier hub et expéditions, « Types de pack et gabarits »). */
 export const SHEET_ROLES: Record<PackType, SheetRole[]> = {
-  linear: ['creation', 'day'],
+  linear: ['day'],
   hub: ['reference', 'location', 'event'],
   expedition: ['day', 'return', 'replacement'],
 };
@@ -259,13 +259,14 @@ export function createPack(type: PackType = 'linear'): Pack {
     synopsis: '',
     newRule: '',
     links: { hub: null },
-    firstStepNumber: 0,
+    firstStepNumber: 1,
     nightRows: defaultNightRows(),
     data: emptyData(),
     sheets: type === 'hub' ? [{ ...createSheet('double', 'reference'), name: 'La carte' }] : [createSheet('double', 'day', [1])],
     folder: createFolder(type),
     questFlap: createQuestFlap(),
     characterFlap: characterFlapCopy(),
+    creationSheet: creationSheetCopy(),
   };
   if (type === 'hub') pack = addEvent(pack).pack;
   return pack;
@@ -278,7 +279,7 @@ export function packFormat(pack: Pick<Pack, 'format'>): PageFormat {
 
 /** Every sheet with faces to edit: the chemise, the pack's sheets, then the flaps. */
 export function allSheets(pack: Pack): Sheet[] {
-  return [pack.folder, ...pack.sheets, pack.questFlap, pack.characterFlap];
+  return [pack.folder, ...pack.sheets, pack.questFlap, pack.characterFlap, pack.creationSheet];
 }
 
 /**
@@ -459,6 +460,59 @@ export function setOptionEffects(pack: Pack, id: string, index: number, effects:
   });
 }
 
+/** Says whether an option of a Choix leads to the fight of an enemy: undefined when it does not. */
+export function setOptionFight(pack: Pack, id: string, index: number, enemy: string, link: FightLink | undefined): Pack {
+  return produce(pack, (draft) => {
+    const block = findBlock(draft, id)?.block;
+    const option = block?.type === 'choice' ? block.params.options[index] : undefined;
+    if (!option) return;
+    const fights = [...(option.fights ?? []).filter((f) => f.enemy !== enemy), ...(link ? [link] : [])];
+    if (fights.length) option.fights = clone(fights);
+    else delete option.fights;
+  });
+}
+
+/**
+ * A pack written when each one had its own creation sheet: that sheet
+ * becomes the game's. The other steps keep their numbers. What points to
+ * the data of the pack (environments, effects) is left out: the sheet is
+ * read with every pack.
+ */
+export function creationToGame(pack: Pack, sheetId: string): Pack {
+  const sheet = pack.sheets.find((s) => s.id === sheetId && s.role === 'creation');
+  if (!sheet) return pack;
+  const plain = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(plain);
+    if (!value || typeof value !== 'object') return value;
+    const item = value as { type?: string; ref?: string; label?: string };
+    if (item.type === 'env') return { type: 'text', text: pack.data.environments.find((e) => e.id === item.ref)?.name ?? '', marks: ['bold'] };
+    if (item.type === 'keyword') return { type: 'text', text: item.label ?? '', marks: ['bold'] };
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plain(v)]));
+  };
+  const own = (block: Block): Block => {
+    const { effects: _effects, ...rest } = block;
+    return { ...rest, params: plain(block.params), ...(block.children ? { children: block.children.map(own) } : {}) } as Block;
+  };
+  const steps = sheet.faces.flatMap((f) => f.blocks).filter((b) => b.type === 'step').length;
+  return {
+    ...pack,
+    sheets: pack.sheets.filter((s) => s !== sheet),
+    firstStepNumber: pack.sheets[0] === sheet ? pack.firstStepNumber + steps : pack.firstStepNumber,
+    creationSheet: { ...sheet, days: [], faces: sheet.faces.map((f) => ({ ...f, blocks: f.blocks.map(own) })) },
+  };
+}
+
+/** Sets the proposals set aside on a block, or on one option of a Choix. */
+export function setDismissed(pack: Pack, id: string, index: number | undefined, keys: string[]): Pack {
+  return produce(pack, (draft) => {
+    const block = findBlock(draft, id)?.block;
+    const holder = index === undefined ? block : block?.type === 'choice' ? block.params.options[index] : undefined;
+    if (!holder) return;
+    if (keys.length) holder.dismissed = [...keys];
+    else delete holder.dismissed;
+  });
+}
+
 /** Moves an effect declared on the step of a Choix to one of its options: it is certain once the option is picked, unless it has a condition. */
 export function moveEffectToOption(pack: Pack, id: string, index: number, effectIndex: number): Pack {
   return produce(pack, (draft) => {
@@ -553,6 +607,12 @@ export function stepNumbers(pack: Pack): Map<string, number> {
     }
   }
   return numbers;
+}
+
+/** Steps of the common creation sheet: numbered apart, from §0; no text of a pack sends to them. */
+export function creationNumbers(pack: Pack): Map<string, number> {
+  const steps = pack.creationSheet.faces.flatMap((f) => f.blocks).filter((b) => b.type === 'step');
+  return new Map(steps.map((b, i) => [b.id, i]));
 }
 
 /** Letter before the step numbers of a sheet numbered apart: R1 (return), N1 (replacement, « nouvelle feuille »). */

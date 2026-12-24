@@ -30,12 +30,13 @@ describe('step map', () => {
   });
 
   it('has one column per step, grouped by day as in the prototype', () => {
+    // The creation sheet (§0) is common to all packs, apart from this one.
     // The prototype's §17 « Épilogue et récompenses » is §17 and §18 here, on
     // the Jour 7 verso; « Faire son sac » is §19, on the review face.
-    expect(map.columns.map((c) => c.number)).toEqual([...Array(20).keys()]);
+    expect(map.columns.map((c) => c.number)).toEqual([...Array(20).keys()].slice(1));
     const groups = map.columns.map((c) => c.group);
-    expect(groups.slice(0, 17)).toEqual(proto.cols.slice(0, 17).map((c) => c[1]));
-    expect(groups.slice(17)).toEqual(['Jour 7', 'Jour 7', 'Bilan']);
+    expect(groups.slice(0, 16)).toEqual(proto.cols.slice(1, 17).map((c) => c[1]));
+    expect(groups.slice(16)).toEqual(['Jour 7', 'Jour 7', 'Bilan']);
   });
 
   it('matches the prototype map, row by row', () => {
@@ -65,7 +66,14 @@ describe('step map', () => {
         const c = code(cell);
         got[col] = got[col] && got[col] !== c ? `${got[col]}+${c}` : c;
       }
-      const want = Object.fromEntries(Object.entries(r[1]).map(([k, v]) => [k, DICE[v] ?? COMBAT[v] ?? v]));
+      const want: Record<string, string> = Object.fromEntries(Object.entries(r[1]).map(([k, v]) => [k, DICE[v] ?? COMBAT[v] ?? v]));
+      // Decided against the prototype: the creation sheet, which gives the pickaxe, is not in the pack.
+      delete want[0];
+      // Decided against the prototype: the +2 of a searched gallery is written on the night list, which counts it. The steps no longer repeat it.
+      if (label === 'Fatigue') {
+        Object.assign(want, { 6: 'f:+2', 7: 'f:+2' });
+        delete want[8];
+      }
       expect(got, label).toEqual(want);
     }
     // No row the prototype does not have.
@@ -98,10 +106,10 @@ const messages = (pack: Pack, overflow?: Parameters<typeof runChecks>[1]) => run
 describe('each check', () => {
   it('overflowing face: error on that face', () => {
     const pack = examplePack();
-    const face = pack.sheets[1].faces[3];
+    const face = pack.sheets[0].faces[3];
     const issues = runChecks(pack, new Map([[face.id, { fits: false, usedMm: 300, availableMm: 260, overflowMm: 40 }]]));
     expect(issues).toHaveLength(1);
-    expect(issues[0]).toMatchObject({ level: 'error', sheetId: pack.sheets[1].id, faceIndex: 3, where: 'Jour 1 · Face 4' });
+    expect(issues[0]).toMatchObject({ level: 'error', sheetId: pack.sheets[0].id, faceIndex: 3, where: 'Jour 1 · Face 4' });
     expect(issues[0].message).toContain('dépasse de 40');
   });
 
@@ -118,16 +126,16 @@ describe('each check', () => {
   it('step reference to a removed step', () => {
     const pack = examplePack();
     const para = createBlock('paragraph', { text: [stepRef('gone')] });
-    pack.sheets[1].faces[0].blocks.push(para);
+    pack.sheets[0].faces[0].blocks.push(para);
     const issues = runChecks(pack);
     expect(issues).toMatchObject([{ level: 'error', blockId: para.id, message: "Un renvoi d'étape vise une étape supprimée." }]);
   });
 
   it('day without end banner or header', () => {
     const pack = examplePack();
-    const day1 = pack.sheets[1];
+    const day1 = pack.sheets[0];
     day1.faces.forEach((f) => (f.blocks = f.blocks.filter((b) => b.type !== 'endBanner')));
-    pack.sheets[2].faces[1].blocks = pack.sheets[2].faces[1].blocks.filter((b) => b.type !== 'dayHeader');
+    pack.sheets[1].faces[1].blocks = pack.sheets[1].faces[1].blocks.filter((b) => b.type !== 'dayHeader');
     // Without its header, the banner of day 3 reads as day 2's: day 3 has none.
     // The renvois to day 3 (§2, banner « Fin du jour 3 ») point nowhere.
     expect(messages(pack)).toEqual([
@@ -174,11 +182,11 @@ describe('each check', () => {
 
   it('recto sending to its own verso', () => {
     const pack = examplePack();
-    const creation = pack.sheets[0];
+    const day5 = pack.sheets[2];
     const step = createBlock('step', { title: 'Au verso' });
-    creation.faces[1].blocks.push(step);
-    creation.faces[0].blocks.push(createBlock('paragraph', { text: [stepRef(step.id)] }));
-    expect(messages(pack)).toEqual(['warning Création · Recto : Le recto renvoie à §1, sur son propre verso : le joueur en verra le contenu.']);
+    day5.faces[1].blocks.push(step);
+    day5.faces[0].blocks.push(createBlock('paragraph', { text: [stepRef(step.id)] }));
+    expect(messages(pack)).toEqual(['warning Jour 5 · Recto : Le recto renvoie à §12, sur son propre verso : le joueur en verra le contenu.']);
   });
 
   it('resource below zero on a possible path', () => {

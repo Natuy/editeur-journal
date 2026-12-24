@@ -16,6 +16,11 @@ export const list = (...items: RichText[]): Block => createBlock('list', { items
 /** Option of a Choix: its text, and what it does when the player picks it. */
 export const option = (value: RichText, ...effects: Effect[]): ChoiceOption => ({ label: '', text: value, ...(effects.length ? { effects } : {}) });
 export const choice = (prompt: RichText, ...options: ChoiceOption[]): Block => createBlock('choice', { prompt, options });
+/** An option that leads to a fight, always or when its test fails. */
+export const leadsTo = (value: ChoiceOption, enemy: Block, ...failed: [] | [stat: string, nd: number]): ChoiceOption => ({
+  ...value,
+  fights: [{ enemy: enemy.id, ...(failed.length ? { condition: { kind: 'testFailure' as const, stat: failed[0], nd: failed[1] } } : {}) }],
+});
 /** An effect that always happens (in an option: each time it is picked). */
 export const sure = (effect: Effect): Effect => ({ ...effect, certainty: 'always' });
 export const consequences = (title: string, children: Block[], effects: Effect[] = []): Block => ({ ...createBlock('consequences', { title }), children, effects });

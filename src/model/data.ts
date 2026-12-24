@@ -228,7 +228,7 @@ export const GAME_RESOURCES: { id: string; name: string; start: number; object?:
   { id: 'game:torches', name: 'Torches', start: 1 },
   { id: 'game:charges', name: 'Charges de la torche', start: 3 },
   { id: 'game:bandages', name: 'Bandages', start: 0 },
-  { id: 'game:pioche', name: 'Pioche', start: 0, object: true },
+  { id: 'game:pioche', name: 'Pioche', start: 1, object: true },
   { id: 'game:corde', name: 'Corde', start: 0, object: true },
 ];
 

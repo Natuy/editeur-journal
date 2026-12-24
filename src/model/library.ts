@@ -76,7 +76,11 @@ export function detachBlock(block: Block, pack: Pack): Block {
     if (c.variant) c.variant.landmark = name(c.variant.landmark);
     if (c.preparation) c.preparation.landmark = name(c.preparation.landmark);
   }
-  if (block.type === 'choice') for (const option of params.options as ChoiceOption[]) delete option.effects;
+  if (block.type === 'choice') for (const option of params.options as ChoiceOption[]) {
+      delete option.effects;
+      delete option.fights;
+      delete option.dismissed;
+    }
   const out = { id: block.id, type: block.type, params } as Block;
   if (block.children) out.children = block.children.map((c) => detachBlock(c, pack));
   return out;

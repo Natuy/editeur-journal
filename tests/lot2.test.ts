@@ -113,7 +113,7 @@ describe('effects', () => {
     const pack = examplePack();
     // §0–§16 on the sheets, plus the three steps of the map's « Bilan » column (§17–19).
     const steps = [...pack.sheets, pack.folder].flatMap((s) => s.faces.flatMap((f) => f.blocks.filter((b) => b.type === 'step')));
-    expect(steps.filter((s) => s.effects?.length).length).toBe(20);
+    expect(steps.filter((s) => s.effects?.length).length).toBe(19);
   });
 });
 

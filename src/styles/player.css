@@ -85,6 +85,20 @@
   padding: 0 1rem 1rem;
   align-items: start;
 }
+/* One flap enlarged: the pages give it their room. */
+.player-main--character {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(130px, 12%);
+}
+.player-main--quest {
+  grid-template-columns: minmax(130px, 12%) minmax(0, 1fr) minmax(0, 1.2fr);
+}
+.player .player-flap-size {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+}
 .player-flap,
 .player-book {
   min-width: 0;
@@ -153,6 +167,9 @@
 @media (max-width: 900px) {
   .player-main {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .player-flap-size {
+    display: none !important;
   }
   .player-book {
     order: -1;
