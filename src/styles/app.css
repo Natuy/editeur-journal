@@ -359,6 +359,11 @@ button.primary {
   border-radius: 4px;
   cursor: pointer;
 }
+.tree-add .skeleton-item.variant {
+  width: calc(100% - 0.75rem);
+  margin: 0.2rem 0 0 0.75rem;
+  border-style: dashed;
+}
 .skeleton-item small {
   opacity: 0.75;
   line-height: 1.25;

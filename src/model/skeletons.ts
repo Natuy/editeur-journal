@@ -7,8 +7,8 @@
  */
 import { newId } from './ids';
 import { addEvent, addSheet, createBlock, createRoleSheet, createSheet } from './pack';
-import { bold, testTag, text } from './richtext';
-import type { Block, ChoiceOption, Effect, Pack, RichText, Sheet, TemplateId, TrackData } from './types';
+import { bold, keyword, testTag, text } from './richtext';
+import type { Block, ChoiceOption, Effect, Landmark, Pack, RichText, Sheet, TemplateId, TrackData } from './types';
 
 export type SkeletonId =
   | 'simpleDay'
@@ -17,6 +17,7 @@ export type SkeletonId =
   | 'threeDays'
   | 'lastDay'
   | 'inquiryDay'
+  | 'inquiryCluesDay'
   | 'dialogueDay'
   | 'journeyDay'
   | 'riddleDay'
@@ -29,6 +30,8 @@ export const SKELETON_GROUPS = ['Jours de base', 'Jours sans combat', 'Feuilles 
 export interface DaySkeleton {
   id: SkeletonId;
   group: (typeof SKELETON_GROUPS)[number];
+  /** The skeleton this one is a variant of: the menu shows it as a small button under it, not as an entry of its own. */
+  variantOf?: SkeletonId;
   label: string;
   /** One line for the menu: what the sheet holds. */
   description: string;
@@ -37,8 +40,10 @@ export interface DaySkeleton {
   days: number;
   /** A track the skeleton declares in the pack data, so that its effects and its tiers can follow it. */
   track?: { name: string; boxes: number };
-  /** Blocks of each face, for the sheet's first day, the pack's defeat symbol (empty: no badge) and the track declared. */
-  faces: (day: number, defeatSymbol: string, track: TrackData) => Block[][];
+  /** Landmarks the skeleton declares, each with its box on the quest flap: the player needs somewhere to tick them. */
+  landmarks?: string[];
+  /** Blocks of each face, for the sheet's first day, the pack's defeat symbol (empty: no badge) and what the skeleton declares. */
+  faces: (day: number, defeatSymbol: string, track: TrackData, landmarks: Landmark[]) => Block[][];
 }
 
 const header = (day: number, defeatSymbol: string) => createBlock('dayHeader', { day, defeatSymbol });
@@ -67,6 +72,30 @@ const fatigue = (quantity: string) => effect('gives', 'resource', 'game:fatigue'
 const sure = (e: Effect): Effect => ({ ...e, certainty: 'always' });
 const onTest = (e: Effect, kind: 'testSuccess' | 'testFailure', stat: string, nd: number): Effect => ({ ...e, condition: { kind, stat, nd } });
 const withEffects = (block: Block, ...effects: Effect[]): Block => ({ ...block, effects });
+const landmarkTag = (l: Landmark) => keyword(l.name, { kind: 'landmark', id: l.id });
+const LEADS = [
+  { label: 'Première piste', what: 'ce que le héros fouille. ', stat: 'Force' },
+  { label: 'Deuxième piste', what: 'qui il suit. ', stat: 'Agilité' },
+  { label: 'Troisième piste', what: 'qui il interroge. ', stat: 'Esprit' },
+];
+/** The recto of an inquiry: the scene and three leads, `reward` telling what the success of each one gives. */
+const inquiryRecto = (day: number, symbol: string, reward: (lead: number) => { text: RichText; effect: Effect }, ...after: Block[]): Block[] => [
+  header(day, symbol),
+  createBlock('pageTitle', { text: "Titre de l'enquête" }),
+  step(
+    'La scène',
+    paragraph('Ce que le héros trouve en arrivant, et la question à laquelle il doit répondre.'),
+    choiceOf(
+      'Tu as le temps de suivre deux pistes :',
+      ...LEADS.map(({ label, what, stat }, i) => {
+        const won = reward(i);
+        return option(label, rich(what, testTag(stat, 8), '. Réussite : coche ', ...won.text, '.'), onTest(won.effect, 'testSuccess', stat, 8));
+      }),
+    ),
+    ...after,
+  ),
+  turnHint('Retourne la feuille une fois tes deux pistes suivies.'),
+];
 const tiers = (track: TrackData, header: string, ...rows: [range: string, effect: string][]) =>
   createBlock('tierTable', { value: track.id, label: '', header, tiers: rows.map(([range, value]) => ({ range, effect: text(value) })) });
 
@@ -191,26 +220,7 @@ export const DAY_SKELETONS: DaySkeleton[] = [
     days: 1,
     track: { name: 'Indices', boxes: 2 },
     faces: (day, symbol, track) => [
-      [
-        header(day, symbol),
-        createBlock('pageTitle', { text: "Titre de l'enquête" }),
-        step(
-          'La scène',
-          paragraph("Ce que le héros trouve en arrivant, et la question à laquelle il doit répondre."),
-          choiceOf(
-            'Tu as le temps de suivre deux pistes :',
-            ...(['Force', 'Agilité', 'Esprit'] as const).map((stat, i) =>
-              option(
-                ['Première piste', 'Deuxième piste', 'Troisième piste'][i],
-                rich(['ce que le héros fouille. ', 'qui il suit. ', "qui il interroge. "][i], testTag(stat, 8), `. Réussite : coche 1 case ${track.name}.`),
-                onTest(tick(track, '1'), 'testSuccess', stat, 8),
-              ),
-            ),
-          ),
-          createBlock('track', { track: track.id, label: '' }),
-        ),
-        turnHint('Retourne la feuille une fois tes deux pistes suivies.'),
-      ],
+      inquiryRecto(day, symbol, () => ({ text: text(`1 case ${track.name}`), effect: tick(track, '1') }), createBlock('track', { track: track.id, label: '' })),
       [
         {
           ...createBlock('consequences', { title: 'Ce que tu as compris' }),
@@ -218,6 +228,38 @@ export const DAY_SKELETONS: DaySkeleton[] = [
             tiers(track, 'Ce que tu en déduis', ['0', "Tu n'as rien de sûr : ce que cela coûte."], ['1', 'Tu devines une partie de la vérité.'], ['2', 'Tu comprends tout : ce que cela permet.']),
           ],
         },
+        step('Et maintenant ?', paragraph('Ce que le héros fait de sa découverte.')),
+        ...dayEnd(day),
+      ],
+    ],
+  },
+  {
+    id: 'inquiryCluesDay',
+    group: 'Jours sans combat',
+    variantOf: 'inquiryDay',
+    label: 'Indices distincts',
+    description: 'Chaque indice est un repère, avec sa case sur le rabat quêtes, et ouvre sa propre déduction au verso.',
+    template: 'single',
+    days: 1,
+    landmarks: ['Premier indice', 'Deuxième indice', 'Troisième indice'],
+    faces: (day, symbol, _track, clues) => [
+      inquiryRecto(day, symbol, (i) => ({ text: [landmarkTag(clues[i])], effect: effect('gives', 'landmark', clues[i].id, '') })),
+      [
+        withEffects(
+          {
+            ...createBlock('consequences', { title: 'Ce que tu as compris' }),
+            children: [
+              createBlock('list', {
+                items: [
+                  ...clues.map((clue) => rich('Si tu as ', landmarkTag(clue), ' : ce que cet indice révèle.')),
+                  rich('Si tu as ', landmarkTag(clues[0]), ' et ', landmarkTag(clues[1]), " : ce qu'ils prouvent ensemble."),
+                  text("Si tu n'as aucun indice : ce que cela coûte."),
+                ].map((item) => ({ text: item, sub: [] })),
+              }),
+            ],
+          },
+          ...clues.map((clue) => effect('requires', 'landmark', clue.id, '')),
+        ),
         step('Et maintenant ?', paragraph('Ce que le héros fait de sa découverte.')),
         ...dayEnd(day),
       ],
@@ -386,26 +428,41 @@ export function daySkeleton(id: SkeletonId): DaySkeleton {
   return skeleton;
 }
 
-/** The track a skeleton declares: « Confiance », then « Confiance 2 » when the pack already has one. */
-function skeletonTrack(pack: Pack, { name, boxes }: { name: string; boxes: number }): TrackData {
-  const taken = new Set(pack.data.tracks.map((t) => t.name));
+/** A name no other element has: « Confiance », then « Confiance 2 ». */
+function freeName(taken: { name: string }[], name: string): string {
   let free = name;
-  for (let n = 2; taken.has(free); n++) free = `${name} ${n}`;
-  return { id: newId(), name: free, boxes, countdown: false };
+  for (let n = 2; taken.some((t) => t.name === free); n++) free = `${name} ${n}`;
+  return free;
 }
 
-/** Adds a day sheet from a skeleton, its days following the pack's last day, with the track it declares. */
+/** The quest flap with a titled group of boxes, one per landmark, after what it holds. */
+const withBoxes = (flap: Sheet, title: string, landmarks: Landmark[]): Sheet => ({
+  ...flap,
+  faces: flap.faces.map((face, i) =>
+    i === 0
+      ? { ...face, blocks: [...face.blocks, createBlock('sectionTitle', { text: title }), ...landmarks.map((l) => createBlock('checkbox', { ref: { kind: 'landmark', id: l.id }, label: '' }))] }
+      : face,
+  ),
+});
+
+/** Adds a day sheet from a skeleton, its days following the pack's last day, with the track or the landmarks it declares. */
 export function addSkeletonSheet(pack: Pack, id: SkeletonId): { pack: Pack; sheet: Sheet } {
   const skeleton = daySkeleton(id);
   const lastDay = Math.max(0, ...pack.sheets.filter((s) => s.role === 'day').flatMap((s) => s.days));
   const first = lastDay + 1;
   const days = Array.from({ length: skeleton.days }, (_, i) => first + i);
   const sheet = createSheet(skeleton.template, 'day', days);
-  const track = skeletonTrack(pack, skeleton.track ?? { name: '', boxes: 1 });
+  const track: TrackData = { id: newId(), name: freeName(pack.data.tracks, skeleton.track?.name ?? ''), boxes: skeleton.track?.boxes ?? 1, countdown: false };
+  const landmarks: Landmark[] = (skeleton.landmarks ?? []).map((name) => ({ id: newId(), name: freeName(pack.data.landmarks, name), reminder: '', removable: false }));
   // The pack's first defeat encart; none declared yet: no badge, rather than one that points nowhere.
-  fill(sheet, skeleton.faces(first, pack.data.defeats[0]?.symbol ?? '', track));
-  const data = skeleton.track ? { ...pack.data, tracks: [...pack.data.tracks, track] } : pack.data;
-  return { pack: addSheet({ ...pack, data }, sheet), sheet };
+  fill(sheet, skeleton.faces(first, pack.data.defeats[0]?.symbol ?? '', track, landmarks));
+  const data = {
+    ...pack.data,
+    tracks: skeleton.track ? [...pack.data.tracks, track] : pack.data.tracks,
+    landmarks: [...pack.data.landmarks, ...landmarks],
+  };
+  const questFlap = landmarks.length ? withBoxes(pack.questFlap, `Indices du jour ${first}`, landmarks) : pack.questFlap;
+  return { pack: addSheet({ ...pack, data, questFlap }, sheet), sheet };
 }
 
 const fill = (sheet: Sheet, faces: Block[][]) => sheet.faces.forEach((face, i) => (face.blocks = faces[i] ?? []));

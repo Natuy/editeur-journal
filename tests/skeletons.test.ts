@@ -17,6 +17,7 @@ describe('day skeletons', () => {
       'Trois jours en double page',
       'Dernier jour',
       'Enquête',
+      'Indices distincts',
       'Dialogue',
       'Voyage',
       'Énigme',
@@ -84,6 +85,16 @@ describe('day skeletons', () => {
       };
       sheet.faces.forEach((f) => f.blocks.forEach(visit));
     }
+  });
+
+  it('gives each clue of the inquiry variant a landmark, with its box on the quest flap', () => {
+    const first = addSkeletonSheet(createPack(), 'inquiryCluesDay').pack;
+    const { pack } = addSkeletonSheet(first, 'inquiryCluesDay');
+    expect(pack.data.landmarks.map((l) => l.name)).toEqual(['Premier indice', 'Deuxième indice', 'Troisième indice', 'Premier indice 2', 'Deuxième indice 2', 'Troisième indice 2']);
+    const boxes = pack.questFlap.faces[0].blocks.filter((b): b is BlockOf<'checkbox'> => b.type === 'checkbox');
+    expect(boxes.map((b) => b.params.ref?.id)).toEqual(pack.data.landmarks.map((l) => l.id));
+    expect(checkFace(pack.questFlap.faces[0], surfaceOf(pack.questFlap, 0))).toEqual([]);
+    expect(pack.data.tracks).toEqual([]);
   });
 
   it('declares the track an inquiry or a dialogue follows, under a free name', () => {
