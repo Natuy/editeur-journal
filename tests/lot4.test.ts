@@ -65,7 +65,12 @@ describe('step map', () => {
         const c = code(cell);
         got[col] = got[col] && got[col] !== c ? `${got[col]}+${c}` : c;
       }
-      const want = Object.fromEntries(Object.entries(r[1]).map(([k, v]) => [k, DICE[v] ?? COMBAT[v] ?? v]));
+      const want: Record<string, string> = Object.fromEntries(Object.entries(r[1]).map(([k, v]) => [k, DICE[v] ?? COMBAT[v] ?? v]));
+      // Decided against the prototype: the +2 of a searched gallery is written on the night list, which counts it. The steps no longer repeat it.
+      if (label === 'Fatigue') {
+        Object.assign(want, { 6: 'f:+2', 7: 'f:+2' });
+        delete want[8];
+      }
       expect(got, label).toEqual(want);
     }
     // No row the prototype does not have.

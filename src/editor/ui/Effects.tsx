@@ -1,6 +1,6 @@
 /** « Effets » tab: what a step (or consequences, or night) gives, consumes or requires. */
 import { EFFECT_TYPES } from '../../model/catalog';
-import { conditionChoices, conditionLabel, conditionValue, effectSummary } from '../../model/balance';
+import { conditionChoices, conditionLabel, conditionValue, effectSummary, enemiesAfter, enemyOf } from '../../model/balance';
 import { EFFECT_TARGET_LABELS, EFFECT_VERB_LABELS, EFFECT_VERB_SYMBOLS, effectTargetName, effectTargets } from '../../model/data';
 import { declaredEffects, optionName, readChecks } from '../../model/effects';
 import { compareEffects, differenceKey, effectSentences } from '../../model/effectText';
@@ -9,7 +9,7 @@ import { toPlain } from '../../model/richtext';
 import { EFFECT_VERBS, type Block, type BlockOf, type Effect, type EffectTargetKind, type Pack } from '../../model/types';
 import * as actions from '../actions';
 import { campaignIndexOf, useStore } from '../store';
-import { CombatEditor } from './CombatEditor';
+import { CombatEditor, FightLinkSelect } from './CombatEditor';
 
 const targetKey = (t: Effect['target']) => `${t.kind}|${t.id}|${t.outcome ?? ''}|${t.pack ?? ''}`;
 
@@ -231,6 +231,7 @@ export function TextLinkOfBlock({ block, pack }: { block: Block; pack: Pack }) {
 function ChoiceEffects({ block, pack }: { block: BlockOf<'choice'>; pack: Pack }) {
   const step = findBlock(pack, block.id)?.parent;
   const stepEffects = step?.effects ?? [];
+  const enemies = enemiesAfter(pack, block.id);
   return (
     <div class="effects">
       <p class="muted small">
@@ -249,6 +250,9 @@ function ChoiceEffects({ block, pack }: { block: BlockOf<'choice'>; pack: Pack }
             set={(next, field) => actions.setOptionEffects(block.id, i, next, field)}
           />
           <TextLink holder={block} option={i} pack={pack} />
+          {enemies.map((e) => (
+            <FightLinkSelect key={e.id} choice={block} index={i} enemy={e.id} label={`« ${enemyOf(e, pack.data).name} »`} />
+          ))}
           {stepEffects.length > 0 && (
             <select
               class="option-move"

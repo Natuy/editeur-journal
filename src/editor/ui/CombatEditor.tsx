@@ -1,12 +1,14 @@
 /**
- * The fight of a Bloc ennemi, declared in its « Effets » tab: the attack
- * (2d6 + characteristic ≥ threshold, damage), the landmark variant, the
- * preparation, and what each row of the intention table does. The printed
- * text stays free; « Remplir d'après le texte » proposes a declaration.
+ * The fight of a Bloc ennemi, declared in its « Effets » tab: when it takes
+ * place, the attack (2d6 + characteristic ≥ threshold, damage), the landmark
+ * variant, the preparation, and what each row of the intention table does.
+ * It is read in the printed text as the author types (see followCombat); a
+ * value set here by hand is kept.
  */
 import type { ComponentChildren } from 'preact';
-import { parseRange, proposeCombat } from '../../model/balance';
-import type { BlockOf, EnemyCombat, IntentEffect, Pack, ResultRow } from '../../model/types';
+import { combatFollowsText, enemyOf, optionsBefore, parseRange, proposeCombat } from '../../model/balance';
+import { optionName } from '../../model/effects';
+import type { BlockOf, EnemyCombat, FightLink, IntentEffect, Pack, ResultRow } from '../../model/types';
 import { toPlain } from '../../model/richtext';
 import * as actions from '../actions';
 import { STATS } from '../suggestions';
@@ -31,6 +33,74 @@ function Num({ label, value, onChange, min = 0, max = 99 }: { label: string; val
 
 function Row({ children }: { children: ComponentChildren }) {
   return <div class="combat-row">{children}</div>;
+}
+
+/** Whether one option of a Choix leads to the fight: no, yes, or on the outcome of its test. */
+export function FightLinkSelect({ choice, index, enemy, label }: { choice: BlockOf<'choice'>; index: number; enemy: string; label: string }) {
+  const option = choice.params.options[index];
+  const link = option.fights?.find((f) => f.enemy === enemy);
+  const key = (c: FightLink['condition']) => (c ? `${c.kind}|${c.stat}|${c.nd}` : 'yes');
+  const tests = option.text.flatMap((t) => (t.type === 'test' ? [t] : []));
+  const links: { link: FightLink; label: string }[] = [
+    { link: { enemy }, label: 'mène au combat' },
+    ...tests.flatMap(({ stat, nd }) => [
+      { link: { enemy, condition: { kind: 'testFailure' as const, stat, nd } }, label: `mène au combat si échec : ${stat} ND ${nd}` },
+      { link: { enemy, condition: { kind: 'testSuccess' as const, stat, nd } }, label: `mène au combat si réussite : ${stat} ND ${nd}` },
+    ]),
+  ];
+  if (link && !links.some((l) => key(l.link.condition) === key(link.condition))) links.push({ link, label: "mène au combat (test absent de l'option)" });
+  return (
+    <label class="combat-link">
+      {label}
+      <select value={link ? key(link.condition) : ''} onChange={(e) => actions.setOptionFight(choice.id, index, enemy, links.find((l) => key(l.link.condition) === e.currentTarget.value)?.link)}>
+        <option value="">n'y mène pas</option>
+        {links.map((l) => (
+          <option key={key(l.link.condition)} value={key(l.link.condition)}>
+            {l.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** When the fight takes place: always, if the player does not avoid it, or through the options of the Choix before it. */
+function CombatWhen({ block, pack }: { block: BlockOf<'enemy'>; pack: Pack }) {
+  const options = optionsBefore(pack, block.id);
+  const through = options.some((o) => o.choice.params.options[o.index].fights?.some((f) => f.enemy === block.id));
+  return (
+    <>
+      <h4>Quand a-t-il lieu ?</h4>
+      {options.map(({ choice, index }) => (
+        <FightLinkSelect key={`${choice.id}:${index}`} choice={choice} index={index} enemy={block.id} label={`« ${optionName(choice, index)} »`} />
+      ))}
+      {through ? (
+        <p class="muted small">Seulement si le joueur prend une option qui y mène.</p>
+      ) : (
+        <Row>
+          <select aria-label="Quand le combat a lieu" value={block.params.avoidable ? 'maybe' : 'always'} onChange={(e) => actions.updateBlock(block.id, { avoidable: e.currentTarget.value === 'maybe' }, 'avoidable')}>
+            <option value="always">Toujours</option>
+            <option value="maybe">Le joueur peut l'éviter</option>
+          </select>
+        </Row>
+      )}
+    </>
+  );
+}
+
+/** Under the parameters of the enemy: what the editor understood of the fight. */
+export function CombatSummary({ block, pack, onOpen }: { block: BlockOf<'enemy'>; pack: Pack; onOpen: () => void }) {
+  const { attack, undeclared } = enemyOf(block, pack.data);
+  return (
+    <p class="muted small">
+      {attack
+        ? `Combat compris : 2d6 + ${attack.stat} ≥ ${attack.threshold}, ${attack.damage} dégât${attack.damage > 1 ? 's' : ''}${undeclared.length ? ` ; à préciser : ${undeclared.join(', ')}` : ''}.`
+        : "Combat pas encore compris : écris l'attaque comme « 2d6 + Force ≥ 7 inflige 2 dégâts »."}{' '}
+      <button type="button" class="link" onClick={onOpen}>
+        Voir le détail
+      </button>
+    </p>
+  );
 }
 
 const NO_EFFECT: IntentEffect = { damage: 0, heal: 0, nextAttack: 0 };
@@ -58,12 +128,17 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
     <section class="combat" aria-label="Combat déclaré">
       <h3>Combat</h3>
       <p class="muted small">
-        Ce que fait le combat, déclaré à part du texte imprimé : il sert aux contrôles et à l'équilibrage (simulation du combat, PV perdus
-        jour après jour).
+        Lu dans le texte du bloc pendant que tu l'écris, pour les contrôles et l'équilibrage. Une valeur changée ici à la main est gardée.
       </p>
-      <button type="button" class="small" onClick={fill} title="Lit l'attaque, la préparation et les intentions dans le texte du bloc">
-        Remplir d'après le texte
-      </button>
+      {!p.enemy && !combatFollowsText(block) && (
+        <p class="notice-inline">
+          Certaines valeurs ne sont pas celles du texte.{' '}
+          <button type="button" class="small" onClick={fill} title="Lit l'attaque, la préparation et les intentions dans le texte du bloc">
+            Reprendre celles du texte
+          </button>
+        </p>
+      )}
+      <CombatWhen block={block} pack={pack} />
       {!combat ? (
         <p>
           <button type="button" class="small" onClick={() => setCombat({ stat: STATS[0], threshold: 7, damage: 2, variant: null, preparation: null }, 'add')}>

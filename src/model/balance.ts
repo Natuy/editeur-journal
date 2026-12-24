@@ -12,7 +12,7 @@
 import { enemyCard, enemyCount } from './enemies';
 import { ownEffects } from './hub';
 import { effectTargetName, findResource, GAME_RESOURCES } from './data';
-import { choiceOutcomes, optionName, richTexts } from './effects';
+import { choiceOutcomes, optionEnemies, optionName, richTexts } from './effects';
 import { stepNumbers } from './pack';
 import { toPlain } from './richtext';
 import { columnLabel, groupOf, stepUnits } from './stepmap';
@@ -228,6 +228,84 @@ export function proposeCombat(block: BlockOf<'enemy'>): { combat: EnemyCombat | 
   return { combat, intents, unread };
 }
 
+/**
+ * The author writes a fight once: when the text of a Bloc ennemi changes,
+ * what was declared as the text said it follows the new text; a value set
+ * by hand, or a text that cannot be read, is left alone. Returns the
+ * parameters to change with the text, if any.
+ */
+export function followCombat(before: BlockOf<'enemy'>, after: BlockOf<'enemy'>): Partial<BlockOf<'enemy'>['params']> {
+  if (after.params.enemy) return {};
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const old = proposeCombat(before);
+  const next = proposeCombat(after);
+  const out: Partial<BlockOf<'enemy'>['params']> = {};
+  const { combat, intents } = after.params;
+  const textChanged = !same([before.params.attack, before.params.preparation], [after.params.attack, after.params.preparation]);
+  if (textChanged && next.combat) {
+    const { approximate, ...declared } = combat ?? ({} as EnemyCombat);
+    if (!combat || !old.combat || sameCombat(declared, old.combat)) out.combat = approximate ? { ...next.combat, approximate } : next.combat;
+  }
+  const rows = intents.map((row, i) => {
+    const was = before.params.intents[i];
+    if (intents.length !== before.params.intents.length || (same(was.text, row.text) && was.range === row.range)) return row;
+    const read = old.intents[i];
+    const follows = parseRange(was.range) ? !was.effect || same(effectValues(was.effect), effectValues(read.effect)) : !was.state || same(was.state, read.state);
+    return follows ? next.intents[i] : row;
+  });
+  if (!same(rows, intents)) out.intents = rows;
+  return out;
+}
+
+const effectValues = (e: ResultRow['effect']) => e && [e.damage, e.heal, e.nextAttack || 0];
+const sameCombat = (a: Omit<EnemyCombat, 'approximate'>, b: EnemyCombat) => {
+  const values = (c: Omit<EnemyCombat, 'approximate'>) => [
+    c.stat,
+    c.threshold,
+    c.damage,
+    c.variant && [c.variant.landmark, c.variant.threshold, c.variant.bonusDamage],
+    c.preparation && [c.preparation.landmark, c.preparation.ifMissing, c.preparation.boxes],
+  ];
+  return JSON.stringify(values(a)) === JSON.stringify(values(b));
+};
+
+/** The declared fight is what the text says (or the text says nothing readable). */
+export function combatFollowsText(block: BlockOf<'enemy'>): boolean {
+  const read = proposeCombat(block);
+  const { combat, intents } = block.params;
+  return (
+    (!read.combat || (!!combat && sameCombat(combat, read.combat))) &&
+    intents.every((row, i) => (parseRange(row.range) ? JSON.stringify(effectValues(row.effect)) === JSON.stringify(effectValues(read.intents[i].effect)) : !read.intents[i].state || JSON.stringify(row.state) === JSON.stringify(read.intents[i].state)))
+  );
+}
+
+/** The options of the Choix read with an enemy (its step): each one may lead to its fight. */
+export function optionsBefore(pack: Pack, enemyId: string): { choice: BlockOf<'choice'>; index: number }[] {
+  const contains = (b: Block): boolean => b.id === enemyId || !!b.children?.some(contains);
+  const unit = stepUnits(pack).find((u) => u.blocks.some(contains));
+  const out: { choice: BlockOf<'choice'>; index: number }[] = [];
+  const visit = (b: Block) => {
+    if (b.type === 'choice') b.params.options.forEach((_, index) => out.push({ choice: b, index }));
+    b.children?.forEach(visit);
+  };
+  unit?.blocks.forEach(visit);
+  return out;
+}
+
+/** The enemies read with a Choix (its step): each option may lead to their fight. */
+export function enemiesAfter(pack: Pack, choiceId: string): BlockOf<'enemy'>[] {
+  const contains = (b: Block): boolean => b.id === choiceId || !!b.children?.some(contains);
+  const out: BlockOf<'enemy'>[] = [];
+  const visit = (b: Block) => {
+    if (b.type === 'enemy') out.push(b);
+    b.children?.forEach(visit);
+  };
+  stepUnits(pack)
+    .find((u) => u.blocks.some(contains))
+    ?.blocks.forEach(visit);
+  return out;
+}
+
 export interface CombatSettings {
   /** PV of the player at the start of the fight. */
   pv: number;
@@ -392,6 +470,20 @@ export function combatCost(block: BlockOf<'enemy'>, pack: Pack): Effect[] {
   return [block.params.combat?.approximate ? { ...cost, approximate: true } : cost];
 }
 
+/** What a Choix does option by option, the PV of the fights each one leads to included. */
+function choiceFlow(block: BlockOf<'choice'>, enemies: ReadonlyMap<string, BlockOf<'enemy'>>, pack: Pack): FlowItem[] {
+  const { options } = block.params;
+  if (!options.some((o) => o.fights?.length)) return effectFlow(block);
+  const outcomes = options.map((o) => [
+    ...(o.effects ?? []),
+    ...(o.fights ?? []).flatMap((f) => {
+      const enemy = enemies.get(f.enemy);
+      return enemy ? combatCost(enemy, pack).map((c): Effect => (f.condition ? { ...c, certainty: 'possible', condition: f.condition } : c)) : [];
+    }),
+  ]);
+  return [...(block.effects ?? []), toPlain(block.params.passOption).trim() ? [...outcomes, []] : outcomes];
+}
+
 /** An effect read in order, or a Choix: the effects of each option, of which the player picks one. */
 export type FlowItem = Effect | Effect[][];
 
@@ -449,7 +541,8 @@ export interface ResourceCurve {
  * gains count and every spending happens (a possible one only when the
  * player has what it takes, as in the checks). Best path: every gain,
  * only certain spendings. A Choix counts for one option only (see lowAfter
- * and highAfter). The nights add their effects, those of the
+ * and highAfter), with the fight it leads to; a fight the player may avoid
+ * is a possible loss. The nights add their effects, those of the
  * common night rows included (« +2 fatigue » on an obligatory row is certain).
  */
 export function resourceCurve(pack: Pack): ResourceCurve {
@@ -463,6 +556,14 @@ export function resourceCurve(pack: Pack): ResourceCurve {
     effects.get(group)!.push(...list);
   };
   const common = pack.nightRows.flatMap((r) => nightRowEffects(r, pack));
+  const everyBlock = [...pack.sheets, pack.folder].flatMap((s) => s.faces.flatMap((f) => f.blocks));
+  const throughOption = optionEnemies(everyBlock);
+  const enemies = new Map<string, BlockOf<'enemy'>>();
+  const collect = (b: Block) => {
+    if (b.type === 'enemy') enemies.set(b.id, b);
+    b.children?.forEach(collect);
+  };
+  everyBlock.forEach(collect);
   for (const sheet of [...pack.sheets, pack.folder]) {
     let day: number | undefined;
     for (const face of sheet.faces)
@@ -470,8 +571,9 @@ export function resourceCurve(pack: Pack): ResourceCurve {
         if (top.type === 'dayHeader') day = top.params.day;
         const group = groupOf(sheet, day);
         const visit = (b: Block) => {
-          add(group, effectFlow(b));
-          if (b.type === 'enemy') add(group, combatCost(b, pack));
+          add(group, b.type === 'choice' ? choiceFlow(b, enemies, pack) : effectFlow(b));
+          if (b.type === 'enemy' && !throughOption.has(b.id))
+            add(group, combatCost(b, pack).map((c): Effect => (b.params.avoidable ? { ...c, certainty: 'possible' } : c)));
           if (b.type === 'nightList') add(group, [...(b.params.common ? common : []), ...b.params.rows.flatMap((r) => nightRowEffects(r, pack))]);
           b.children?.forEach(visit);
         };

@@ -17,6 +17,7 @@ import {
   endBanner,
   enemy,
   gives,
+  leadsTo,
   gold,
   hint,
   hp,
@@ -161,7 +162,7 @@ function day4(): Sheet {
       para("Bastien se tient au bord d'un bassin d'eau salée, un registre ouvert, et récite le nom d'Aymar. Il ne s'arrête pas quand tu entres."),
       choice(
         [],
-        option(rich(
+        leadsTo(option(rich(
           bold('Le convaincre'),
           ' : ',
           testTag('Esprit', 9),
@@ -172,8 +173,8 @@ function day4(): Sheet {
           ', car tu lui rapportes les mots de sa mère. Réussite : il se tait et te suit. Coche ',
           lm('Bastien à tes côtés', L.bastien),
           '.',
-        ), requires(L.pacte), hubRequires('sa-promesse'), onTest(gives(L.bastien), 'testSuccess', 'Esprit', 9)),
-        option(rich(bold("L'arracher au bassin"), " : combat contre deux Salés qui se dressent pour le protéger. Victoire : Bastien s'enfuit vers la tombe. Coche 1 case d'Éveil."), { ...eveil('1'), condition: { kind: 'combatWin', enemy: sales.id } }),
+        ), requires(L.pacte), hubRequires('sa-promesse'), onTest(gives(L.bastien), 'testSuccess', 'Esprit', 9)), sales, 'Esprit', 9),
+        leadsTo(option(rich(bold("L'arracher au bassin"), " : combat contre deux Salés qui se dressent pour le protéger. Victoire : Bastien s'enfuit vers la tombe. Coche 1 case d'Éveil."), { ...eveil('1'), condition: { kind: 'combatWin', enemy: sales.id } }), sales),
       ),
     ]),
     sales,
@@ -287,7 +288,7 @@ function returnSheet(): Sheet {
     ]),
     createBlock('sectionTitle', { text: 'La première nuit' }),
     para("Si la crypte est ouverte, des Salés errent dans les Vasières. Combat contre un Salé (6 PV, même carte qu'au jour 2), ou dors au Prieuré pour l'éviter."),
-    enemy({ name: 'Salé errant', enemy: SALE, compact: true, combat: fight(7) }),
+    enemy({ name: 'Salé errant', enemy: SALE, compact: true, avoidable: true, combat: fight(7) }),
     endBanner('Nuit du retour, jour 1', NIGHT),
     nightList(LODGING, 'Où dors-tu ?'),
   ];

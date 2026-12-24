@@ -36,6 +36,17 @@ export function choiceOutcomes(block: Block): Effect[][] | undefined {
   return toPlain(block.params.passOption).trim() ? [...outcomes, []] : outcomes;
 }
 
+/** Ids of the enemies fought only through an option of a Choix, among some blocks. */
+export function optionEnemies(blocks: Block[]): Set<string> {
+  const out = new Set<string>();
+  const visit = (b: Block) => {
+    if (b.type === 'choice') for (const o of b.params.options) for (const f of o.fights ?? []) out.add(f.enemy);
+    b.children?.forEach(visit);
+  };
+  blocks.forEach(visit);
+  return out;
+}
+
 /** Every declared effect of a block, those of the options of a Choix included, whichever is picked. */
 export function declaredEffects(block: Block): Effect[] {
   return [...(block.effects ?? []), ...(choiceOutcomes(block) ?? []).flat()];

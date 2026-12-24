@@ -8,7 +8,7 @@ import { emptyData } from './data';
 import { characterFlapCopy } from './game';
 import { newId } from './ids';
 import { showRefs } from './richtext';
-import type { Block, BlockParams, BlockType, Effect, Face, HubEvent, Location, NightRow, Pack, PackData, PackType, Sheet, SheetRole, TemplateId } from './types';
+import type { Block, BlockParams, BlockType, Effect, Face, FightLink, HubEvent, Location, NightRow, Pack, PackData, PackType, Sheet, SheetRole, TemplateId } from './types';
 
 export { newId };
 
@@ -456,6 +456,18 @@ export function setOptionEffects(pack: Pack, id: string, index: number, effects:
     if (!option) return;
     if (effects.length) option.effects = clone(effects);
     else delete option.effects;
+  });
+}
+
+/** Says whether an option of a Choix leads to the fight of an enemy: undefined when it does not. */
+export function setOptionFight(pack: Pack, id: string, index: number, enemy: string, link: FightLink | undefined): Pack {
+  return produce(pack, (draft) => {
+    const block = findBlock(draft, id)?.block;
+    const option = block?.type === 'choice' ? block.params.options[index] : undefined;
+    if (!option) return;
+    const fights = [...(option.fights ?? []).filter((f) => f.enemy !== enemy), ...(link ? [link] : [])];
+    if (fights.length) option.fights = clone(fights);
+    else delete option.fights;
   });
 }
 

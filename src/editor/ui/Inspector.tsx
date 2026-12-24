@@ -1,7 +1,7 @@
 /** Parameter panel: the selected component, or the sheet, or the pack. */
 import { declaredEffects } from '../../model/effects';
 import { sameNameEnemy } from '../../model/enemies';
-import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS } from '../../model/catalog';
+import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS, type Field } from '../../model/catalog';
 import { DATA_SECTIONS, refName } from '../../model/data';
 import { allSheets, faceName, findBlock, packFormat, parseDays, PACK_TYPE_LABELS, ROLE_LABELS, SHEET_ROLES, sheetLabel, stepNumbers, technicalSheetText } from '../../model/pack';
 import { toPlain } from '../../model/richtext';
@@ -12,6 +12,7 @@ import { addDefeatFromLibrary, exportGame, importGame, library, publishPackEchoe
 import { LIBRARY_TYPES } from '../../model/library';
 import { getGame } from '../../model/game';
 import { campaignIndexOf, useStore } from '../store';
+import { CombatSummary } from './CombatEditor';
 import { EffectsEditor, TextLinkOfBlock } from './Effects';
 import { PackCampaignFields } from './Campaign';
 import { FieldEditor, ListField, NumberField, RefTextField, TextField, visibleFields } from './Fields';
@@ -81,6 +82,35 @@ function BlockSize({ block, faceId }: { block: Block; faceId: string }) {
   );
 }
 
+function BlockFields({ fields, block }: { fields: Field[]; block: Block }) {
+  const params = block.params as Record<string, unknown>;
+  return (
+    <>
+      {visibleFields(fields, params).map((field) => (
+        <FieldEditor
+          key={field.key}
+          field={field}
+          value={params[field.key]}
+          onChange={(value, fieldKey) => actions.updateBlock(block.id, { [field.key]: value }, fieldKey)}
+        />
+      ))}
+    </>
+  );
+}
+
+/** The settings seldom needed, folded unless the block uses one. */
+function RareFields({ fields, block, pack }: { fields: Field[]; block: Block; pack: Pack }) {
+  const params = block.params as Record<string, unknown>;
+  const [open, setOpen] = useState(() => visibleFields(fields, params).some((f) => f.rare!(params)));
+  return (
+    <details class="rare-fields" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Réglages rares</summary>
+      {block.type === 'enemy' && <EnemyLink block={block} pack={pack} />}
+      <BlockFields fields={fields} block={block} />
+    </details>
+  );
+}
+
 function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
   const def = CATALOG[block.type];
   const loc = findBlock(pack, block.id)!;
@@ -88,7 +118,6 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
   const [tab, setTab] = useState<'params' | 'effects'>('params');
   const hasEffects = EFFECT_TYPES.includes(block.type);
   const effectsTab = hasEffects && tab === 'effects';
-  const params = block.params as Record<string, unknown>;
   return (
     <section class="panel" aria-label={`Paramètres : ${def.label}`}>
       <header class="panel-head">
@@ -143,15 +172,9 @@ function BlockPanel({ block, pack }: { block: Block; pack: Pack }) {
         <div key={block.id}>
           {def.note && <p class="muted small">{def.note}</p>}
           <p class="muted small">Astuce : double-clique sur un texte de la face pour l'écrire directement dans la page.</p>
-          {block.type === 'enemy' && <EnemyLink block={block} pack={pack} />}
-          {visibleFields(def.fields, params).map((field) => (
-            <FieldEditor
-              key={field.key}
-              field={field}
-              value={params[field.key]}
-              onChange={(value, fieldKey) => actions.updateBlock(block.id, { [field.key]: value }, fieldKey)}
-            />
-          ))}
+          <BlockFields fields={def.fields.filter((f) => !f.rare)} block={block} />
+          {def.fields.some((f) => f.rare) && <RareFields fields={def.fields.filter((f) => f.rare)} block={block} pack={pack} />}
+          {block.type === 'enemy' && <CombatSummary block={block} pack={pack} onOpen={() => setTab('effects')} />}
           <TextLinkOfBlock block={block} pack={pack} />
         </div>
       )}

@@ -34,6 +34,8 @@ interface FieldBase {
   label: string;
   /** Shown only when this returns true for the current values. */
   when?: (values: Record<string, unknown>) => boolean;
+  /** A setting seldom needed, folded under « Réglages rares »; returns true when the current values use it (the group opens unfolded). */
+  rare?: (values: Record<string, unknown>) => boolean;
 }
 
 export type Field = FieldBase &
@@ -348,18 +350,19 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     label: 'Bloc ennemi',
     family: 'Combat',
     fields: [
-      { kind: 'data', key: 'enemy', label: 'Ennemi déclaré (renvoi)', source: 'enemies', none: 'Aucun : carte saisie ici' },
-      { kind: 'boolean', key: 'compact', label: 'Rappel court : nom et PV, « même carte qu’au jour… »', when: (v) => !!v.enemy },
-      { kind: 'text', key: 'name', label: 'Nom (avec un renvoi : vide pour le nom déclaré)' },
+      { kind: 'data', key: 'enemy', label: 'Ennemi déclaré (renvoi)', source: 'enemies', none: 'Aucun : carte saisie ici', rare: (v) => !!v.enemy },
+      { kind: 'boolean', key: 'compact', label: 'Rappel court : nom et PV, « même carte qu’au jour… »', when: (v) => !!v.enemy, rare: (v) => !!v.compact },
+      { kind: 'text', key: 'name', label: 'Nom', when: (v) => !v.enemy },
+      { kind: 'text', key: 'name', label: "Nom (vide : celui de l'ennemi déclaré)", when: (v) => !!v.enemy },
       { kind: 'number', key: 'hp', label: 'PV', min: 1, max: 60, when: (v) => !v.enemy },
-      { kind: 'number', key: 'count', label: "Nombre d'ennemis (une piste de PV chacun)", min: 1, max: 9 },
-      { kind: 'number', key: 'countMax', label: 'Nombre sous condition (0 : aucun)', min: 0, max: 9 },
-      { kind: 'text', key: 'countCondition', label: 'Condition', placeholder: 'Camp alerté', when: (v) => Number(v.countMax) > Number(v.count ?? 1) },
-      { kind: 'text', key: 'groupNote', label: 'Mention sous les PV (groupe)', placeholder: 'Une intention par bandit debout.' },
-      { kind: 'richlist', key: 'preparation', label: 'Lignes de préparation (facultatives)', itemLabel: 'Ligne', when: (v) => !v.enemy },
+      { kind: 'number', key: 'count', label: "Nombre d'ennemis (une piste de PV chacun)", min: 1, max: 9, rare: (v) => Number(v.count ?? 1) > 1 },
+      { kind: 'number', key: 'countMax', label: 'Nombre sous condition (0 : aucun)', min: 0, max: 9, rare: (v) => !!v.countMax },
+      { kind: 'text', key: 'countCondition', label: 'Condition', placeholder: 'Camp alerté', when: (v) => Number(v.countMax) > Number(v.count ?? 1), rare: () => true },
+      { kind: 'text', key: 'groupNote', label: 'Mention sous les PV (groupe)', placeholder: 'Une intention par bandit debout.', rare: (v) => !!v.groupNote },
+      { kind: 'richlist', key: 'preparation', label: 'Lignes de préparation (facultatives)', itemLabel: 'Ligne', when: (v) => !v.enemy, rare: (v) => (v.preparation as unknown[]).length > 0 },
       { kind: 'richtext', key: 'attack', label: 'Ton attaque : seuil, dégâts et variantes', placeholder: '2d6 + Force ≥ 7 inflige 2 dégâts.', when: (v) => !v.enemy },
-      { kind: 'text', key: 'intentDie', label: "Dé d'intention", placeholder: '1d6', when: (v) => !v.enemy },
-      { kind: 'text', key: 'intentNote', label: 'Après « Son intention »', placeholder: 'à lancer après ton attaque', when: (v) => !v.enemy },
+      { kind: 'text', key: 'intentDie', label: "Dé d'intention", placeholder: '1d6', when: (v) => !v.enemy, rare: (v) => String(v.intentDie).trim() !== '1d6' },
+      { kind: 'text', key: 'intentNote', label: 'Après « Son intention »', placeholder: 'à lancer après ton attaque', when: (v) => !v.enemy, rare: () => false },
       {
         kind: 'list',
         when: (v) => !v.enemy,

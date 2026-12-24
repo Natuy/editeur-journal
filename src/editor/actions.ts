@@ -2,6 +2,7 @@
  * Editor actions. Every change of the pack goes through `apply`, which
  * checks the placement rules, records the undo step and marks the pack dirty.
  */
+import { followCombat } from '../model/balance';
 import { declareEnemy } from '../model/enemies';
 import { TEMPLATES, type FormatId } from '../config/formats';
 import { createSkeletonSheet, type SkeletonId } from '../model/skeletons';
@@ -13,7 +14,7 @@ import { correctQuantity, writeEffects, type QuantityPlace } from '../model/effe
 import { newId } from '../model/ids';
 import { linkBlock, linkData, refIndex } from '../model/refs';
 import { setText, type TextEntry, type TextValue } from '../model/texts';
-import type { Block, BlockType, DataRef, Effect, Pack, PackData, PackType, ReplacementCondition, SheetRole, TemplateId } from '../model/types';
+import type { Block, BlockType, DataRef, Effect, FightLink, Pack, PackData, PackType, ReplacementCondition, SheetRole, TemplateId } from '../model/types';
 import { revokeAll, type AssetMap } from './assets';
 import { campaignIndexOf, getState, pack, PANEL_WIDTH, saveLayout, setState, type ViewRef } from './store';
 
@@ -327,7 +328,15 @@ export function moveBlockTo(id: string, at: ops.InsertPosition): void {
 
 /** Changes parameters of a block; the « §N » and « jour N » written in its texts become renvois. */
 export function updateBlock(id: string, patch: Record<string, unknown>, field: string): void {
-  apply(linkRefs(ops.updateParams(pack(), id, patch), id), `${id}:${field}`);
+  let next = linkRefs(ops.updateParams(pack(), id, patch), id);
+  // The declared fight of an enemy follows its text.
+  const before = ops.findBlock(pack(), id)?.block;
+  const after = ops.findBlock(next, id)?.block;
+  if (before?.type === 'enemy' && after?.type === 'enemy') {
+    const follow = followCombat(before, after);
+    if (Object.keys(follow).length) next = ops.updateParams(next, id, follow);
+  }
+  apply(next, `${id}:${field}`);
 }
 
 /**
@@ -517,6 +526,11 @@ export function setEffects(id: string, effects: Effect[], field: string): void {
 
 export function setOptionEffects(id: string, option: number, effects: Effect[], field: string): void {
   apply(ops.setOptionEffects(pack(), id, option, effects), `${id}:options:${option}:effects:${field}`);
+}
+
+/** Says whether an option of a Choix leads to a fight. */
+export function setOptionFight(id: string, option: number, enemy: string, link: FightLink | undefined): void {
+  apply(ops.setOptionFight(pack(), id, option, enemy, link));
 }
 
 /** The effects of a block, or of one option of a Choix. */

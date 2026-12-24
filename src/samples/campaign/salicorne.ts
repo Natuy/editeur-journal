@@ -367,7 +367,7 @@ function locationSheets(map: Sheet): Sheet[] {
               ),
             ],
             [gives(L.ysolde)],
-          ,
+          ),
         } as Block,
       ],
       [list(rich('Ysolde avance 5 or sur la récompense si tu as ', lm('Promesse à Ysolde', L.ysolde), ' (une seule fois).'), rich('Si tu as ', crossEchoRef('Bastien', 'sauvé', VARLET.title, VARLET.id, 'va-bastien'), ' et ', own('Crypte des Varlet', 'scellée', 'sa-crypte'), ', Ysolde te jure une dette : écris « Dette des Varlet » dans tes notes.'))],

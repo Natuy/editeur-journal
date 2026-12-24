@@ -1711,7 +1711,7 @@
                       "kind": "resource",
                       "id": "game:fatigue"
                     },
-                    "quantity": "+2 à +4",
+                    "quantity": "+2",
                     "certainty": "possible"
                   },
                   {
@@ -2020,7 +2020,7 @@
                       "kind": "resource",
                       "id": "game:fatigue"
                     },
-                    "quantity": "+2 à +4",
+                    "quantity": "+2",
                     "certainty": "possible"
                   },
                   {
@@ -2270,15 +2270,6 @@
                 ],
                 "effects": [
                   {
-                    "verb": "gives",
-                    "target": {
-                      "kind": "resource",
-                      "id": "game:fatigue"
-                    },
-                    "quantity": "+2",
-                    "certainty": "possible"
-                  },
-                  {
                     "verb": "consumes",
                     "target": {
                       "kind": "resource",
@@ -2413,7 +2404,8 @@
                       "ifMissing": true,
                       "boxes": 2
                     }
-                  }
+                  },
+                  "avoidable": true
                 },
                 "children": []
               },

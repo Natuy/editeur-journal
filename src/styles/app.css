@@ -1491,6 +1491,21 @@ button.primary {
   font-size: 0.88rem;
   margin: 0.7rem 0 0.25rem;
 }
+.rare-fields {
+  border-top: 1px solid var(--ui-line);
+  margin: 0.6rem 0;
+  padding-top: 0.4rem;
+}
+.rare-fields summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.3rem 0;
+}
+.combat-link {
+  display: block;
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
 .combat-row {
   display: flex;
   flex-wrap: wrap;

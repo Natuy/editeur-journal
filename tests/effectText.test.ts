@@ -119,7 +119,7 @@ describe('writing the effects in the text', () => {
     const next = writeEffects(pack, c.id, 0, effects);
     expect(optionText(next, c.id)).toBe('Pousse la porte : Test Force ND 8. Si tu réussis, coche Ami et gagne 3 or. +1 fatigue et perds 2 PV.');
     const after = compareEffects(next, findBlock(next, c.id)!.block, 0);
-    expect(after).toEqual({ toDeclare: [], differing: [], toWrite: [] });
+    expect(after).toEqual({ toDeclare: [], differing: [], toWrite: [], dismissed: 0 });
     // Without the declarations, the sentence gives them back.
     expect(readTexts(next, findBlock(next, c.id)!.block, 0).map((m) => m.effect)).toEqual(effects);
   });
