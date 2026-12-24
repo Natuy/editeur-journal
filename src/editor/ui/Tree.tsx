@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks';
 import { TEMPLATES } from '../../config/formats';
 import { hubGroups, sheetEvent, sheetLabel } from '../../model/pack';
-import { DAY_SKELETONS } from '../../model/skeletons';
+import { DAY_SKELETONS, SKELETON_GROUPS } from '../../model/skeletons';
 import { numberLabel } from '../../render/context';
 import type { Sheet } from '../../model/types';
 import * as actions from '../actions';
@@ -120,23 +120,30 @@ function SkeletonMenu() {
         + Feuille de jours {open ? '▴' : '▾'}
       </button>
       {open && (
-        <ul id="skeleton-menu" class="skeleton-menu" aria-label="Squelettes de jours" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
-          {DAY_SKELETONS.map((skeleton) => (
-            <li key={skeleton.id}>
-              <button
-                type="button"
-                class="skeleton-item"
-                onClick={() => {
-                  setOpen(false);
-                  actions.addSkeletonSheet(skeleton.id);
-                }}
-              >
-                <strong>{skeleton.label}</strong>
-                <small>{skeleton.description}</small>
-              </button>
-            </li>
+        <div id="skeleton-menu" class="skeleton-menu" role="group" aria-label="Squelettes de jours" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+          {SKELETON_GROUPS.map((group) => (
+            <section key={group}>
+              <h4>{group}</h4>
+              <ul>
+                {DAY_SKELETONS.filter((skeleton) => skeleton.group === group).map((skeleton) => (
+                  <li key={skeleton.id}>
+                    <button
+                      type="button"
+                      class="skeleton-item"
+                      onClick={() => {
+                        setOpen(false);
+                        actions.addSkeletonSheet(skeleton.id);
+                      }}
+                    >
+                      <strong>{skeleton.label}</strong>
+                      <small>{skeleton.description}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </>
   );
@@ -167,7 +174,7 @@ function AddSheets() {
           <SkeletonMenu />
           {type === 'expedition' && (
             <>
-              <button type="button" class="small" title="Feuille double page jouée de retour au hub" onClick={() => actions.addSheet('double', 'return')}>
+              <button type="button" class="small" title="Feuille double page jouée de retour au hub" onClick={() => actions.addReturnSheet()}>
                 + Retour
               </button>
               <button

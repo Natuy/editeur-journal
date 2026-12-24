@@ -5,7 +5,7 @@
 import { followCombat } from '../model/balance';
 import { declareEnemy } from '../model/enemies';
 import { TEMPLATES, type FormatId } from '../config/formats';
-import { createSkeletonSheet, type SkeletonId } from '../model/skeletons';
+import { addEventSkeleton, addReturnSkeleton, addSkeletonSheet as withSkeletonSheet, type SkeletonId } from '../model/skeletons';
 import { CATALOG } from '../model/catalog';
 import { commit, initHistory, redo as redoHistory, undo as undoHistory } from '../model/history';
 import * as ops from '../model/pack';
@@ -409,9 +409,8 @@ export function addSheet(template: TemplateId, role: SheetRole = 'day'): void {
 
 /** A day sheet built from a predefined skeleton (« Jour simple », « Grande journée »…). */
 export function addSkeletonSheet(id: SkeletonId): void {
-  const p = pack();
-  const sheet = createSkeletonSheet(p, id);
-  if (apply(ops.addSheet(p, sheet))) showView({ sheetId: sheet.id, view: 0 });
+  const { pack: next, sheet } = withSkeletonSheet(pack(), id);
+  if (apply(next)) showView({ sheetId: sheet.id, view: 0 });
 }
 
 /** Hub: a new location (declared in the pack data) with its sheet. */
@@ -422,7 +421,13 @@ export function addLocationSheet(): void {
 
 /** Hub: a new dated event (declared in the pack data) with its sheet. */
 export function addEventSheet(): void {
-  const { pack: next, sheet } = ops.addEvent(pack());
+  const { pack: next, sheet } = addEventSkeleton(pack());
+  if (apply(next)) showView({ sheetId: sheet.id, view: 0 });
+}
+
+/** Expedition: the return to the hub, with its components placed. */
+export function addReturnSheet(): void {
+  const { pack: next, sheet } = addReturnSkeleton(pack());
   if (apply(next)) showView({ sheetId: sheet.id, view: 0 });
 }
 
