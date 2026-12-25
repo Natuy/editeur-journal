@@ -133,7 +133,7 @@ async function walk(browser, formatName) {
   const screen = async (name, { faces = false, on = page } = {}) => {
     current = name;
     await on.waitForTimeout(300); // Measures and zoom settle.
-    const file = path.join(dir, `${String(shots.length + 1).padStart(2, '0')}-${name.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()}.png`);
+    const file = path.join(dir, `${String(shots.length + 1).padStart(2, '0')}-${name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w]+/g, '-').toLowerCase()}.png`);
     await on.screenshot({ path: file });
     shots.push({ name, file });
     const found = await on.evaluate(inspect, { touch: !!format.touch, faces, TOUCH_MIN, FACE_MIN });

@@ -2185,3 +2185,27 @@ button.primary {
   max-width: 100%;
   overflow-x: auto;
 }
+/* Same room for the finger in the generated pages, the narrow buttons included. */
+.app--compact .page :is(button:not(.link), select, summary, input:not([type='checkbox'], [type='radio'])) {
+  min-height: 2.7rem;
+}
+.app--compact .page summary {
+  align-content: center;
+}
+.app--compact .page input[type='checkbox'] {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+.app--compact .text-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.7rem;
+}
+.app--compact .rt-tools {
+  flex-wrap: wrap;
+}
+.app--compact .rt-tools button,
+.app--compact .tree .tree-campaign-remove {
+  min-width: 2.7rem;
+}
