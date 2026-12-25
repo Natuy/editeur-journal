@@ -2017,3 +2017,171 @@ button.primary {
   margin: 12px 0 4px;
   font-size: 13px;
 }
+
+/* ---- Compact layout: one pane at a time, tabs at the bottom (compact.ts) ---- */
+.app.app--compact {
+  grid-template: 'top' auto 'pane' minmax(0, 1fr) 'bar' auto / minmax(0, 1fr);
+  height: 100dvh;
+}
+/* The panes share one place; hidden, they keep their size and their scroll. */
+.app--compact > .left,
+.app--compact > .center,
+.app--compact > .right,
+.app--compact > .palette {
+  grid-area: pane;
+  border: 0;
+}
+.app--compact > .left,
+.app--compact > .center,
+.app--compact > .right,
+.app--compact:not(.app--pane-faces) > .palette {
+  visibility: hidden;
+}
+.app--pane-tree > .left,
+.app--pane-faces > .center,
+.app--pane-panel > .right {
+  visibility: visible;
+}
+.app--compact .tree-toggle,
+.app--compact .resizer,
+.app--compact .grip,
+.app--compact .palette-hint,
+.app--compact .checks-word,
+.app--compact .menu-list kbd {
+  display: none;
+}
+.app--compact.app--play > .toolbar {
+  display: none;
+}
+
+/* Bottom bar */
+.compact-bar {
+  grid-area: bar;
+  border-top: 1px solid var(--ui-line-dark);
+}
+.pane-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pane-tabs button {
+  min-height: 3.2rem;
+  padding: 0 0.4rem;
+  border: 0;
+  border-top: 3px solid transparent;
+  background: transparent;
+  color: var(--ui-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane-tabs button[aria-current] {
+  border-top-color: var(--ui-focus);
+  font-weight: 700;
+}
+.selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+}
+.selection-bar strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selection-bar button {
+  flex: none;
+  min-width: 2.7rem;
+  min-height: 2.7rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ui-ink);
+}
+.app--compact .notice {
+  bottom: 7.5rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+}
+
+/* Toolbar: on two lines when one is not enough. */
+.app--compact .toolbar {
+  flex-wrap: wrap;
+  gap: 0.4rem 0.5rem;
+  padding: 0.4rem 0.6rem;
+}
+.app--compact .toolbar h1 {
+  flex-basis: 9rem;
+}
+.app--compact .toolbar-group--file {
+  order: 1;
+}
+.app--compact .menu-list {
+  max-width: calc(100vw - 1.2rem);
+  max-height: 70dvh;
+  overflow: auto;
+}
+
+/* Room for the finger. Only the interface: the faces keep the charter. */
+.app--compact .toolbar button,
+.app--compact .toolbar select,
+.app--compact .tree button,
+.app--compact .tree select,
+.app--compact .tree summary,
+.app--compact .palette button,
+.app--compact .palette-toggle,
+.app--compact .panel button:not(.link),
+.app--compact .panel summary {
+  min-height: 2.7rem !important;
+}
+.app--compact .tree summary,
+.app--compact .panel summary {
+  align-content: center;
+}
+.app--compact .panel button.icon {
+  min-width: 2.7rem;
+}
+.app--compact .tree {
+  padding-top: 0.75rem;
+}
+/* Under 16 px, an iPhone zooms in on the field that takes the focus. */
+.app--compact .panel :is(input, select, textarea, .rt-input),
+.app--compact .page :is(input, select, textarea),
+.app--compact .dialog input {
+  font-size: 16px;
+}
+.app--compact .panel :is(input:not([type='checkbox']), select) {
+  min-height: 2.7rem;
+}
+.app--compact .panel input[type='checkbox'] {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+/* Generated pages */
+.app--compact .canvas,
+.app--compact .page {
+  padding: 0.6rem 0.6rem 2rem;
+}
+.app--compact :is(.checks, .text-page, .balance, .landmark-graph) {
+  padding: 0.9rem 0.8rem;
+}
+.app--compact .issue button {
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem 0.6rem;
+}
+.app--compact .issue-message {
+  grid-column: 1 / -1;
+}
+.app--compact .canvas .face {
+  touch-action: manipulation;
+}
+.app--compact .bal-table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}

@@ -16,7 +16,7 @@ import { linkBlock, linkData, refIndex } from '../model/refs';
 import { setText, type TextEntry, type TextValue } from '../model/texts';
 import type { Block, BlockType, DataRef, Effect, FightLink, Pack, PackData, PackType, ReplacementCondition, SheetRole, TemplateId } from '../model/types';
 import { revokeAll, type AssetMap } from './assets';
-import { campaignIndexOf, getState, pack, PANEL_WIDTH, saveLayout, setState, type ViewRef } from './store';
+import { campaignIndexOf, getState, pack, PANEL_WIDTH, saveLayout, setState, type Pane, type ViewRef } from './store';
 
 let noticeId = 0;
 export function notify(text: string, kind: 'info' | 'error' = 'info'): void {
@@ -87,6 +87,7 @@ export function loadPack(next: Pack, assets: AssetMap, folder?: FileSystemDirect
     selectedBlockId: undefined,
     dataPanel: false,
     page: undefined,
+    pane: 'faces',
     view: first ? { sheetId: first.id, view: 0 } : undefined,
     activeFaceId: first?.faces[0]?.id,
     inspectSheetId: first?.id,
@@ -94,6 +95,11 @@ export function loadPack(next: Pack, assets: AssetMap, folder?: FileSystemDirect
 }
 
 // ---- Views and selection ----
+
+/** Compact layout: shows another pane; the palette, which covers the faces, closes. */
+export function showPane(pane: Pane): void {
+  setState({ pane, paletteOpen: false });
+}
 
 /** Face indexes shown by each view of a template: [[0], [1, 2], [3]] for a double sheet. */
 export function viewFaces(template: TemplateId): number[][] {
@@ -110,7 +116,7 @@ export function showView(view: ViewRef): void {
   const sheet = ops.allSheets(pack()).find((s) => s.id === view.sheetId);
   if (!sheet) return;
   const faceIndex = viewFaces(sheet.template)[view.view][0];
-  setState({ view, activeFaceId: sheet.faces[faceIndex].id, selectedBlockId: undefined, inspectSheetId: sheet.id, dataPanel: false, page: undefined });
+  setState({ view, activeFaceId: sheet.faces[faceIndex].id, selectedBlockId: undefined, inspectSheetId: sheet.id, dataPanel: false, page: undefined, pane: 'faces' });
 }
 
 /** Shows a face of a sheet (the view that holds it). */
@@ -123,16 +129,16 @@ export function showFace(sheetId: string, faceIndex: number): void {
 
 /** Carte des étapes, Contrôles or the test mode, in the centre. */
 export function showPage(page: 'map' | 'checks' | 'play' | 'landmarks' | 'text' | 'balance'): void {
-  setState({ page, selectedBlockId: undefined, inlineEdit: undefined });
+  setState({ page, selectedBlockId: undefined, inlineEdit: undefined, pane: 'faces' });
 }
 
 export function showPack(): void {
-  setState({ view: undefined, selectedBlockId: undefined, inspectSheetId: undefined, dataPanel: false, page: undefined });
+  setState({ view: undefined, selectedBlockId: undefined, inspectSheetId: undefined, dataPanel: false, page: undefined, pane: 'panel' });
 }
 
 export function showData(): void {
   // The data panel lives in the parameter column, hidden on the generated pages: back to the faces.
-  setState({ selectedBlockId: undefined, dataPanel: true, page: undefined });
+  setState({ selectedBlockId: undefined, dataPanel: true, page: undefined, pane: 'panel' });
 }
 
 export function selectBlock(id: string | undefined): void {

@@ -120,10 +120,12 @@ export function ChecksButton() {
       type="button"
       class={`checks-button${errors ? ' checks-button--error' : warnings ? ' checks-button--warning' : ''}`}
       aria-pressed={page === 'checks'}
+      aria-label={`Contrôles : ${errors} erreur${errors > 1 ? 's' : ''}, ${warnings} avertissement${warnings > 1 ? 's' : ''}`}
       title={`Contrôles : ${errors} erreur${errors > 1 ? 's' : ''}, ${warnings} avertissement${warnings > 1 ? 's' : ''}`}
       onClick={() => actions.showPage('checks')}
     >
-      Contrôles {label}
+      <span class="checks-word">Contrôles </span>
+      {label}
     </button>
   );
 }

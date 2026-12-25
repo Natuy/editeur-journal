@@ -8,9 +8,15 @@ import { findBlock, findFace } from '../../model/pack';
 import { allowedTypes, surfaceOf } from '../../model/placement';
 import type { BlockType } from '../../model/types';
 import * as actions from '../actions';
-import { useStore } from '../store';
+import { isCompact } from '../compact';
+import { setState, useStore } from '../store';
 import { endDrag, startDrag } from './drag';
 import { library, placeFromLibrary } from '../game';
+
+/** In the compact layout the palette covers the faces: once a component is placed, the face is shown again. */
+function closeIfCompact(): void {
+  if (isCompact()) setState({ paletteOpen: false });
+}
 
 function Group({ title, types, into }: { title: string; types: BlockType[]; into: boolean }) {
   return (
@@ -35,7 +41,11 @@ function Group({ title, types, into }: { title: string; types: BlockType[]; into
                   draggable
                   onDragStart={(e) => startDrag(e as unknown as DragEvent, t)}
                   onDragEnd={endDrag}
-                  onClick={() => here && actions.insert(t, into)}
+                  onClick={() => {
+                    if (!here) return;
+                    actions.insert(t, into);
+                    closeIfCompact();
+                  }}
                 >
                   {CATALOG[t].label}
                 </button>
@@ -80,7 +90,11 @@ function LibraryGroup() {
               draggable
               onDragStart={(e) => startDrag(e as unknown as DragEvent, m.block.type, m.id)}
               onDragEnd={endDrag}
-              onClick={() => at && placeFromLibrary(m.id, at)}
+              onClick={() => {
+                if (!at) return;
+                placeFromLibrary(m.id, at);
+                closeIfCompact();
+              }}
             >
               {m.name}
             </button>
@@ -123,7 +137,7 @@ export function Palette() {
     <section class="palette" id="palette" aria-label="Palette de composants">
       <div class="palette-head">
         <h2>Composants</h2>
-        <button type="button" class="palette-toggle" title="Fermer la palette et revenir à l'arborescence" onClick={actions.togglePalette}>
+        <button type="button" class="palette-toggle" title="Fermer la palette" aria-label="Fermer la palette" onClick={actions.togglePalette}>
           ×
         </button>
       </div>

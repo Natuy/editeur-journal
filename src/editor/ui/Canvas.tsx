@@ -3,7 +3,9 @@ import { faceDirectory } from '../../model/hub';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { faceSizeMm, TEMPLATES, type Template } from '../../config/formats';
 import { packFormat } from '../../model/pack';
+import { useCompact } from '../compact';
 import { fitZoom } from '../zoom';
+import { stacksPages } from '../../layout/spread';
 import { describe } from '../../layout/overflow';
 import { allSheets, faceName, findBlock } from '../../model/pack';
 import { refNumbers } from '../../model/refs';
@@ -188,6 +190,11 @@ export function Canvas() {
   const selectedId = useStore((s) => s.selectedBlockId);
   const ctx = useCanvasContext(selectedId);
   const page = useStore((s) => s.page);
+  const compact = useCompact();
+  // On a small screen, the component stays in sight when it is placed or moved, or the faces enlarged.
+  useEffect(() => {
+    if (compact && selectedId) canvasRef.current?.querySelector('[data-selected]')?.scrollIntoView({ block: 'nearest' });
+  }, [compact, selectedId, zoomSetting, pack]);
   if (page === 'map') return <MapPage />;
   if (page === 'landmarks') return <LandmarkPage />;
   if (page === 'checks') return <ChecksPage />;
@@ -206,7 +213,8 @@ export function Canvas() {
   const faces = actions.viewFaces(sheet.template)[view.view] ?? [];
   const spread = faces.length > 1;
   const frameSize = (TEMPLATES[sheet.template] as Template).size;
-  const zoom = zoomSetting === 'fit' ? fitZoom(canvasWidth, faces.length * faceSizeMm(packFormat(pack), frameSize).widthMm) : zoomSetting;
+  const stacked = compact && stacksPages(canvasWidth, faces.length);
+  const zoom = zoomSetting === 'fit' ? fitZoom(canvasWidth, (stacked ? 1 : faces.length) * faceSizeMm(packFormat(pack), frameSize).widthMm) : zoomSetting;
 
   const onClick = (e: MouseEvent, faceId: string) => {
     if ((e.target as HTMLElement).closest('.inline-edit')) return;
@@ -236,7 +244,7 @@ export function Canvas() {
     <div class="canvas" ref={canvasRef} style={{ '--zoom': String(zoom) }} onDblClick={(e) => onDblClick(e as unknown as MouseEvent)}>
       <PaletteBar />
       <RenderContext.Provider value={ctx}>
-        <div class={`faces${spread ? ' spread' : ''}`}>
+        <div class={`faces${spread ? ' spread' : ''}${stacked ? ' faces--stacked' : ''}`}>
           {faces.map((faceIndex, i) => {
             const face = sheet.faces[faceIndex];
             const result = overflow.get(face.id);

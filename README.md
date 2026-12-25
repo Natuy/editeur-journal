@@ -65,6 +65,7 @@ Facultatif : l'éditeur peut lire et enregistrer les packs dans un dépôt GitHu
 - **Composant sélectionné** : ↑ et ↓ passent au composant voisin, Alt+↑ et Alt+↓ le déplacent, Ctrl+D le duplique, Suppr le supprime. On peut aussi le glisser ailleurs sur la face ou sur la face d'en face. Ces touches n'agissent pas pendant la saisie d'un texte.
 - **Menu *Fichier*** : nouveau pack, ouvrir, importer, enregistrer, exemples. **Menu *Exporter*** : fichier autonome, PDF, version web.
 - **Paramètres** à droite. Sur une page des *Outils* et en mode test, cette colonne est masquée : la page prend toute la largeur.
+- **Écran étroit** (téléphone, tablette en portrait, fenêtre de moins de 900 px) : un seul panneau à la fois, choisi par les onglets du bas (*Pack*, *Faces*, *Paramètres*). Toucher un composant affiche ses actions (monter, descendre, dupliquer, supprimer) ; toucher deux fois un texte permet de l'écrire dans la face. Les pages d'une double page passent l'une sous l'autre.
 - La disposition (arborescence repliée, largeur de la colonne, zoom, palette et *Outils* dépliés) est gardée par le navigateur.
 
 ## Texte du pack

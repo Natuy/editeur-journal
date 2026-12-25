@@ -127,7 +127,7 @@ export function Toolbar() {
           {remote ? `En ligne « ${remote.dir} »` : folder ? `« ${folder.name} »` : 'Hors dossier'} · {saved} · copie auto
         </small>
       </h1>
-      <div class="toolbar-group" role="group" aria-label="Fichier">
+      <div class="toolbar-group toolbar-group--file" role="group" aria-label="Fichier">
         <Menu label="Fichier">
           <p class="menu-heading" role="presentation">Nouveau pack</p>
           <Item onClick={() => fileActions.newPack('linear')} title="Un pack qui se joue jour après jour, comme Creuxval">

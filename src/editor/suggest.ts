@@ -84,10 +84,19 @@ class Menu {
     this.command = command;
     this.index = Math.min(this.index, Math.max(0, items.length - 1));
     this.draw();
-    if (rect) {
-      this.el.style.left = `${rect.left + window.scrollX}px`;
-      this.el.style.top = `${rect.bottom + window.scrollY + 4}px`;
-    }
+    if (rect) this.place(rect);
+  }
+
+  /** Under the caret, or above it when the screen (less a phone's keyboard) has more room there; never past the right edge. */
+  place(rect: DOMRect) {
+    const screen = window.visualViewport;
+    const top = screen?.offsetTop ?? 0;
+    const bottom = top + (screen?.height ?? window.innerHeight);
+    const { offsetWidth, offsetHeight } = this.el;
+    const above = rect.bottom + 4 + offsetHeight > bottom && rect.top - top > bottom - rect.bottom;
+    const left = Math.max(4, Math.min(rect.left, document.documentElement.clientWidth - offsetWidth - 4));
+    this.el.style.left = `${left + window.scrollX}px`;
+    this.el.style.top = `${(above ? Math.max(top, rect.top - offsetHeight - 4) : rect.bottom + 4) + window.scrollY}px`;
   }
 
   draw() {
