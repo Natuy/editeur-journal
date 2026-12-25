@@ -1,6 +1,6 @@
 ---
 name: prepare-pr
-description: Termine une tâche de l'éditeur de packs - vérifications (types, tests, build, rendu comparé au prototype), mise à jour du README, commit, push et pull request rédigée en français selon le format du dépôt (ce qui a été fait, comment vérifier, écarts, questions ouvertes). À utiliser quand une tâche est finie et qu'il faut pousser, ou quand on demande d'ouvrir ou de rédiger la PR.
+description: Termine une tâche de l'éditeur de packs - vérifications (types, tests, build, rendu comparé au prototype, interface sur téléphone et ordinateur), mise à jour du README, commit, push et pull request rédigée en français selon le format du dépôt (ce qui a été fait, comment vérifier, écarts, questions ouvertes). À utiliser quand une tâche est finie et qu'il faut pousser, ou quand on demande d'ouvrir ou de rédiger la PR.
 ---
 
 # Préparer et ouvrir la PR
@@ -12,15 +12,16 @@ Une tâche = une branche = une PR. `main` est déployée sur GitHub Pages à cha
 1. `npm test` : note le nombre de tests et le nombre de tests nouveaux.
 2. `npm run build` : vérification de types (`tsc --noEmit`), éditeur et lecteur (`vite.player.config.ts`).
 3. Rendu, si la tâche touche aux composants, au CSS, à `Face`, aux formats ou aux exemples : lance le skill `compare-prototype` sur chaque pack concerné. Il ne doit y avoir aucun débordement, aucune erreur console, et aucun écart qui ne soit expliqué.
-4. Fonction de l'éditeur (inspecteur, outils, mode test, export) : vérifie-la dans le vrai navigateur avec Playwright (dev ou `npx vite preview`), sans erreur console. Pour la campagne : Importer ▾ → « Exemple : campagne La route du sel ».
-5. Contrôles : ouvre « Contrôles » sur les packs d'exemple. La tâche ne doit pas ajouter de problème, sauf si elle le veut, et alors la PR le dit.
-6. Règles d'architecture de `CLAUDE.md` :
+4. Interface, si la tâche touche à `src/editor/`, `src/player/`, `app.css` ou `player.css` : lance le skill `check-ui`. Aucune erreur, aucun avertissement de plus, et les planches de captures regardées.
+5. Fonction de l'éditeur (inspecteur, outils, mode test, export) : vérifie-la dans le vrai navigateur avec Playwright (dev ou `npx vite preview`), sans erreur console. Pour la campagne : Fichier ▾ → Exemples → « Campagne La route du sel ».
+6. Contrôles : ouvre « Contrôles » sur les packs d'exemple. La tâche ne doit pas ajouter de problème, sauf si elle le veut, et alors la PR le dit.
+7. Règles d'architecture de `CLAUDE.md` :
    - pas de dimension en dur hors de `src/config/formats.ts` ;
    - pas de `px` dans `components.css` ;
    - export par les interfaces uniques (`export/pdf.ts`, `export/web.ts`) ;
    - contenu (JSON du pack) séparé de la charte graphique ;
    - chaque composant déclare ses paramètres, sa surface et ses enfants.
-7. Langue : code, noms de fichiers et commentaires en anglais ; textes vus par l'auteur en français.
+8. Langue : code, noms de fichiers et commentaires en anglais ; textes vus par l'auteur en français.
 
 ## 2. Garder la documentation à jour
 
@@ -55,7 +56,7 @@ En local : `npm run build`, puis `npx vite preview`. Ou sur la version déployé
 1. <Étapes cliquables : menu, pack d'exemple, face, ce qu'on doit voir.>
 2. Compare <faces> avec `docs/prototype/<fichier>.html`.
 
-<Ce que tu as vérifié toi-même (Playwright, faces comparées, console).> `npm test` : <N> tests, dont <M> nouveaux dans `tests/<fichier>`.
+<Ce que tu as vérifié toi-même (Playwright, faces comparées, formats d'écran, console).> `npm test` : <N> tests, dont <M> nouveaux dans `tests/<fichier>`.
 
 ## Écarts et décisions à signaler
 
