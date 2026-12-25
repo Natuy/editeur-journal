@@ -9,6 +9,7 @@ import { createPack } from '../model/pack';
 import type { Pack } from '../model/types';
 import type { OverflowResult } from '../layout/overflow';
 import type { AssetMap } from './assets';
+import { isCompact } from './compact';
 import type { RemoteLink } from './github';
 import type { OnlineDialog } from './online';
 
@@ -49,6 +50,9 @@ export interface CampaignState {
   removedDirs?: string[];
 }
 
+/** Compact layout: the pane shown, the others being hidden. */
+export type Pane = 'tree' | 'faces' | 'panel';
+
 export interface EditorState {
   history: History<Pack>;
   /** Open campaign; undefined: a pack opened alone. */
@@ -75,6 +79,8 @@ export interface EditorState {
   paletteOpen: boolean;
   /** The « Outils » section of the tree (generated pages) is unfolded. */
   toolsOpen: boolean;
+  /** Pane shown by the compact layout (phone); without effect when the three columns are shown. */
+  pane: Pane;
   /** The tree column is folded to a thin strip. */
   treeCollapsed: boolean;
   /** Width of the parameter column, px (screen layout). */
@@ -139,6 +145,9 @@ let state: EditorState = {
   history: initHistory(createPack()),
   assets: new Map(),
   ...readLayout(),
+  // The palette covers the faces in the compact layout: never at start.
+  ...(isCompact() ? { paletteOpen: false } : {}),
+  pane: 'faces',
   overflow: new Map(),
   blockSizes: new Map(),
   externalRevision: 0,

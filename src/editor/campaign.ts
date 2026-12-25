@@ -64,6 +64,7 @@ function enter(campaign: CampaignState, index: number, keepPage = false): void {
     inlineEdit: undefined,
     dataPanel: false,
     page: keepPage ? s.page : undefined,
+    pane: 'faces',
     view: first ? { sheetId: first.id, view: 0 } : undefined,
     activeFaceId: first?.faces[0]?.id,
     inspectSheetId: first?.id,

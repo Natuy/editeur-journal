@@ -7,6 +7,11 @@
   align-items: flex-start;
   width: max-content;
 }
+/* A spread on a narrow screen: one page under the other. */
+.faces--stacked {
+  flex-direction: column;
+  gap: 0.8rem;
+}
 /*
  * The zoom uses a transform, not `zoom`: a transform does not change the
  * layout, so line breaks (and the overflow measure) stay those of print.
@@ -38,6 +43,7 @@
   --pl-fg: #f2efe8;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100%;
   background: var(--pl-bg);
   color: var(--pl-fg);
@@ -164,7 +170,40 @@
 .verdict--ko {
   color: #c93a25;
 }
+.player-jump {
+  display: none;
+}
 @media (max-width: 900px) {
+  .player-jump {
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+    flex-basis: 100%;
+  }
+  .player-jump button {
+    flex: 1;
+    max-width: 10rem;
+  }
+  .player-dice {
+    gap: 0.4rem;
+    padding: 0.4rem 0.6rem;
+  }
+  .player-dice :is(button, select, input),
+  .player-bar :is(button, select) {
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .player-nav {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .player-nav select {
+    flex: 1;
+    min-width: 0;
+  }
+  .player-main {
+    padding: 0 0.6rem 0.6rem;
+  }
   .player-main {
     grid-template-columns: minmax(0, 1fr);
   }

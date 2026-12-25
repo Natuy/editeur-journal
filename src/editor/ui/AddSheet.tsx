@@ -11,6 +11,7 @@ import type { Pack, Sheet } from '../../model/types';
 import { packSheetOf, RenderContext } from '../../render/context';
 import { Face } from '../../render/Face';
 import * as actions from '../actions';
+import { useCompact } from '../compact';
 import { campaignIndexOf, setState, useStore } from '../store';
 
 /** The pages of a sheet as it would be in the pack, reduced, by view (a face, or faces 2–3 open); `inert`: a picture, nothing in it can be reached. */
@@ -51,6 +52,7 @@ function Preview({ pack, sheet, zoom, names }: { pack: Pack; sheet: Sheet; zoom:
 
 function AddSheetDialog({ close }: { close: () => void }) {
   const pack = useStore((s) => s.history.present);
+  const compact = useCompact();
   const ref = useRef<HTMLDialogElement>(null);
   const choices = useMemo(() => sheetChoices(pack), [pack.type, pack.links]);
   const results = useMemo(() => new Map(choices.map((c) => [c.id, c.add(pack)])), [choices, pack]);
@@ -103,7 +105,7 @@ function AddSheetDialog({ close }: { close: () => void }) {
                     .map((c) => (
                       <label key={c.id} class={`add-sheet-card add-sheet-card--${c.template}${c.id === base ? ' current' : ''}`} onDblClick={() => add(c.id === base ? chosen : c)}>
                         <input type="radio" name="sheet-choice" checked={c.id === base} onChange={() => setId(c.id)} />
-                        <Preview pack={results.get(c.id)!.pack} sheet={results.get(c.id)!.sheet} zoom={0.1} />
+                        <Preview pack={results.get(c.id)!.pack} sheet={results.get(c.id)!.sheet} zoom={compact ? 0.07 : 0.1} />
                         <span>{c.label}</span>
                       </label>
                     ))}
@@ -123,7 +125,7 @@ function AddSheetDialog({ close }: { close: () => void }) {
                 ))}
               </div>
             )}
-            <Preview key={id} pack={next} sheet={sheet} zoom={sheet.faces.length > 2 ? 0.28 : 0.42} names />
+            <Preview key={id} pack={next} sheet={sheet} zoom={(sheet.faces.length > 2 ? 0.28 : 0.42) * (compact ? 0.6 : 1)} names />
           </section>
         </div>
         <div class="add-sheet-buttons">

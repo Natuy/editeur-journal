@@ -56,7 +56,7 @@ function FlapButton({ sheet, label }: { sheet: Sheet; label: string }) {
 }
 
 /** Pages generated from the pack, in the « Outils » section. */
-const TOOLS: { page: 'map' | 'landmarks' | 'balance' | 'checks' | 'text'; label: string; title?: string }[] = [
+export const TOOLS: { page: 'map' | 'landmarks' | 'balance' | 'checks' | 'text'; label: string; title?: string }[] = [
   { page: 'checks', label: 'Contrôles', title: 'Les problèmes du pack, en continu' },
   { page: 'map', label: 'Carte des étapes', title: 'Ce que chaque étape demande et donne' },
   { page: 'landmarks', label: 'Graphe des repères', title: 'Où chaque repère est obtenu et demandé' },

@@ -12,6 +12,8 @@
  * the return of an expedition has been read, its replacement sheets take the
  * place of the hub's (when their condition is ticked).
  */
+import type { ComponentChildren } from 'preact';
+import { stacksPages } from '../layout/spread';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { faceSizeMm, TEMPLATES, type Template } from '../config/formats';
 import { campaignIndex, crossKey, parseCrossKey, shortTitleOf } from '../model/campaign';
@@ -76,19 +78,24 @@ function usePlayState(storageKey: string): [PlayState, () => void] {
   return [play, () => setValues({})];
 }
 
-/** Zoom so that the faces fill the width of their box. */
-function useFitZoom(ref: { current: HTMLElement | null }, widthMm: number, max = 1): number {
-  const [zoom, setZoom] = useState(0.6);
+/** Zoom so that the faces fill the width of their box; the pages of a spread go one under the other in a narrow one. */
+function useFitZoom(ref: { current: HTMLElement | null }, pageMm: number, max = 1, pages = 1): { zoom: number; stacked: boolean } {
+  const [fit, setFit] = useState({ zoom: 0.6, stacked: false });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => setZoom(Math.max(0.2, Math.min(max, (el.clientWidth - 8) / (widthMm * MM_TO_PX))));
+    const update = () => {
+      const stacked = stacksPages(el.clientWidth, pages);
+      const widthMm = pageMm * (stacked ? 1 : pages);
+      const zoom = Math.max(0.2, Math.min(max, (el.clientWidth - 8) / (widthMm * MM_TO_PX)));
+      setFit((old) => (old.zoom === zoom && old.stacked === stacked ? old : { zoom, stacked }));
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [ref, widthMm, max]);
-  return zoom;
+  }, [ref, pageMm, max, pages]);
+  return fit;
 }
 
 function Frame({ sheet, faceIndex, side, zoom }: { sheet: Sheet; faceIndex: number; side?: 'left' | 'right'; zoom: number }) {
@@ -104,7 +111,7 @@ function Frame({ sheet, faceIndex, side, zoom }: { sheet: Sheet; faceIndex: numb
 function Flap(props: { sheet: Sheet; label: string; widthMm: number; wide: boolean; onWide: () => void }) {
   const { sheet, label, widthMm, wide } = props;
   const box = useRef<HTMLDivElement>(null);
-  const zoom = useFitZoom(box, widthMm, 1.2);
+  const { zoom } = useFitZoom(box, widthMm, 1.2);
   return (
     <aside class="player-flap" aria-label={label} ref={box}>
       <button type="button" class="player-flap-size" aria-pressed={wide} onClick={props.onWide}>
@@ -122,7 +129,7 @@ const STATS = [
 ];
 
 /** Dice roller: 1d6 or 2d6, plus a characteristic and a modifier, against a difficulty. */
-function Dice({ play }: { play: PlayState }) {
+function Dice({ play, children }: { play: PlayState; children?: ComponentChildren }) {
   const [stat, setStat] = useState('');
   const [mod, setMod] = useState(0);
   const [nd, setNd] = useState('');
@@ -136,6 +143,7 @@ function Dice({ play }: { play: PlayState }) {
   };
   return (
     <div class="player-dice" role="group" aria-label="Dés">
+      {children}
       <label>
         Carac.
         <select value={stat} onChange={(e) => setStat(e.currentTarget.value)}>
@@ -393,7 +401,7 @@ export function Player({
   const toggleWide = (flap: 'character' | 'quest') => setWide(wide === flap ? undefined : flap);
   const book = useRef<HTMLDivElement>(null);
   const size = (TEMPLATES[view.sheet.template] as Template).size;
-  const zoom = useFitZoom(book, faceSizeMm(format, size).widthMm * view.faces.length, 1.2);
+  const { zoom, stacked } = useFitZoom(book, faceSizeMm(format, size).widthMm, 1.2, view.faces.length);
   const flapMm = faceSizeMm(format, 'flap').widthMm;
 
   useEffect(() => {
@@ -405,6 +413,12 @@ export function Player({
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   });
+
+  // On a narrow screen the flaps are under the pages: always one tap away.
+  const jump = (flap?: string) => {
+    const main = book.current?.parentElement;
+    (flap ? main?.querySelector(`[aria-label="${flap}"]`) : main)?.scrollIntoView({ block: 'start' });
+  };
 
   const lockedSheet = (sheet: Sheet) => {
     const l = sheet.role === 'location' ? sheetLocation(pack, sheet) : undefined;
@@ -463,7 +477,7 @@ export function Player({
             <Flap sheet={characterFlap ?? pack.characterFlap} label="Rabat personnage" widthMm={flapMm} wide={wide === 'character'} onWide={() => toggleWide('character')} />
           </RenderContext.Provider>
           <div class="player-book" ref={book}>
-            <div class={`faces${view.faces.length > 1 ? ' spread' : ''}${lockedSheet(view.sheet) ? ' faces--locked' : ''}`}>
+            <div class={`faces${view.faces.length > 1 ? ' spread' : ''}${stacked ? ' faces--stacked' : ''}${lockedSheet(view.sheet) ? ' faces--locked' : ''}`}>
               <RenderContext.Provider value={viewCtx}>
                 {view.faces.map((f, i) => (
                   <Frame key={view.sheet.faces[f].id} sheet={view.sheet} faceIndex={f} side={view.faces.length > 1 ? (i === 0 ? 'left' : 'right') : undefined} zoom={zoom} />
@@ -473,7 +487,19 @@ export function Player({
           </div>
           <Flap sheet={pack.questFlap} label="Rabat quêtes" widthMm={faceSizeMm(format, 'quest').widthMm} wide={wide === 'quest'} onWide={() => toggleWide('quest')} />
         </div>
-        <Dice play={shared} />
+        <Dice play={shared}>
+          <nav class="player-jump" aria-label="Aller aux rabats ou aux pages">
+            <button type="button" onClick={() => jump('Rabat personnage')}>
+              Personnage
+            </button>
+            <button type="button" onClick={() => jump()}>
+              Pages
+            </button>
+            <button type="button" onClick={() => jump('Rabat quêtes')}>
+              Quêtes
+            </button>
+          </nav>
+        </Dice>
       </div>
     </RenderContext.Provider>
   );
