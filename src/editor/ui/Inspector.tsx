@@ -5,6 +5,7 @@ import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS, type Field } fro
 import { DATA_SECTIONS, refName } from '../../model/data';
 import { allSheets, creationNumbers, faceName, findBlock, packFormat, parseDays, PACK_TYPE_LABELS, ROLE_LABELS, sheetLabel, sheetRoles, stepNumbers, technicalSheetText } from '../../model/pack';
 import { PlayerPanel } from './PlayerPanel';
+import { UniversePanel } from './UniversePanel';
 import { toPlain } from '../../model/richtext';
 import { PACK_TYPES, type Block, type Pack, type PackData, type PackType, type Sheet, type SheetRole } from '../../model/types';
 import { FORMATS, TEMPLATES, type FormatId } from '../../config/formats';
@@ -728,6 +729,7 @@ export function Inspector() {
   const block = selectedId ? findBlock(pack, selectedId)?.block : undefined;
   if (block) return <BlockPanel block={block} pack={pack} />;
   if (dataPanel === 'player') return <PlayerPanel key={revision} pack={pack} />;
+  if (dataPanel === 'universe') return <UniversePanel key={revision} pack={pack} />;
   if (dataPanel) return <DataPanel pack={pack} />;
   const sheet = allSheets(pack).find((s) => s.id === sheetId);
   // One panel per sheet: its fields start from that sheet's values (and again after an undo).

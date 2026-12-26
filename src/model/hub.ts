@@ -7,6 +7,7 @@
 import { TEMPLATES, type Template } from '../config/formats';
 import type { CampaignIndex, CampaignPack } from './campaign';
 import { declaredEffects } from './effects';
+import { dayWord, wordsOf } from './universe';
 import { allSheets, formatDays, readingSheets, sheetEvent, sheetLocation } from './pack';
 import type { Block, Effect, Location, Pack, PackData, Sheet } from './types';
 
@@ -67,7 +68,7 @@ export function printSheetName(pack: Pack, sheet: Sheet): string {
     case 'return':
       return sheet.name?.trim() || 'Feuille de retour';
     default:
-      return formatDays(sheet.days);
+      return formatDays(sheet.days, wordsOf(pack.data));
   }
 }
 
@@ -123,7 +124,7 @@ export function faceDirectory(pack: Pack, campaign?: CampaignIndex): FaceDirecto
       const visit = (b: Block) => {
         if (b.type === 'dayHeader' && sheet.role !== 'return') day = b.params.day;
         if (b.type === 'enemy' && b.params.enemy && !b.params.compact && !dir.enemyCards.has(b.params.enemy))
-          dir.enemyCards.set(b.params.enemy, day !== undefined ? `jour ${day}` : (dir.names.get(faceTarget(sheet.id, faceIndex)) ?? printSheetName(pack, sheet)));
+          dir.enemyCards.set(b.params.enemy, day !== undefined ? `${dayWord(wordsOf(pack.data))} ${day}` : (dir.names.get(faceTarget(sheet.id, faceIndex)) ?? printSheetName(pack, sheet)));
         b.children?.forEach(visit);
       };
       face.blocks.forEach(visit);
@@ -162,10 +163,10 @@ export function faceTargets(pack: Pack, campaign?: CampaignIndex): { value: stri
  * « dès le jour 4 », also for a location opened by an event (its day).
  */
 export function lockDayLabel(data: PackData, location: Location): string {
-  if (location.lockKind === 'day') return `dès le jour ${location.lockDay}`;
+  if (location.lockKind === 'day') return `dès le ${dayWord(wordsOf(data))} ${location.lockDay}`;
   if (location.lockKind === 'event') {
     const event = data.events.find((e) => e.id === location.lockEvent);
-    return event ? `dès le jour ${event.day}` : '';
+    return event ? `dès le ${dayWord(wordsOf(data))} ${event.day}` : '';
   }
   return '';
 }
@@ -173,7 +174,7 @@ export function lockDayLabel(data: PackData, location: Location): string {
 /** Text of the Mention de verrou taken from the location: « Verrouillée tant que la feuille E2 n'est pas lue. » */
 export function lockNoticeText(data: PackData, location: Location | undefined): string {
   if (!location) return '';
-  if (location.lockKind === 'day') return `Verrouillée jusqu'au jour ${location.lockDay}.`;
+  if (location.lockKind === 'day') return `Verrouillée jusqu'au ${dayWord(wordsOf(data))} ${location.lockDay}.`;
   if (location.lockKind === 'event') {
     const event = data.events.find((e) => e.id === location.lockEvent);
     const name = event?.code.trim() ? `la feuille ${event.code.trim()}` : `la feuille « ${event?.name ?? '?'} »`;

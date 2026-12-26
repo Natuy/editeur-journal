@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { pdfExporter } from '../../export/pdf';
 import { webExporter } from '../../export/web';
 import { campaignErrors, ChecksButton, currentIssues } from './Pages';
+import { getGame, knownGames } from '../../model/game';
 import { packFormat, PACK_TYPE_LABELS } from '../../model/pack';
+import type { PackType } from '../../model/types';
 import * as actions from '../actions';
 import * as fileActions from '../fileActions';
 import { canUseFolders } from '../files';
@@ -53,6 +55,46 @@ function Item({ onClick, title, children }: { onClick: () => void; title?: strin
     <button type="button" role="menuitem" title={title} onClick={onClick}>
       {children}
     </button>
+  );
+}
+
+const NEW_UNIVERSE = 'new';
+
+/** A new pack: the universe it belongs to (the current one unless another is chosen, or named here), then its type. */
+function NewPackItems() {
+  const [chosen, setChosen] = useState(getGame().universe.id);
+  const [name, setName] = useState('');
+  const create = (type: PackType) => (chosen === NEW_UNIVERSE ? fileActions.newPack(type, undefined, name.trim() || 'Nouvel univers') : fileActions.newPack(type, chosen));
+  return (
+    <>
+      <p class="menu-heading" role="presentation">Nouveau pack</p>
+      <div class="menu-field" role="presentation">
+        <label for="new-pack-universe">Univers</label>
+        <select id="new-pack-universe" value={chosen} onChange={(e) => setChosen(e.currentTarget.value)}>
+          {knownGames().map((g) => (
+            <option key={g.universe.id} value={g.universe.id}>
+              {g.universe.name || 'Sans nom'}
+            </option>
+          ))}
+          <option value={NEW_UNIVERSE}>Nouvel univers…</option>
+        </select>
+        {chosen === NEW_UNIVERSE && (
+          <>
+            <input type="text" aria-label="Nom du nouvel univers" placeholder="Nom du nouvel univers" value={name} onInput={(e) => setName(e.currentTarget.value)} />
+            <p class="muted small">Il part d'une copie de « {getGame().universe.name} » : tu changes ensuite sa fiche, ses mots et ses couleurs.</p>
+          </>
+        )}
+      </div>
+      <Item onClick={() => create('linear')} title="Un pack qui se joue jour après jour, comme Creuxval">
+        Pack linéaire
+      </Item>
+      <Item onClick={() => create('hub')} title="Une ville qu'on visite dans le désordre, d'où partent des expéditions, comme Salicorne">
+        Hub
+      </Item>
+      <Item onClick={() => create('expedition')} title="Une aventure qui part d'un hub et y revient, comme le Gué-Noir">
+        Expédition
+      </Item>
+    </>
   );
 }
 
@@ -129,16 +171,7 @@ export function Toolbar() {
       </h1>
       <div class="toolbar-group toolbar-group--file" role="group" aria-label="Fichier">
         <Menu label="Fichier">
-          <p class="menu-heading" role="presentation">Nouveau pack</p>
-          <Item onClick={() => fileActions.newPack('linear')} title="Un pack qui se joue jour après jour, comme Creuxval">
-            Pack linéaire
-          </Item>
-          <Item onClick={() => fileActions.newPack('hub')} title="Une ville qu'on visite dans le désordre, d'où partent des expéditions, comme Salicorne">
-            Hub
-          </Item>
-          <Item onClick={() => fileActions.newPack('expedition')} title="Une aventure qui part d'un hub et y revient, comme le Gué-Noir">
-            Expédition
-          </Item>
+          <NewPackItems />
           <hr />
           {folders && (
             <Item

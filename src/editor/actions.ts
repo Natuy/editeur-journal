@@ -2,6 +2,7 @@
  * Editor actions. Every change of the pack goes through `apply`, which
  * checks the placement rules, records the undo step and marks the pack dirty.
  */
+import { useUniverseOf } from './universe';
 import { followCombat } from '../model/balance';
 import { adaptToPlayer, groupCopy, playerElement, PLAYER_KIND_LABELS, freeName, withoutMissing } from '../model/player';
 import { declareEnemy } from '../model/enemies';
@@ -15,7 +16,7 @@ import { correctQuantity, writeEffects, type QuantityPlace } from '../model/effe
 import { newId } from '../model/ids';
 import { linkBlock, linkData, refIndex } from '../model/refs';
 import { setText, type TextEntry, type TextValue } from '../model/texts';
-import type { Block, BlockType, DataRef, Effect, FightLink, Pack, PackData, PackType, PlayerElement, PlayerElementKind, ReplacementCondition, SheetRole, TemplateId } from '../model/types';
+import type { Block, BlockType, DataRef, Effect, FightLink, Pack, PackData, PackType, PlayerElement, PlayerElementKind, ReplacementCondition, SheetRole, TemplateId, Universe } from '../model/types';
 import type { DataKind } from '../model/data';
 import { revokeAll, type AssetMap } from './assets';
 import { campaignIndexOf, getState, pack, PANEL_WIDTH, saveLayout, setState, type Pane, type ViewRef } from './store';
@@ -78,6 +79,7 @@ export function loadPack(next: Pack, assets: AssetMap, folder?: FileSystemDirect
   const c = getState().campaign;
   c?.entries.forEach((e, i) => i !== c.current && revokeAll(e.assets));
   const first = next.sheets[0];
+  useUniverseOf(next);
   setState({
     campaign: undefined,
     externalRevision: getState().externalRevision + 1,
@@ -141,6 +143,11 @@ export function showPack(): void {
 /** The « Éléments du joueur » panel, next to the character flap it describes. */
 export function showPlayer(): void {
   setState({ selectedBlockId: undefined, dataPanel: 'player', page: undefined, pane: 'panel', view: { sheetId: pack().characterFlap.id, view: 0 }, activeFaceId: pack().characterFlap.faces[0].id });
+}
+
+/** The « Univers » panel; the page shown stays, to see its colours and words change. */
+export function showUniverse(): void {
+  setState({ selectedBlockId: undefined, dataPanel: 'universe', page: undefined, pane: 'panel' });
 }
 
 export function showData(): void {
@@ -498,6 +505,11 @@ export function validAt(type: BlockType, at: ops.InsertPosition): boolean {
 // ---- Pack data and effects ----
 
 /** Changes the player elements: they belong to the game, and are saved in its file. */
+export function updateUniverse(patch: Partial<Universe>, field: string): void {
+  const p = pack();
+  apply({ ...p, data: { ...p.data, universe: { ...p.data.universe, ...patch } } }, `universe:${field}`);
+}
+
 export function updatePlayer(player: PlayerElement[], field: string): void {
   const p = pack();
   apply({ ...p, data: { ...p.data, player } }, `player:${field}`);

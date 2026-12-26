@@ -215,6 +215,30 @@ button.primary {
   font-size: 0.8em;
   color: var(--ui-mute);
 }
+.menu-field {
+  display: grid;
+  gap: 0.3rem;
+  max-width: 17rem;
+  padding: 0.3rem 0.6rem 0.4rem;
+  color: var(--ui-ink);
+}
+.toolbar .menu-field select,
+.menu-field input {
+  width: 100%;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  color: var(--ui-ink);
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+}
+.menu-field label {
+  font-size: 0.85em;
+}
+.menu-field p {
+  margin: 0;
+}
 .menu-list kbd {
   float: right;
   margin-left: 1.5rem;
@@ -2221,4 +2245,63 @@ button.primary {
 .app--compact .rt-tools button,
 .app--compact .tree .tree-campaign-remove {
   min-width: 2.7rem;
+}
+
+/* ---- Univers ---- */
+.color-group,
+.word-group {
+  border: 0;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+.color-group legend,
+.word-group legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  font-weight: 700;
+}
+.color-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.3rem 0.6rem;
+}
+.color-group legend {
+  grid-column: 1 / -1;
+}
+.color-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  min-height: 2.5rem;
+}
+.color-field label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.color-field input[type='color'] {
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 2px;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+.word-group .muted {
+  margin: -0.4rem 0 0.6rem;
+}
+.universe-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.universe-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
 }

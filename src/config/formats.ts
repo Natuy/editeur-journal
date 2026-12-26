@@ -93,8 +93,6 @@ export interface Template {
   faceRoles?: string[];
   /** Size of the faces: a face of the format (default), a flap, the quest flap (A5 landscape) or the chemise. */
   size?: 'flap' | 'quest' | 'folder';
-  /** Fixed title generated at the top of the face (flaps). */
-  title?: string;
 }
 
 export const TEMPLATES = {
@@ -124,14 +122,13 @@ export const TEMPLATES = {
     faceRoles: ['cover', 'defeat', 'departure', 'back'],
     size: 'folder',
   },
-  questFlap: { id: 'questFlap', label: 'Rabat quêtes', layout: ['Rabat quêtes'], folio: false, size: 'quest', title: 'Quêtes' },
+  questFlap: { id: 'questFlap', label: 'Rabat quêtes', layout: ['Rabat quêtes'], folio: false, size: 'quest' },
   characterFlap: {
     id: 'characterFlap',
     label: 'Rabat personnage',
     layout: ['Rabat personnage'],
     folio: false,
     size: 'flap',
-    title: 'Personnage',
   },
 } as const satisfies Record<string, Template>;
 
