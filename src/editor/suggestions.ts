@@ -1,6 +1,6 @@
 /** Items of the « @ » and « / » menus, read from the current pack. */
 import { refTargets } from '../model/data';
-import { testable } from '../model/player';
+import { testAims } from '../model/player';
 import { listSteps } from '../model/pack';
 import { refIndex } from '../model/refs';
 import { DEFEAT_SYMBOLS, type BlockType, type Inline } from '../model/types';
@@ -112,7 +112,7 @@ export function suggestItems(char: '@' | '/', query: string): SuggestItem[] {
   const nd = Number(q.match(/\d+/)?.[0] ?? 8);
   const words = q.replace(/\d+/g, '').trim();
   const tests = filterRank(
-    testable(pack().data).map((e) => ({ label: `Test ${e.name} ND ${nd}`, detail: 'Balise de test', insert: node({ type: 'test', stat: e.id, nd }) })),
+    testAims(pack().data).map((e) => ({ label: `Test ${e.name} ND ${nd}`, detail: 'Balise de test', insert: node({ type: 'test', stat: e.id, nd }) })),
     words,
   );
   // Components before the data: with a short query the list is cut at 30.

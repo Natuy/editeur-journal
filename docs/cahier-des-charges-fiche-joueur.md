@@ -12,7 +12,7 @@ Avant ce lot, la fiche du joueur était celle d’un héros seul : ses caractér
 - Tout élément déclaré peut être sélectionné dans les composants de jeu.
 - Dans Creuxval, Force, Agilité et Esprit deviennent des blocs de quatre cases, la première seule cochée, au lieu d’un chiffre.
 - Un gain au-delà des quatre cases est **perdu**, et la campagne donne moins de gains : les récompenses des deux expéditions n’en donnent plus.
-- Le lot 12a est développé. Ce qui suit sur les groupes et les emplacements (lot 12b) reste proposé. Les points à trancher sont dans « Questions ouvertes ».
+- Les lots 12a (éléments simples) et 12b (groupes et emplacements) sont développés. Les points à trancher sont dans « Questions ouvertes ».
 
 ## Principes
 
@@ -83,11 +83,15 @@ Quand l’élément choisi appartient à un groupe, l’auteur dit aussi de qui 
 
 - **un exemplaire nommé :** « Mara » ;
 - **au choix du joueur :** « un membre d’équipage au choix » ;
-- **celui qui a fait le test**, pour les conséquences de ce test ;
+- **celui qui a fait le test ou l’attaque**, pour leurs conséquences ;
 - **celui qui occupe un emplacement :** « le membre au poste de tir » ;
 - **tous**, pour un effet seulement.
 
 La Balise de test l’imprime : « Test Tir (Mara) ND 8 », « Test Tir (poste de tir) ND 8 », « Test Force (au choix) ND 8 ». Ces formulations sont à essayer sur papier.
+
+Les textes des effets suivent la même forme : « perds 2 PV (Lise) », « coche Blessé (qui agit) », « récupère 1 PV (tous) ». L’éditeur lit aussi « Lise perd 2 PV » et « Chacun récupère 1 PV ». Un texte qui ne dit pas de qui il s’agit convient à n’importe quel exemplaire déclaré. Dans une Liste de nuit, « +1 PV » vaut pour tous, et « +1 PV (Lise) » pour Lise seule.
+
+Un exemplaire sans nom ne se vise pas directement, puisque le joueur choisit son nom : il compte dans « au choix », « tous » et les emplacements.
 
 ## Composants de rabat
 
@@ -108,10 +112,10 @@ Le catalogue passe ainsi à 52 composants.
 
 ## Outils
 
-- **Contrôles :** élément introuvable, élément utilisé mais jamais affiché sur la fiche, test d’un élément qui ne sert pas aux tests, emplacement sans groupe (12b). Un élément que rien n’utilise n’est pas une erreur, car un autre pack de la campagne peut s’en servir : le panneau le dit, sans avertissement.
+- **Contrôles :** élément introuvable, élément utilisé mais jamais affiché sur la fiche, test d’un élément qui ne sert pas aux tests, emplacement dont le groupe est supprimé, groupe sans élément ou sans exemplaire, test qui vise « tous », conséquence qui vise celui qui a fait le test dans une étape sans test ni combat. Un élément que rien n’utilise n’est pas une erreur, car un autre pack de la campagne peut s’en servir : le panneau le dit, sans avertissement.
 - **Carte des étapes :** les éléments remplacent les colonnes et l’ordre fixés dans le code. L’auteur choisit ceux dont la quantité s’affiche (la fatigue, pour Creuxval).
-- **Équilibrage :** la chance d’un test est donnée pour les bonus que l’élément peut atteindre. Les jauges appliquent leurs règles déclarées. Pour un choix libre (« un membre au choix »), le calcul suppose que le joueur prend le meilleur bonus, et le résultat est marqué approximatif.
-- **Mode test et export web :** le lanceur de dés propose les éléments qui servent aux tests. Leur bonus suit la fiche.
+- **Équilibrage :** la chance d’un test est donnée pour les bonus que l’élément peut atteindre. Les jauges appliquent leurs règles déclarées. Pour un choix libre (« un membre au choix »), le calcul suppose que le joueur prend le meilleur bonus, et le résultat est marqué approximatif. Les ressources d’un groupe ont une ligne par exemplaire.
+- **Mode test et export web :** le lanceur de dés propose les éléments qui servent aux tests. Leur bonus suit la fiche. Le joueur écrit le nom d’une recrue et choisit qui occupe chaque emplacement ; les dés suivent.
 
 ## Creuxval
 
@@ -176,4 +180,4 @@ Le lot 12 est découpé en trois. Chacun se termine par un essai concret.
 - [ ] Un pack peut-il ajouter ses propres éléments à la fiche (un vaisseau le temps d’une aventure) ? Proposition : pas au départ ; ses ressources et ses pistes restent sur le rabat quêtes.
 - [ ] Combien d’exemplaires un groupe peut-il avoir ? Le rabat a deux colonnes de 66 mm en A4 et de 56 mm en A5. Proposition : aucune limite, le contrôle de débordement avertit.
 - [ ] Un exemplaire peut-il mourir ? Proposition : une case déclarée par l’auteur (« Mort »), sans règle particulière dans l’éditeur.
-- [ ] La défaite d’un groupe (tous les aventuriers à 0 PV) doit-elle être une règle de l’éditeur, ou rester dans le texte ?
+- [ ] La défaite d’un groupe (tous les aventuriers à 0 PV) doit-elle être une règle de l’éditeur, ou rester dans le texte ? En attendant, elle reste dans le texte : la jauge d’un membre n’a pas de règle « À 0 », et le combat dit lui-même ce que les coups font perdre.

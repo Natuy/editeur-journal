@@ -31,7 +31,10 @@ export type DataSource =
   /** Values of the character sheet, which may give the maximum of a gauge. */
   | 'playerValues'
   /** Elements of the character sheet that hold a number. */
-  | 'playerCounts';
+  | 'playerCounts'
+  /** Slots and groups of the character sheet. */
+  | 'playerSlots'
+  | 'playerGroups';
 
 interface FieldBase {
   key: string;
@@ -744,6 +747,24 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     ],
     defaults: () => ({ text: [text('Un rappel de règle.')], button: '' }),
   },
+  slot: {
+    type: 'slot',
+    label: 'Emplacement',
+    family: 'Rabats',
+    fields: [
+      { kind: 'data', key: 'slot', label: 'Emplacement de la fiche du joueur', source: 'playerSlots', none: 'Aucun (emplacement libre)' },
+      { kind: 'text', key: 'label', label: "Libellé (vide : nom de l'emplacement)" },
+    ],
+    defaults: () => ({ slot: '', label: 'Poste' }),
+  },
+  groupSheet: {
+    type: 'groupSheet',
+    note: 'Les exemplaires et leurs éléments se déclarent dans « Éléments du joueur ».',
+    label: 'Fiche de groupe',
+    family: 'Rabats',
+    fields: [{ kind: 'data', key: 'group', label: 'Groupe de la fiche du joueur', source: 'playerGroups', none: 'Choisir un groupe' }],
+    defaults: () => ({ group: '' }),
+  },
 };
 
 export const CATALOG = defs as { [T in BlockType]: ComponentDef<T> };
@@ -785,6 +806,8 @@ export const DESCRIPTIONS: Record<BlockType, string> = {
   traitBox: 'Encart du trait choisi par le joueur : fond clair, filet vertical couleur accent.',
   gauge: 'Barre horizontale remplie selon une ressource, rapportée à un maximum.',
   helpBox: 'Court rappel sur fond clair, avec un bouton de renvoi facultatif.',
+  slot: 'Poste et ligne à remplir : le joueur y écrit qui l’occupe.',
+  groupSheet: 'Un cadre par exemplaire d’un groupe (équipage, aventuriers) : son nom, ou une ligne vide, puis ses éléments.',
   locationHeader: 'Ligne couleur accent : « Lieu N · première visite » ou « visites courantes », et le badge de défaite.',
   locationIndex: 'Une ligne par lieu : case « visité », numéro et nom, condition d’accès, renvois Recto et Verso.',
   daySlots: 'Titre, cases nommées (Matin, Après-midi) et consigne de remise à zéro.',

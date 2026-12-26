@@ -31,7 +31,7 @@ export type Inline =
    * pack's short title in `origin`, shown when the pack is absent.
    */
   | { type: 'keyword'; label: string; ref?: DataRef; origin?: string }
-  /** Balise de test: `stat` is the id of the player element that gives the bonus. */
+  /** Balise de test: `stat` is the id of the player element that gives the bonus (with its aim, for an element of a group). */
   | { type: 'test'; stat: string; nd: number }
   /** Badge d'environnement. */
   | { type: 'env'; ref: string }
@@ -327,6 +327,10 @@ export interface BlockParams {
   gauge: { counter: string; max: number; color: 'accent' | 'ore' };
   /** Encart d'aide: short text, optional button sending to a face. */
   helpBox: { text: RichText[]; button: string };
+  /** Emplacement: a post and the line where the player writes who holds it. */
+  slot: { slot: string; label: string };
+  /** Fiche de groupe: a frame per copy of a group. */
+  groupSheet: { group: string };
 }
 
 export type BlockType = keyof BlockParams;
@@ -494,7 +498,15 @@ export interface LinkedExpedition {
   reward: string;
 }
 
-export type PlayerElementKind = 'value' | 'gauge' | 'boxes' | 'check';
+export type PlayerElementKind = 'value' | 'gauge' | 'boxes' | 'check' | 'group' | 'slot';
+
+/** One copy of a group (« exemplaire »): Mara, Oslo; without a name, a recruit the player names. */
+export interface GroupCopy {
+  id: string;
+  name: string;
+  /** Values at the start that differ from those of the group's elements, by element id. */
+  starts: Record<string, number>;
+}
 
 /** From this value on, the element gives this bonus. */
 export interface BonusTier {
@@ -539,8 +551,29 @@ export interface PlayerElement {
   reminder: string;
   /** On the step map: its quantities, a mark, or nothing. */
   map: 'quantity' | 'mark' | 'none';
+  /** Group: the elements of each copy (no group nor slot among them). */
+  members?: PlayerElement[];
+  /** Group: its copies. */
+  copies?: GroupCopy[];
+  /** Slot: the group whose copies take it; empty: a free name. */
+  group?: string;
+  /** Slot: the copy that holds it at the start; empty: nobody. */
+  holder?: string;
   /** Used by this pack, but not declared by the open game. */
   absent?: boolean;
+  /** Element of a group, as findElement gives it for one copy: never in a file. */
+  aim?: Aim;
+}
+
+/** What an id such as « game:tir#<who> » stands for (see player.ts). */
+export interface Aim {
+  group: PlayerElement;
+  /** The element as the group declares it. */
+  member: PlayerElement;
+  /** A copy, a slot, or one of AIMS. */
+  who: string;
+  /** Copy its values are read from. */
+  copy?: GroupCopy;
 }
 
 export interface PackData {

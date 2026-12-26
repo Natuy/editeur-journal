@@ -23,7 +23,7 @@
  *   Chemise .face--folder (faces .face--cover, --defeat, --review, --back)
  *   Numéro de pack .pack-number · Synopsis .synopsis · Fiche technique .tech-sheet
  *   Zone de texte libre .free-text · Encart de trait .trait-box · Jauge .gauge
- *   Encart d'aide .help-box (.help-button)
+ *   Encart d'aide .help-box (.help-button) · Emplacement .slot · Fiche de groupe .group-sheet (.group-copy) · Ligne de nom .name-line
  *   Hub: En-tête de lieu .location-header · Index des lieux .location-index (.location-row)
  *   Créneaux du jour .day-slots · Calendrier .calendar · Choix d'expédition .expedition-choice
  *   Liste numérotée .numbered-list · Renvoi vers une face .face-link · Mention de verrou .lock-notice
@@ -849,6 +849,58 @@ button.mini-button {
   font-size: 9.75pt;
   color: var(--mute);
   line-height: 1.3;
+}
+
+/* Emplacement: a post and who holds it; the line is written on. */
+.slot {
+  display: flex;
+  align-items: baseline;
+  gap: 6pt;
+  min-height: 33.75pt;
+  padding: 9pt 0 3pt;
+}
+.slot-label {
+  flex: none;
+  max-width: 60%;
+}
+.name-line {
+  flex: 1;
+  min-width: 0;
+  min-height: 1.4em;
+  border: 0;
+  border-bottom: 0.75pt solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+/* Fiche de groupe: a frame per copy; a column may end between two of them. */
+.face--flap .face-flow > .group-sheet {
+  break-inside: auto;
+}
+.group-copy {
+  break-inside: avoid;
+  margin: 3pt 0 6pt;
+  padding: 4.5pt 7.5pt;
+  border: 0.75pt solid var(--mute);
+  border-radius: 3pt;
+  background: var(--paper);
+}
+.group-copy-name {
+  display: flex;
+  min-height: 18pt;
+  font-size: 12.75pt;
+  font-weight: 700;
+}
+.group-copy .counter,
+.group-copy .track-row,
+.group-copy .check {
+  min-height: 24pt;
+  padding: 1.5pt 0;
+}
+.group-copy > :last-child {
+  border-bottom: 0;
 }
 
 /* ---- Carte des étapes (generated view, not printed) ---- */

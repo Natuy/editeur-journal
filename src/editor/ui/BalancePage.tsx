@@ -16,7 +16,7 @@ import {
   type EnemyUse,
 } from '../../model/balance';
 import { EFFECT_VERB_SYMBOLS, effectTargetName } from '../../model/data';
-import { elementName, findElement, lifeOf, possibleBonuses, startValue, testable } from '../../model/player';
+import { elementName, findElement, isOpenAim, lifeOf, possibleBonuses, startValue, testable } from '../../model/player';
 import { simulateCampaign, simulateHub, type Simulation } from '../../model/simulation';
 import type { Effect, Pack } from '../../model/types';
 import * as actions from '../actions';
@@ -88,7 +88,7 @@ function effectsText(pack: Pack, effects: Effect[]): string {
 /** Mark of an approximate declaration, with the reminder on hover. */
 function Approx({ what }: { what: string }) {
   return (
-    <span class="bal-approx" title={`${what} : déclaration marquée approximative par l'auteur, le chiffre ne dit pas tout.`}>
+    <span class="bal-approx" title={`${what} : déclaration approximative, le chiffre ne dit pas tout.`}>
       ≈
     </span>
   );
@@ -350,6 +350,12 @@ export function BalancePage() {
                   </th>
                   <td class="bal-test">
                     {elementName(t.stat, pack.data)} ND {t.nd}
+                    {isOpenAim(pack.data, t.stat) && (
+                      <span class="bal-approx" title="Le joueur peut envoyer un autre exemplaire : les bonus partent du meilleur.">
+                        {' '}
+                        ≈
+                      </span>
+                    )}
                   </td>
                   {bonuses.map((s) => (
                     <Chance key={s} value={testChance(s, t.nd, settings.rollModifier)} />

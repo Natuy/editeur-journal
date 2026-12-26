@@ -3,7 +3,7 @@
  * checks the placement rules, records the undo step and marks the pack dirty.
  */
 import { followCombat } from '../model/balance';
-import { adaptToPlayer, playerElement, PLAYER_KIND_LABELS, freeName, withoutMissing } from '../model/player';
+import { adaptToPlayer, groupCopy, playerElement, PLAYER_KIND_LABELS, freeName, withoutMissing } from '../model/player';
 import { declareEnemy } from '../model/enemies';
 import { TEMPLATES, type FormatId } from '../config/formats';
 import type { SheetChoice } from '../model/sheetChoices';
@@ -506,20 +506,29 @@ export function updatePlayer(player: PlayerElement[], field: string): void {
 /** Removes an element, with the flap components that show it and the rules of the others that point to it. */
 export function removePlayerElement(id: string): void {
   const p = pack();
+  const freeRules = (e: PlayerElement) => (e.maxOf === id || e.overflow === id ? { ...e, maxOf: e.maxOf === id ? '' : e.maxOf, overflow: e.overflow === id ? '' : e.overflow } : e);
   const player = p.data.player
     .filter((e) => e.id !== id)
-    .map((e) => (e.maxOf === id || e.overflow === id ? { ...e, maxOf: e.maxOf === id ? '' : e.maxOf, overflow: e.overflow === id ? '' : e.overflow } : e));
+    .map((e) => freeRules(e.members ? { ...e, members: e.members.map(freeRules) } : e));
   const data = { ...p.data, player };
   const characterFlap = { ...p.characterFlap, faces: p.characterFlap.faces.map((f) => ({ ...f, blocks: withoutMissing(f.blocks, data) })) };
   apply({ ...p, data, characterFlap });
 }
 
+/** What a new element starts with, besides its name. */
+const NEW_ELEMENT: Partial<Record<PlayerElementKind, (player: PlayerElement[]) => Partial<PlayerElement>>> = {
+  gauge: () => ({ max: 10, start: 10 }),
+  group: () => ({ members: [playerElement('boxes', 'Talent', { start: 1, test: true })], copies: [groupCopy('Premier membre'), groupCopy()] }),
+  slot: (player) => ({ group: player.find((e) => e.kind === 'group')?.id ?? '', holder: '' }),
+};
+
 export function addPlayerElement(kind: PlayerElementKind): string {
   const { player } = pack().data;
-  const names: Record<PlayerElementKind, string> = { value: 'Nouvelle valeur', gauge: 'Nouvelle jauge', boxes: 'Nouveau bloc de cases', check: 'Nouvelle case' };
-  const element = playerElement(kind, freeName(player, names[kind]), kind === 'gauge' ? { max: 10, start: 10 } : {});
-  updatePlayer([...player, element], 'add');
-  notify(`${PLAYER_KIND_LABELS[kind]} ajoutée à la fiche : donne-lui un nom.`.replace('Bloc de cases ajoutée', 'Bloc de cases ajouté'));
+  const names: Record<PlayerElementKind, string> = { value: 'Nouvelle valeur', gauge: 'Nouvelle jauge', boxes: 'Nouveau bloc de cases', check: 'Nouvelle case', group: 'Nouveau groupe', slot: 'Nouvel emplacement' };
+  const element = playerElement(kind, freeName(player, names[kind]), NEW_ELEMENT[kind]?.(player));
+  // One undo step each, even for two elements added in a row.
+  updatePlayer([...player, element], `add:${element.id}`);
+  notify(`${PLAYER_KIND_LABELS[kind]} ajoutée à la fiche : donne-lui un nom.`.replace(/(Bloc de cases|Groupe|Emplacement) ajoutée/, '$1 ajouté'));
   return element.id;
 }
 
@@ -530,7 +539,11 @@ export function placeElement(id: string): void {
   if (!element) return;
   const at = { faceId: p.characterFlap.faces[0].id, index: p.characterFlap.faces[0].blocks.length };
   const block =
-    element.kind === 'boxes'
+    element.kind === 'group'
+      ? ops.createBlock('groupSheet', { group: id })
+      : element.kind === 'slot'
+        ? ops.createBlock('slot', { slot: id, label: '' })
+        : element.kind === 'boxes'
       ? ops.createBlock('track', { track: id, label: '' })
       : element.kind === 'check'
         ? ops.createBlock('checkbox', { ref: { kind: 'element', id }, label: '' })

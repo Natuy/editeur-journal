@@ -5,13 +5,13 @@
  */
 import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
-import { effectFlow, enemyOf, listTests, lowAfter, type FlowItem } from './balance';
+import { conditionChoices, effectFlow, enemyOf, listTests, lowAfter, perCopy, type FlowItem } from './balance';
 import { blockCrossRefs, echoReads, otherPack, parseCrossKey, type CampaignIndex } from './campaign';
 import { DATA_SECTIONS, effectTargetName, findResource, playerResources, refName } from './data';
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
 import { declaredEffects, richTexts } from './effects';
 import { allSheets, faceName, sheetLabel, stepNumbers, sheetLocation, lastDay } from './pack';
-import { elementName, findElement, shownElements } from './player';
+import { baseId, elementName, findElement, groupLife, isShown, plainName, shownElements, whoOf } from './player';
 import { faceDirectory, lockNoticeText, ownEffects, parseTarget } from './hub';
 import type { Block, Effect, Inline, Pack, RichText, Sheet } from './types';
 
@@ -116,6 +116,9 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     if (block.type === 'track' && block.params.track && !data.tracks.some((t) => t.id === block.params.track) && findElement(data, block.params.track)?.kind !== 'boxes') err('La piste vise une piste supprimée.');
     if (block.type === 'counter' && block.params.resource && !block.params.resource.startsWith('@') && !findResource(data, block.params.resource))
       err('Le compteur vise une ressource supprimée.');
+    if (block.type === 'slot' && block.params.slot && findElement(data, block.params.slot)?.kind !== 'slot') err("Le composant Emplacement vise un emplacement supprimé de la fiche du joueur.");
+    if (block.type === 'groupSheet' && findElement(data, block.params.group)?.kind !== 'group')
+      err(block.params.group ? 'La Fiche de groupe vise un groupe supprimé de la fiche du joueur.' : 'La Fiche de groupe ne vise aucun groupe : choisis-en un, déclaré dans « Éléments du joueur ».');
     for (const effect of declaredEffects(block)) {
       if (effect.target.pack) continue; // checked with the references to other packs
       if (effectTargetName(pack, effect.target) === undefined) err('Un effet vise un élément supprimé des données du pack.');
@@ -372,7 +375,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
         walk([top], (block) => {
           const place = { sheet, faceIndex, top, block };
           declaredEffects(block).forEach((effect) => ordered.push({ effect, place, index: i }));
-          effectFlow(block).forEach((item) => flow.push({ item, place }));
+          effectFlow(block).forEach((item) => perCopy(item, data).forEach((one) => flow.push({ item: one, place })));
         });
       }
     });
@@ -479,16 +482,38 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       return;
     }
     if (how !== 'effect' && !element.test) add('error', `${what} vise « ${element.name} », qui ne sert pas aux tests (panneau « Éléments du joueur »).`, sheet, faceIndex, top, block);
-    if (reported.has(id)) return;
+    if (how !== 'effect' && /^(all|actor)$/.test(whoOf(id)))
+      add('error', `${what} vise « ${element.name} » : choisis plutôt un exemplaire, un emplacement, ou « au choix du joueur ».`, sheet, faceIndex, top, block);
+    if (reported.has(baseId(id))) return;
     if (element.absent) add('warning', `« ${element.name} » n'est pas dans la fiche du joueur ouverte : ouvre la campagne de ce pack, ou ajoute-le dans « Éléments du joueur ».`, sheet, faceIndex, top, block);
-    else if (!shown.has(id)) add('warning', `« ${element.name} » sert ici, mais le rabat personnage ne l'affiche pas : le joueur ne peut pas le noter.`, sheet, faceIndex, top, block);
-    if (element.absent || !shown.has(id)) reported.add(id);
+    else if (!isShown(shown, element)) add('warning', `« ${plainName(element)} » sert ici, mais le rabat personnage ne l'affiche pas : le joueur ne peut pas le noter.`, sheet, faceIndex, top, block);
+    if (element.absent || !isShown(shown, element)) reported.add(baseId(id));
+    const slot = element.aim && data.player.find((e) => e.id === element.aim!.who);
+    if (slot && !element.absent && !shown.has(slot.id) && !reported.has(slot.id)) {
+      reported.add(slot.id);
+      add('warning', `L'emplacement « ${slot.name} » sert ici, mais le rabat personnage ne l'affiche pas : le joueur ne peut pas dire qui l'occupe.`, sheet, faceIndex, top, block);
+    }
   };
   for (const place of places) {
     const { block } = place;
     for (const rt of richTexts({ ...block, children: undefined } as Block)) for (const item of rt) if (item.type === 'test') needs(item.stat, place, 'test');
     if (block.type === 'enemy' && block.params.combat) needs(block.params.combat.stat, place, 'attack');
     for (const e of declaredEffects(block)) if (e.target.kind === 'resource' && !e.target.pack && findElement(data, e.target.id)) needs(e.target.id, place, 'effect');
+    const acts = (e: Effect) => e.target.kind === 'resource' && !e.target.pack && whoOf(e.target.id) === 'actor';
+    if (declaredEffects(block).some(acts) && !conditionChoices(pack, block.id).some((c) => c.condition))
+      add('warning', "Un effet vise celui qui a fait le test ou l'attaque, mais cette étape n'a ni test ni combat.", place.sheet, place.faceIndex, place.top, block);
+    if (block.type === 'enemy' && block.params.combat && !enemyOf(block, data).life && groupLife(data))
+      add('warning', `Le combat contre « ${block.params.name} » ne dit pas ce que ses coups font perdre : choisis-le dans l'onglet « Effets ».`, place.sheet, place.faceIndex, place.top, block);
+  }
+
+  // ---- Un emplacement sans groupe, un groupe vide ----
+  const sheetIssue = (level: IssueLevel, message: string) =>
+    issues.push({ level, message, where: 'Éléments du joueur', data: true, sheetId: pack.characterFlap.id, faceIndex: 0 });
+  for (const e of data.player) {
+    if (e.kind === 'slot' && e.group && !data.player.some((g) => g.id === e.group && g.kind === 'group'))
+      sheetIssue('error', `L'emplacement « ${e.name} » attend un membre d'un groupe supprimé : choisis un autre groupe, ou un nom libre.`);
+    if (e.kind === 'group' && !e.members?.length) sheetIssue('warning', `Le groupe « ${e.name} » n'a aucun élément : ses exemplaires n'ont rien à noter.`);
+    if (e.kind === 'group' && !e.copies?.length) sheetIssue('warning', `Le groupe « ${e.name} » n'a aucun exemplaire : ajoute un nom, ou une recrue sans nom.`);
   }
 
   // ---- Combats et tests déclarés comme effets ----

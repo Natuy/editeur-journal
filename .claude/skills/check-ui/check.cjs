@@ -236,6 +236,16 @@ async function walk(browser, formatName) {
       await page.locator('.player-element summary', { hasText: 'Fatigue' }).click();
       await screen('éléments du joueur');
     });
+    await step('groupe et emplacement', async () => {
+      const add = (label) => page.locator('.panel-actions').last().locator('button', { hasText: label }).click();
+      await add('Groupe');
+      await page.locator('.player-element .player-element summary').first().click();
+      await screen('groupe');
+      await add('Emplacement');
+      await screen('emplacement');
+      // The sheet is the game's: leave it as it was.
+      for (let i = 0; i < 2; i++) await page.locator('.toolbar button[title^="Annuler"]').click();
+    });
     await step('fiche du pack', async () => {
       await pane('Pack');
       await page.locator('.tree-pack').click();

@@ -25,11 +25,11 @@
  *   its maximum (its excess costs another element, if it says so: fatigue
  *   above 10 costs PV).
  */
-import { enemyOf, nightRowEffects, playFight, random, testChance, amounts, type EnemyReading } from './balance';
+import { enemyOf, nightRowEffects, perCopy, playFight, random, testChance, amounts, type EnemyReading } from './balance';
 import { playerResources } from './data';
 import { shopEffects } from './hub';
 import { lastDay, sheetEvent, sheetLocation } from './pack';
-import { findElement, isBurden, maxValue, testBonus } from './player';
+import { aimAt, findElement, isBurden, maxValue, testBonus, whoOf } from './player';
 import { toPlain } from './richtext';
 import { groupOf } from './stepmap';
 import type { Block, Effect, EffectCondition, FightLink, NightRow, Pack, PackData, Sheet } from './types';
@@ -146,6 +146,9 @@ function hubPlan(pack: Pack): HubPlan {
 
 export const DEFEATS = 'sim:defeats';
 
+/** The tests rolled in a step: whether each passed, and which copy of a group made it. */
+type Rolls = Map<string, { passed: boolean; by: string }>;
+
 class Play {
   values = new Map<string, number>();
   constructor(
@@ -155,6 +158,28 @@ class Play {
   ) {
     for (const r of playerResources(sheet)) this.values.set(r.id, r.start);
     this.values.set(DEFEATS, 0);
+    // A slot nobody holds at the start is given to a copy of its group, not yet posted if there is one.
+    for (const slot of sheet.player.filter((e) => e.kind === 'slot')) {
+      const copies = (sheet.player.find((e) => e.id === slot.group)?.copies ?? []).map((c) => c.id);
+      const free = copies.filter((c) => ![...this.posts.values()].includes(c));
+      const holder = slot.holder && copies.includes(slot.holder) ? slot.holder : this.pick(free.length ? free : copies);
+      if (holder) this.posts.set(slot.id, holder);
+    }
+  }
+  /** Who holds each slot, and who made the last test or attack. */
+  private posts = new Map<string, string>();
+  private actor?: string;
+  /** The value keys an id stands for: one, or those of the copies it may be about. */
+  private keys(id: string, actor = this.actor): string[] {
+    const who = whoOf(id);
+    const copies = who ? findElement(this.sheet, id)?.aim?.group.copies : undefined;
+    if (!copies) return [id];
+    const one = who === 'actor' ? actor : (this.posts.get(who) ?? (copies.some((c) => c.id === who) ? who : undefined));
+    return one ? [aimAt(id, one)] : copies.map((c) => aimAt(id, c.id));
+  }
+  /** Who makes a test: the copy named, or the one with the best bonus. */
+  private tester(id: string): string {
+    return this.keys(id, undefined).reduce((best, k) => (this.bonus(k) > this.bonus(best) ? k : best));
   }
   get(key: string): number {
     return this.values.get(key) ?? 0;
@@ -186,15 +211,17 @@ class Play {
    * Whether a condition holds. A test is rolled once for everything that
    * hangs on it (`rolls`); a fight not played here counts one time in two.
    */
-  private holds(c: EffectCondition, rolls: Map<string, boolean>): boolean {
+  private holds(c: EffectCondition, rolls: Rolls): boolean {
     if ('enemy' in c) return this.rnd() < 0.5;
     const key = `${c.stat}|${c.nd}`;
     let passed = rolls.get(key);
     if (passed === undefined) {
-      passed = this.rnd() < testChance(this.bonus(c.stat), c.nd);
+      const by = this.tester(c.stat);
+      passed = { passed: this.rnd() < testChance(this.bonus(by), c.nd), by: whoOf(by) };
       rolls.set(key, passed);
     }
-    return c.kind === 'testSuccess' ? passed : !passed;
+    this.actor = passed.by || this.actor;
+    return c.kind === 'testSuccess' ? passed.passed : !passed.passed;
   }
   private amount(e: Effect): number {
     const q = amounts(e.quantity);
@@ -202,22 +229,28 @@ class Play {
     const hi = Math.max(...q);
     return lo + Math.floor(this.rnd() * (hi - lo + 1));
   }
-  effects(pack: Pack, effects: Effect[], rolls = new Map<string, boolean>()): void {
+  effects(pack: Pack, effects: Effect[], rolls: Rolls = new Map()): void {
     for (const e of effects) {
       if (e.target.kind !== 'resource' || e.verb === 'requires') continue;
       if (e.condition ? !this.holds(e.condition, rolls) : e.certainty !== 'always' && this.rnd() < 0.5) continue;
-      const key = keyOf(pack, e.target.id, e.target.pack);
       const n = this.amount(e);
-      if (e.verb === 'consumes') {
-        if (e.certainty !== 'always' && this.get(key) < n) continue;
-        this.set(key, this.get(key) - n);
-      } else if (e.verb === 'gives' || this.rnd() < 0.5) this.set(key, this.get(key) + n);
+      const all = this.keys(e.target.id);
+      // One copy among several: any that can lose that much, if there is one.
+      const able = e.verb === 'consumes' ? all.filter((k) => this.get(k) >= n) : all;
+      const picked = all.length > 1 && whoOf(e.target.id) !== 'all' ? [this.pick(able.length ? able : all)!] : all;
+      for (const id of picked) {
+        const key = keyOf(pack, id, e.target.pack);
+        if (e.verb === 'consumes') {
+          if (e.certainty !== 'always' && this.get(key) < n) continue;
+          this.set(key, this.get(key) - n);
+        } else if (e.verb === 'gives' || this.rnd() < 0.5) this.set(key, this.get(key) + n);
+      }
     }
   }
   /** Losing PV or taking fatigue is not a price: it never closes an option. */
   private notAPrice(id: string): boolean {
     const element = findElement(this.sheet, id);
-    return isBurden(element) || element?.atZero === 'defeat';
+    return isBurden(element) || element?.atZero === 'defeat' || (!!element?.aim && element.kind === 'gauge');
   }
   /** One option at random, among those the player can pay for (any, when they can pay for none). */
   choose(pack: Pack, options: SimOption[]): SimOption | undefined {
@@ -225,7 +258,9 @@ class Play {
       const left = new Map<string, number>();
       return effects.every((e) => {
         if (e.target.kind !== 'resource' || e.verb === 'requires' || e.certainty !== 'always' || this.notAPrice(e.target.id)) return true;
-        const key = keyOf(pack, e.target.id, e.target.pack);
+        // The player pays with the copy that has the most.
+        const richest = this.keys(e.target.id).reduce((best, k) => (this.get(k) > this.get(best) ? k : best));
+        const key = keyOf(pack, richest, e.target.pack);
         const q = amounts(e.quantity);
         const value = (left.get(key) ?? this.get(key)) + (e.verb === 'consumes' ? -Math.max(...q) : Math.min(...q));
         left.set(key, value);
@@ -235,9 +270,13 @@ class Play {
     return this.pick(payable.length ? payable : options);
   }
   fight(enemy: EnemyReading): boolean {
+    const by = this.tester(enemy.attack!.stat);
+    this.actor = whoOf(by) || this.actor;
     if (!enemy.life) return true;
-    const result = playFight(enemy, { pv: this.get(enemy.life), stat: this.bonus(enemy.attack!.stat), rollModifier: 0, damageBonus: 0, variant: false, preparation: false }, this.rnd);
-    this.set(enemy.life, result.won ? result.pv : 0);
+    const hurt = this.keys(enemy.life);
+    const life = hurt.length > 1 ? this.pick(hurt)! : hurt[0];
+    const result = playFight(enemy, { pv: this.get(life), stat: this.bonus(by), rollModifier: 0, damageBonus: 0, variant: false, preparation: false }, this.rnd);
+    this.set(life, result.won ? result.pv : 0);
     return result.won;
   }
   night(pack: Pack, event: Extract<SimEvent, { kind: 'night' }>): void {
@@ -256,7 +295,7 @@ class Play {
     // What depends on a fight read further on waits for its outcome.
     const waiting = new Map<string, Effect[]>();
     const outcomes = new Map<string, boolean>();
-    const read = (effects: Effect[], rolls?: Map<string, boolean>) => {
+    const read = (effects: Effect[], rolls?: Rolls) => {
       const now: Effect[] = [];
       for (const e of effects) {
         const c = e.condition;
@@ -273,7 +312,7 @@ class Play {
       else if (ev.kind === 'choice') {
         const option = this.choose(pack, ev.options);
         if (!option) continue;
-        const rolls = new Map<string, boolean>();
+        const rolls: Rolls = new Map();
         read(option.effects, rolls);
         for (const f of option.fights) if (!f.condition || this.holds(f.condition, rolls)) chosen.add(f.enemy);
       } else if (ev.kind === 'fight') {
@@ -363,7 +402,7 @@ function resourceNames(packs: Pack[]): { names: Map<string, string>; touched: Se
         for (const b of face.blocks)
           for (const ev of blockEvents(p, [b]))
             for (const e of ev.kind === 'effects' ? ev.effects : ev.kind === 'choice' ? ev.options.flatMap((o) => o.effects) : ev.kind === 'night' ? [...ev.effects.values()].flat() : [])
-              if (e.target.kind === 'resource') touched.add(keyOf(p, e.target.id, e.target.pack));
+              if (e.target.kind === 'resource') for (const one of perCopy(e, p.data) as Effect[]) touched.add(keyOf(p, one.target.id, e.target.pack));
   return { names, touched };
 }
 

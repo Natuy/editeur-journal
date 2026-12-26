@@ -4,9 +4,9 @@
  */
 import type { Field } from './catalog';
 import { otherPack, type CampaignIndex } from './campaign';
-import { DEFEAT_SYMBOLS, type DataRef, type Effect, type EffectTargetKind, type Location, type Pack, type PackData, type PackType } from './types';
+import { DEFEAT_SYMBOLS, type DataRef, type Effect, type EffectTargetKind, type Location, type Pack, type PackData, type PackType, type PlayerElement } from './types';
 import { newId } from './ids';
-import { defaultPlayer, findElement, startValue } from './player';
+import { defaultPlayer, elementChoices, findElement, menuName, sheetElements, simpleElements, startValue, whoOf } from './player';
 
 export function emptyData(): PackData {
   return {
@@ -213,6 +213,8 @@ export function lockLabel(data: PackData, location: Pick<Location, 'lockKind' | 
   return '';
 }
 
+const holdsNumber = (v: Record<string, unknown>) => v.kind === 'value' || v.kind === 'gauge' || v.kind === 'boxes';
+
 /** Fields of a player element, by kind: the « Éléments du joueur » panel. */
 export const PLAYER_FIELDS: Field[] = [
   {
@@ -225,8 +227,10 @@ export const PLAYER_FIELDS: Field[] = [
       { value: 'boxes', label: 'Bloc de cases' },
       { value: 'check', label: 'Case : oui ou non' },
     ],
+    when: (v) => v.kind !== 'group' && v.kind !== 'slot',
   },
   { kind: 'text', key: 'name', label: 'Nom' },
+  { kind: 'data', key: 'group', label: 'On y inscrit', source: 'playerGroups', none: 'Un nom libre', when: (v) => v.kind === 'slot' },
   { kind: 'number', key: 'boxes', label: 'Nombre de cases', min: 1, max: 40, when: (v) => v.kind === 'boxes' },
   { kind: 'number', key: 'start', label: 'Cases cochées au départ', min: 0, max: 40, when: (v) => v.kind === 'boxes' },
   {
@@ -254,7 +258,7 @@ export const PLAYER_FIELDS: Field[] = [
     when: (v) => v.kind === 'gauge',
   },
   { kind: 'data', key: 'overflow', label: 'Au-delà du maximum, chaque point en trop est perdu par', source: 'playerCounts', none: 'Rien : le surplus est perdu', when: (v) => v.kind === 'gauge' },
-  { kind: 'boolean', key: 'test', label: 'Sert aux tests et aux attaques', when: (v) => v.kind !== 'check' },
+  { kind: 'boolean', key: 'test', label: 'Sert aux tests et aux attaques', when: holdsNumber },
   {
     kind: 'list',
     key: 'tiers',
@@ -265,10 +269,10 @@ export const PLAYER_FIELDS: Field[] = [
       { kind: 'number', key: 'bonus', label: 'Bonus', min: -6, max: 12 },
     ],
     newItem: () => ({ from: 1, bonus: 0 }),
-    when: (v) => v.kind !== 'check' && !!v.test,
+    when: (v) => holdsNumber(v) && !!v.test,
   },
   { kind: 'text', key: 'reminder', label: 'Rappel sous la case (facultatif)', when: (v) => v.kind === 'check' },
-  { kind: 'text', key: 'words', label: 'Dans les textes : singulier, pluriel, autres formes', placeholder: 'ration, rations', rare: (v) => !!v.words },
+  { kind: 'text', key: 'words', label: 'Dans les textes : singulier, pluriel, autres formes', placeholder: 'ration, rations', rare: (v) => !!v.words, when: (v) => v.kind !== 'group' && v.kind !== 'slot' },
   { kind: 'boolean', key: 'object', label: "Objet (rangé avec les objets sur la carte des étapes)", when: (v) => v.kind === 'value' || v.kind === 'check', rare: (v) => !!v.object },
   { kind: 'boolean', key: 'money', label: 'Monnaie : les prix se paient avec', when: (v) => v.kind === 'value', rare: (v) => !!v.money },
   {
@@ -281,8 +285,26 @@ export const PLAYER_FIELDS: Field[] = [
       { value: 'none', label: 'Rien' },
     ],
     rare: (v) => v.map !== 'mark',
+    when: (v) => v.kind !== 'group' && v.kind !== 'slot',
   },
 ];
+
+/**
+ * Fields of an element of a group: its rules may point to its neighbours,
+ * or to an element of the sheet. What 0 means for a copy is left to the
+ * text: whether a group can be defeated is an open question.
+ */
+export function memberFields(group: PlayerElement, member: PlayerElement, data: Pick<PackData, 'player'>): Field[] {
+  const options = (none: string, kinds: PlayerElement['kind'][]) => [
+    { value: '', label: none },
+    ...(group.members ?? []).filter((m) => m !== member && kinds.includes(m.kind)).map((m) => ({ value: m.id, label: m.name })),
+    ...simpleElements(data).filter((e) => kinds.includes(e.kind)).map((e) => ({ value: e.id, label: `${e.name} (commun)` })),
+  ];
+  return PLAYER_FIELDS.filter((f) => !['atZero', 'group', 'object', 'money'].includes(f.key)).map((f): Field => {
+    if (f.kind !== 'data') return f;
+    return { kind: 'select', key: f.key, label: f.label, when: f.when, options: options(f.none, f.key === 'maxOf' ? ['value'] : ['value', 'gauge']) };
+  });
+}
 
 export interface ResourceLike {
   id: string;
@@ -291,13 +313,18 @@ export interface ResourceLike {
   object?: boolean;
 }
 
-/** The player elements as resources: name and value at the start. */
+/** The player elements as resources, those of each copy of a group included: name and value at the start. */
 export const playerResources = (data: Pick<PackData, 'player'>): ResourceLike[] =>
-  data.player.map((e) => ({ id: e.id, name: e.name, start: startValue(e), ...(e.object ? { object: true } : {}) }));
+  sheetElements(data).map(asResource);
+
+const asResource = (e: PlayerElement): ResourceLike => ({ id: e.id, name: e.name, start: startValue(e), ...(e.object ? { object: true } : {}) });
 
 /** A resource of the pack data, or an element of the character sheet. */
 export function findResource(data: PackData, id: string): ResourceLike | undefined {
-  return data.resources.find((r) => r.id === id) ?? playerResources(data).find((r) => r.id === id);
+  const own = data.resources.find((r) => r.id === id);
+  if (own) return own;
+  const element = findElement(data, id);
+  return element && element.kind !== 'group' && element.kind !== 'slot' ? asResource(element) : undefined;
 }
 
 // ---- Lookups ----
@@ -390,7 +417,9 @@ export function effectTargets(pack: Pack, campaign?: CampaignIndex): EffectTarge
   const d = pack.data;
   return [
     ...d.landmarks.map((l) => ({ kind: 'landmark' as const, id: l.id, name: l.name })),
-    ...[...d.resources, ...playerResources(d)].map((r) => ({ kind: 'resource' as const, id: r.id, name: r.name })),
+    ...d.resources.map((r) => ({ kind: 'resource' as const, id: r.id, name: r.name })),
+    // An element of a group is listed once: the copy it is about is chosen apart.
+    ...elementChoices(d).map((e) => ({ kind: 'resource' as const, id: e.id, name: menuName(e) })),
     ...d.tracks.map((t) => ({ kind: 'track' as const, id: t.id, name: t.name })),
     ...d.quests.flatMap((q) => q.steps.map((s) => ({ kind: 'questStep' as const, id: s.id, name: `${q.name} : ${s.name}` }))),
     ...d.echoes.flatMap((e) => [
@@ -408,6 +437,7 @@ export function effectTargets(pack: Pack, campaign?: CampaignIndex): EffectTarge
  */
 export function effectTargetName(pack: Pack, target: Effect['target'], campaign?: CampaignIndex): string | undefined {
   if (target.pack && !otherPack(campaign, target.pack)) return `${EFFECT_TARGET_LABELS[target.kind]} d'un pack absent`;
+  if (target.kind === 'resource' && !target.pack && whoOf(target.id)) return findElement(pack.data, target.id)?.name;
   return effectTargets(pack, campaign).find(
     (t) => t.kind === target.kind && t.id === target.id && t.outcome === target.outcome && t.pack === target.pack,
   )?.name;

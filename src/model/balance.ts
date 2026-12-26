@@ -14,7 +14,7 @@ import { ownEffects } from './hub';
 import { effectTargetName, findResource, playerResources } from './data';
 import { choiceOutcomes, optionEnemies, optionName, richTexts } from './effects';
 import { stepNumbers } from './pack';
-import { elementName, findElement, lifeOf, maxValue, startValue, testBonus, writtenForms } from './player';
+import { aimAt, baseId, elementChoices, elementName, findElement, groupLife, isOpenAim, lifeOf, maxValue, plainName, sheetElements, startValue, testAims, testBonus, whoNamed, whoOf, writtenForms } from './player';
 import { toPlain } from './richtext';
 import { columnLabel, groupOf, stepUnits } from './stepmap';
 import type { Block, BlockOf, Effect, EnemyCombat, NightRow, Pack, PackData, PlayerElement, ResultRow, RichText } from './types';
@@ -156,6 +156,8 @@ export function enemyOf(block: BlockOf<'enemy'>, data: PackData): EnemyReading {
   };
   const life = (c?.life && findElement(data, c.life)?.id) || lifeOf(data)?.id;
   if (life) out.life = life;
+  // Who attacks, or who is hit, is up to the player: the best bonus is assumed.
+  if ((c && isOpenAim(data, c.stat)) || (life && isOpenAim(data, life))) out.approximate = true;
   if (c) {
     out.attack = { stat: c.stat, threshold: c.threshold, damage: c.damage };
     if (c.variant) out.variant = { label: landmarkName(data, c.variant.landmark), threshold: c.variant.threshold ?? undefined, bonusDamage: c.variant.bonusDamage };
@@ -198,12 +200,15 @@ export function proposeCombat(block: BlockOf<'enemy'>, data: PackData): { combat
   const a = /2d6\s*\+\s*([^≥>=]+?)\s*(?:≥|>=)\s*(\d+)[^.]*?(\d+)\s*dégâts?/iu.exec(attackText);
   // The elements that serve the tests come first: « Force » before an object of the same name.
   const named = (written: string) => {
-    const same = (e: PlayerElement) => [e.name, ...writtenForms(e)].some((w) => w.trim().toLowerCase() === written.trim().toLowerCase());
-    return (data.player.find((e) => e.test && same(e)) ?? data.player.find(same))?.id;
+    const same = (e: PlayerElement) => [e.name, plainName(e), ...writtenForms(e)].some((w) => w.trim().toLowerCase() === written.trim().toLowerCase());
+    const id = (testAims(data).find(same) ?? sheetElements(data).find(same))?.id;
+    // « Tir » alone does not say who: the copy already declared stands.
+    const declared = p.combat?.stat ?? '';
+    return id && whoOf(id) === 'any' && baseId(id) === baseId(declared) ? declared : id;
   };
   const stat = a && named(a[1]);
   if (a && stat) {
-    const life = p.combat?.life;
+    const life = p.combat?.life ?? (lifeOf(data) ? undefined : groupLife(data)?.id);
     combat = { stat, ...(life ? { life } : {}), threshold: num(a[2]), damage: num(a[3]), variant: null, preparation: null };
     const v = afterKeyword(p.attack);
     const threshold = v && /(?:≥|>=)\s*(\d+)/.exec(v.text)?.[1];
@@ -220,7 +225,7 @@ export function proposeCombat(block: BlockOf<'enemy'>, data: PackData): { combat
   } else if (attackText.trim()) unread.push(`Attaque : « ${attackText.trim()} »`);
 
   // What the enemy inflicts is written with the name of what wears down: « tu perds 3 PV », « perds 2 de coque ».
-  const life = (p.combat?.life && findElement(data, p.combat.life)) || lifeOf(data);
+  const life = (p.combat?.life && findElement(data, p.combat.life)) || lifeOf(data) || groupLife(data);
   const lifeNames = (life ? [life.name, ...writtenForms(life)] : ['PV']).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const lost = new RegExp(`perds?\\s+(\\d+)\\s*(?:points? de |de |d')?(?:${lifeNames.join('|')})(?!\\p{L})`, 'iu');
   const intents = p.intents.map((row): ResultRow => {
@@ -455,15 +460,17 @@ export function amounts(quantity: string): number[] {
 
 /** An effect read in the text of a night row: « +2 fatigue », « −3 fatigue », « +1 PV ». */
 export function nightRowEffects(row: NightRow, pack: Pack): Effect[] {
-  const resources = [...pack.data.player.map((e) => ({ id: e.id, names: [e.name, ...writtenForms(e)] })), ...pack.data.resources.map((r) => ({ id: r.id, names: [r.name] }))];
+  const resources = [...elementChoices(pack.data).map((e) => ({ id: e.id, element: e, names: [plainName(e), ...writtenForms(e)] })), ...pack.data.resources.map((r) => ({ id: r.id, element: undefined, names: [r.name] }))];
   const out: Effect[] = [];
-  for (const m of row.effect.matchAll(/([+−-])\s*(\d+)\s+([\p{L}' ]+)/gu)) {
+  for (const m of row.effect.matchAll(/([+−-])\s*(\d+)\s+([\p{L}' ]+)(?:\(([^)]*)\))?/gu)) {
     const name = m[3].trim().toLowerCase();
     const r = resources.find((x) => x.names.some((n) => n.trim().toLowerCase() === name));
     if (!r) continue;
+    // A night is everyone's, unless the row says who: « +1 PV (Mara) ».
+    const who = r.element?.aim && ((m[4] && whoNamed(pack.data, r.element, m[4])) || 'all');
     out.push({
       verb: m[1] === '+' ? 'gives' : 'consumes',
-      target: { kind: 'resource', id: r.id },
+      target: { kind: 'resource', id: who ? aimAt(r.id, who) : r.id },
       quantity: m[2],
       certainty: row.status === 'mandatory' ? 'always' : 'possible',
     });
@@ -508,6 +515,21 @@ export type FlowItem = Effect | Effect[][];
 export function effectFlow(block: Block): FlowItem[] {
   const outcomes = choiceOutcomes(block);
   return [...(block.effects ?? []), ...(outcomes ? [outcomes] : [])];
+}
+
+/**
+ * What an effect on a group does to each copy: the same for all of them, or
+ * maybe something when the copy is the player's choice, that of a slot or
+ * the one who made the test. Other effects are left as they are.
+ */
+export function perCopy(item: FlowItem, data: PackData): FlowItem[] {
+  const spread = (e: Effect): Effect[] => {
+    const aim = e.target.kind === 'resource' && !e.target.pack ? findElement(data, e.target.id)?.aim : undefined;
+    if (!aim || !isOpenAim(data, e.target.id)) return [e];
+    const each = aim.who === 'all' ? e : { ...e, certainty: 'possible' as const, approximate: true };
+    return (aim.group.copies ?? []).map((c) => ({ ...each, target: { ...e.target, id: aimAt(e.target.id, c.id) } }));
+  };
+  return Array.isArray(item) ? [item.map((effects) => effects.flatMap(spread))] : spread(item);
 }
 
 /**
@@ -570,7 +592,7 @@ export function resourceCurve(pack: Pack): ResourceCurve {
       effects.set(group, []);
       groups.push(group);
     }
-    effects.get(group)!.push(...list);
+    effects.get(group)!.push(...list.flatMap((item) => perCopy(item, pack.data)));
   };
   const common = pack.nightRows.flatMap((r) => nightRowEffects(r, pack));
   const everyBlock = [...pack.sheets, pack.folder].flatMap((s) => s.faces.flatMap((f) => f.blocks));

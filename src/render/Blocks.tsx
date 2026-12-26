@@ -10,7 +10,7 @@ import { findCrossResource, parseCrossKey } from '../model/campaign';
 import { enemyCard, enemyCount } from '../model/enemies';
 import { NIGHT_STATUS_LABELS } from '../model/catalog';
 import { findResource, refName, refReminder } from '../model/data';
-import { findElement, maxValue, startValue, tickedBoxes } from '../model/player';
+import { aimAt, copyName, copyNameKey, findElement, maxValue, plainName, playedName, startValue, tickedBoxes } from '../model/player';
 import { isEmpty, resolveInline, showRefs } from '../model/richtext';
 import { echoKey, faceTarget, lockDayLabel, lockNoticeText, packTarget, parseTarget } from '../model/hub';
 import { sheetLocation, stepPrefix } from '../model/pack';
@@ -738,6 +738,16 @@ function Counter({ block }: Props<'counter'>) {
         {label.trim() || linked?.name || ''}
         {max != null ? ` (sur ${max})` : ''}
       </span>
+      <CounterValue count={count} value={value} step={step} />
+    </div>
+  );
+}
+
+/** Value of a counter: printed, or changed with − and + in test mode. */
+function CounterValue({ count, value, step }: { count: number; value?: number; step: (d: number) => void }) {
+  const { play } = useRender();
+  return (
+    <>
       {play ? (
         <span class="counter-play">
           <button type="button" class="play-step" aria-label="Retirer 1" onClick={() => step(-1)}>
@@ -752,6 +762,103 @@ function Counter({ block }: Props<'counter'>) {
         </span>
       ) : (
         <span class="counter-value">{value ?? ''}</span>
+      )}
+    </>
+  );
+}
+
+/** One element of a copy, as the flap shows it by itself. */
+function MemberLine({ id }: { id: string }) {
+  const { data, play } = useRender();
+  const element = findElement(data, id);
+  const start = element ? startValue(element) : 0;
+  const count = useCount(`res:${id}`, start);
+  if (!element) return null;
+  const name = plainName(element);
+  if (element.kind === 'boxes')
+    return (
+      <div class="track-row">
+        <span>{name}</span>
+        <Boxes count={element.boxes} k={`res:${id}`} row={element} />
+      </div>
+    );
+  if (element.kind === 'check')
+    return (
+      <div class="check">
+        <Tick k={`check:element:${id}`} cls="check-box" ticked={start > 0} />
+        <span>
+          {name}
+          {element.reminder && <small>{element.reminder}</small>}
+        </span>
+      </div>
+    );
+  const top = maxValue(element, (other) => inPlay(play, data, other));
+  const step = (d: number) => play?.set(`res:${id}`, Math.max(0, top !== undefined && d > 0 ? Math.max(count, Math.min(top, count + d)) : count + d));
+  return (
+    <div class="counter">
+      <span>
+        {name}
+        {element.kind === 'gauge' && !element.maxOf && element.max != null ? ` (sur ${element.max})` : ''}
+      </span>
+      <CounterValue count={count} value={start} step={step} />
+    </div>
+  );
+}
+
+/** The line where the player writes a name: that of a recruit, or of who holds a post. */
+function NameLine({ k, label }: { k: string; label: string }) {
+  const { play } = useRender();
+  if (!play) return <span class="name-line" />;
+  const value = play.get(k);
+  return <input class="name-line" aria-label={label} value={typeof value === 'string' ? value : ''} onInput={(e) => play.set(k, e.currentTarget.value)} />;
+}
+
+function GroupSheet({ block }: Props<'groupSheet'>) {
+  const { data } = useRender();
+  const group = findElement(data, block.params.group);
+  return (
+    <div class="group-sheet" {...useBlockAttrs(block)}>
+      {group?.kind === 'group' ? (
+        group.copies?.map((c) => (
+          <div class="group-copy" key={c.id}>
+            <div class="group-copy-name">{c.name.trim() || <NameLine k={copyNameKey(c)} label={`Nom : ${copyName(group, c)}`} />}</div>
+            {group.members?.map((m) => <MemberLine key={m.id} id={aimAt(m.id, c.id)} />)}
+          </div>
+        ))
+      ) : (
+        <div class="group-copy">
+          <div class="group-copy-name">
+            <span class="name-line" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Slot({ block }: Props<'slot'>) {
+  const { data, play } = useRender();
+  const slot = block.params.slot ? findElement(data, block.params.slot) : undefined;
+  const group = slot?.group ? findElement(data, slot.group) : undefined;
+  const label = block.params.label.trim() || slot?.name || '';
+  const k = `slot:${slot?.id ?? block.id}`;
+  const holder = group?.copies?.find((c) => c.id === slot!.holder);
+  return (
+    <div class="slot" {...useBlockAttrs(block)}>
+      <span class="slot-label">{label} :</span>
+      {group && play ? (
+        <select class="name-line" aria-label={label} value={String(play.get(k) ?? holder?.id ?? '')} onChange={(e) => play.set(k, e.currentTarget.value)}>
+          <option value="">—</option>
+          {group.copies?.map((c) => (
+            <option key={c.id} value={c.id}>
+              {playedName(play, group, c)}
+            </option>
+          ))}
+        </select>
+      ) : holder ? (
+        <span class="name-line">{copyName(group!, holder)}</span>
+      ) : (
+        <NameLine k={k} label={label} />
       )}
     </div>
   );
@@ -1331,6 +1438,8 @@ const VIEWS: { [T in Block['type']]: (props: Props<T>) => ComponentChildren } = 
   traitBox: TraitBox,
   gauge: Gauge,
   helpBox: HelpBox,
+  slot: Slot,
+  groupSheet: GroupSheet,
   locationHeader: LocationHeader,
   locationIndex: LocationIndex,
   daySlots: DaySlots,

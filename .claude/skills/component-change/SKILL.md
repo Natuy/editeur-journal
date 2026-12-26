@@ -9,7 +9,7 @@ Un composant est réparti sur plusieurs fichiers. TypeScript signale la plupart 
 
 ## 0. Avant de coder
 
-- **Le catalogue est fixe.** Un composant nouveau doit être décrit dans `docs/cahier-des-charges.md` (41 composants) ou dans `docs/cahier-des-charges-hub-expeditions.md` (porté à 51). Sinon, ne l'invente pas : propose-le dans la PR. Souvent, un paramètre de plus sur un composant existant suffit.
+- **Le catalogue est fixe.** Un composant nouveau doit être décrit dans `docs/cahier-des-charges.md` (41 composants) ou dans `docs/cahier-des-charges-hub-expeditions.md` (porté à 50) ou dans `docs/cahier-des-charges-fiche-joueur.md` (porté à 52). Sinon, ne l'invente pas : propose-le dans la PR. Souvent, un paramètre de plus sur un composant existant suffit.
 - Relis la fiche du composant dans le cahier : paramètres, surface autorisée, enfants acceptés, et la section « Emplacements et imbrication ».
 - Repère son rendu dans le prototype (`docs/prototype/*.html`) : balisage, classes, CSS. C'est la référence visuelle.
 

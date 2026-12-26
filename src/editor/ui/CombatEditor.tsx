@@ -8,7 +8,8 @@
 import type { ComponentChildren } from 'preact';
 import { combatFollowsText, enemyOf, optionsBefore, parseRange, proposeCombat } from '../../model/balance';
 import { optionName } from '../../model/effects';
-import { elementName, lifeOf, testable } from '../../model/player';
+import { elementChoices, elementName, groupLife, lifeOf, testable } from '../../model/player';
+import { ElementSelect } from './ElementSelect';
 import type { BlockOf, EnemyCombat, FightLink, IntentEffect, Pack, ResultRow } from '../../model/types';
 import { toPlain } from '../../model/richtext';
 import * as actions from '../actions';
@@ -110,8 +111,9 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
   const combat = p.combat ?? null;
   const landmarks = pack.data.landmarks;
   const stats = testable(pack.data);
-  const lives = pack.data.player.filter((e) => e.kind !== 'check');
+  const lives = elementChoices(pack.data).filter((e) => e.kind !== 'check');
   const life = lifeOf(pack.data);
+  const hurt = groupLife(pack.data);
   const setCombat = (next: EnemyCombat | null, field: string) => actions.updateBlock(block.id, { combat: next }, `combat.${field}`);
   const patch = (c: Partial<EnemyCombat>, field: string) => combat && setCombat({ ...combat, ...c }, field);
   const setRow = (i: number, row: ResultRow, field: string) => actions.updateBlock(block.id, { intents: p.intents.map((r, j) => (j === i ? row : r)) }, `intents.${i}.${field}`);
@@ -144,7 +146,7 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
       <CombatWhen block={block} pack={pack} />
       {!combat ? (
         <p>
-          <button type="button" class="small" disabled={!stats.length} onClick={() => setCombat({ stat: stats[0].id, threshold: 7, damage: 2, variant: null, preparation: null }, 'add')}>
+          <button type="button" class="small" disabled={!stats.length} onClick={() => setCombat({ stat: stats[0].id, ...(life || !hurt ? {} : { life: hurt.id }), threshold: 7, damage: 2, variant: null, preparation: null }, 'add')}>
             Déclarer le combat
           </button>
         </p>
@@ -153,14 +155,7 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
           <h4>Ton attaque</h4>
           <Row>
             2d6 +
-            <select aria-label="Élément du joueur" value={combat.stat} onChange={(e) => patch({ stat: e.currentTarget.value }, 'stat')}>
-              {!stats.some((e) => e.id === combat.stat) && <option value={combat.stat}>{elementName(combat.stat, pack.data)}</option>}
-              {stats.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.name}
-                </option>
-              ))}
-            </select>
+            <ElementSelect label="Élément du joueur" data={pack.data} elements={stats} use="test" value={combat.stat} onChange={(stat) => patch({ stat }, 'stat')} />
             <Num label="≥" value={combat.threshold} min={2} max={20} onChange={(threshold) => patch({ threshold }, 'threshold')} />
             <Num label="dégâts" value={combat.damage} min={0} max={20} onChange={(damage) => patch({ damage }, 'damage')} />
           </Row>
@@ -168,23 +163,18 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
           <h4>Ses coups</h4>
           <Row>
             font perdre
-            <select
-              aria-label="Ce que les coups de l'ennemi font perdre"
+            <ElementSelect
+              label="Ce que les coups de l'ennemi font perdre"
+              data={pack.data}
+              elements={lives.filter((e) => e !== life || combat.life === e.id)}
+              use="life"
               value={combat.life ?? ''}
-              onChange={(e) => {
+              onChange={(chosen) => {
                 const { life: _l, ...rest } = combat;
-                setCombat(e.currentTarget.value ? { ...rest, life: e.currentTarget.value } : rest, 'life');
+                setCombat(chosen ? { ...rest, life: chosen } : rest, 'life');
               }}
-            >
-              <option value="">{life ? `${life.name} (défaite à 0)` : "rien : aucune jauge n'a « Défaite à 0 »"}</option>
-              {lives
-                .filter((e) => e !== life || combat.life === e.id)
-                .map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-            </select>
+              none={life ? `${life.name} (défaite à 0)` : "rien : aucune jauge n'a « Défaite à 0 »"}
+            />
           </Row>
 
           <h4>Variante</h4>
