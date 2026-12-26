@@ -8,7 +8,7 @@
 import { DEFEAT_SYMBOLS, type BlockParams, type BlockType } from './types';
 import { text } from './richtext';
 
-/** Pack data a field can point to. `checkTarget`: landmark, quest or quest step (a DataRef). */
+/** Pack data a field can point to. `checkTarget`: landmark, quest, quest step or box of the character sheet (a DataRef). */
 export type DataSource =
   | 'environments'
   | 'tracks'
@@ -27,7 +27,14 @@ export type DataSource =
   /** Locations of the hub the pack leaves from (« @<hub>/<id> »). */
   | 'hubLocations'
   /** Enemies of the pack data. */
-  | 'enemies';
+  | 'enemies'
+  /** Values of the character sheet, which may give the maximum of a gauge. */
+  | 'playerValues'
+  /** Elements of the character sheet that hold a number. */
+  | 'playerCounts'
+  /** Slots and groups of the character sheet. */
+  | 'playerSlots'
+  | 'playerGroups';
 
 interface FieldBase {
   key: string;
@@ -338,7 +345,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     label: 'Piste de cases',
     family: 'Blocs de jeu',
     fields: [
-      { kind: 'data', key: 'track', label: 'Piste déclarée', source: 'tracks', none: 'Aucune (piste libre)' },
+      { kind: 'data', key: 'track', label: 'Piste ou bloc de cases déclaré', source: 'tracks', none: 'Aucune (piste libre)' },
       { kind: 'text', key: 'label', label: 'Libellé (vide : nom de la piste)' },
       { kind: 'number', key: 'boxes', label: 'Nombre de cases', min: 1, max: 40, when: (v) => !v.track },
       { kind: 'boolean', key: 'countdown', label: 'Style compte à rebours', when: (v) => !v.track },
@@ -388,7 +395,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
         { range: '3–4', text: text('Tu perds 2 PV.'), effect: { damage: 2, heal: 0, nextAttack: 0 } },
         { range: '5–6', text: text('Tu perds 3 PV.'), effect: { damage: 3, heal: 0, nextAttack: 0 } },
       ],
-      combat: { stat: 'Force', threshold: 7, damage: 2, variant: null, preparation: null },
+      combat: { stat: 'game:force', threshold: 7, damage: 2, variant: null, preparation: null },
     }),
     accepts: ['track'],
   },
@@ -431,7 +438,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     label: 'Compteur',
     family: 'Rabats',
     fields: [
-      { kind: 'data', key: 'resource', label: 'Ressource déclarée (pack ou jeu)', source: 'resources', none: 'Aucune (compteur libre)' },
+      { kind: 'data', key: 'resource', label: 'Ressource ou élément du joueur', source: 'resources', none: 'Aucune (compteur libre)' },
       { kind: 'text', key: 'label', label: 'Libellé (vide : nom de la ressource)' },
       { kind: 'optnumber', key: 'start', label: 'Valeur de départ (vide : quantité de la ressource, ou rien)' },
       { kind: 'optnumber', key: 'max', label: 'Maximum (facultatif)', min: 1 },
@@ -443,7 +450,7 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     label: 'Case à cocher',
     family: 'Rabats',
     fields: [
-      { kind: 'data', key: 'ref', label: 'Repère, quête ou étape de quête', source: 'checkTarget', none: 'Aucun (case libre)' },
+      { kind: 'data', key: 'ref', label: 'Repère, quête, étape de quête ou case de la fiche', source: 'checkTarget', none: 'Aucun (case libre)' },
       { kind: 'text', key: 'label', label: 'Libellé', when: (v) => !v.ref },
       { kind: 'text', key: 'reminder', label: "Rappel d'effet (vide : rappel du repère)", refs: true },
     ],
@@ -740,6 +747,24 @@ const defs: { [T in BlockType]: ComponentDef<T> } = {
     ],
     defaults: () => ({ text: [text('Un rappel de règle.')], button: '' }),
   },
+  slot: {
+    type: 'slot',
+    label: 'Emplacement',
+    family: 'Rabats',
+    fields: [
+      { kind: 'data', key: 'slot', label: 'Emplacement de la fiche du joueur', source: 'playerSlots', none: 'Aucun (emplacement libre)' },
+      { kind: 'text', key: 'label', label: "Libellé (vide : nom de l'emplacement)" },
+    ],
+    defaults: () => ({ slot: '', label: 'Poste' }),
+  },
+  groupSheet: {
+    type: 'groupSheet',
+    note: 'Les exemplaires et leurs éléments se déclarent dans « Éléments du joueur ».',
+    label: 'Fiche de groupe',
+    family: 'Rabats',
+    fields: [{ kind: 'data', key: 'group', label: 'Groupe de la fiche du joueur', source: 'playerGroups', none: 'Choisir un groupe' }],
+    defaults: () => ({ group: '' }),
+  },
 };
 
 export const CATALOG = defs as { [T in BlockType]: ComponentDef<T> };
@@ -781,6 +806,8 @@ export const DESCRIPTIONS: Record<BlockType, string> = {
   traitBox: 'Encart du trait choisi par le joueur : fond clair, filet vertical couleur accent.',
   gauge: 'Barre horizontale remplie selon une ressource, rapportée à un maximum.',
   helpBox: 'Court rappel sur fond clair, avec un bouton de renvoi facultatif.',
+  slot: 'Poste et ligne à remplir : le joueur y écrit qui l’occupe.',
+  groupSheet: 'Un cadre par exemplaire d’un groupe (équipage, aventuriers) : son nom, ou une ligne vide, puis ses éléments.',
   locationHeader: 'Ligne couleur accent : « Lieu N · première visite » ou « visites courantes », et le badge de défaite.',
   locationIndex: 'Une ligne par lieu : case « visité », numéro et nom, condition d’accès, renvois Recto et Verso.',
   daySlots: 'Titre, cases nommées (Matin, Après-midi) et consigne de remise à zéro.',

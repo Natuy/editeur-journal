@@ -11,8 +11,9 @@ import { refName, refTargets } from './data';
 import { newId } from './ids';
 import { linkBlock, refIndex } from './refs';
 import { refNumbers } from './refs';
+import { PLAYER_PREFIX } from './player';
 import { resolveInline } from './richtext';
-import type { Block, BlockType, ChoiceOption, DefeatBox, EnemyCombat, Inline, Pack, PackData, RichText } from './types';
+import type { Block, BlockType, ChoiceOption, DataRef, DefeatBox, EnemyCombat, Inline, Pack, PackData, RichText } from './types';
 
 /** Components that can be kept in the library. */
 export const LIBRARY_TYPES: BlockType[] = ['enemy', 'consequences', 'rulesBox'];
@@ -55,17 +56,17 @@ function detachRich(rt: RichText, pack: Pack): RichText {
 /** A block as a model: no ids of the pack, no effects (they point to its data). */
 export function detachBlock(block: Block, pack: Pack): Block {
   const params = mapRich(structuredClone(block.params), (rt) => detachRich(rt, pack)) as Record<string, unknown>;
-  if (block.type === 'track' && params.track) {
+  if (block.type === 'track' && params.track && !String(params.track).startsWith(PLAYER_PREFIX)) {
     const track = pack.data.tracks.find((t) => t.id === params.track);
     params.label = (params.label as string) || track?.name || '';
     if (track) Object.assign(params, { boxes: track.boxes, countdown: track.countdown });
     params.track = '';
   }
-  if (block.type === 'counter' && params.resource && !String(params.resource).startsWith('game:')) {
+  if (block.type === 'counter' && params.resource && !String(params.resource).startsWith(PLAYER_PREFIX)) {
     params.label = (params.label as string) || pack.data.resources.find((r) => r.id === params.resource)?.name || '';
     params.resource = '';
   }
-  if (block.type === 'checkbox' && params.ref) {
+  if (block.type === 'checkbox' && params.ref && (params.ref as DataRef).kind !== 'element') {
     params.label = refName(pack.data, params.ref as never) || (params.label as string);
     params.ref = null;
   }

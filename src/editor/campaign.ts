@@ -4,7 +4,8 @@
  * « not saved » state while another one is shown.
  */
 import { campaignIndex, packsReferringTo, refreshCrossRefs } from '../model/campaign';
-import { characterFlapCopy, creationSheetCopy } from '../model/game';
+import { characterFlapCopy, creationSheetCopy, getGame } from '../model/game';
+import { refreshPlayer } from '../model/player';
 import { initHistory } from '../model/history';
 import { createPack } from '../model/pack';
 import type { Pack, PackType } from '../model/types';
@@ -40,6 +41,19 @@ export function revokeEverything(): void {
   s.campaign?.entries.forEach((e, i) => i !== s.campaign!.current && revokeAll(e.assets));
 }
 
+/** The other packs of the campaign with the player elements as they are now: their tests show the current names, in test mode too. */
+export function sharePlayer(campaign: CampaignState): CampaignState {
+  const { player } = getGame();
+  return {
+    ...campaign,
+    entries: campaign.entries.map((e, i) => {
+      if (i === campaign.current) return e;
+      const present = e.history.present;
+      return { ...e, history: { ...e.history, present: { ...present, data: { ...present.data, player: refreshPlayer(player, present) } } } };
+    }),
+  };
+}
+
 /** Shows an entry of the campaign: its history, images and state become the editor's. */
 function enter(campaign: CampaignState, index: number, keepPage = false): void {
   const entry = campaign.entries[index];
@@ -49,12 +63,17 @@ function enter(campaign: CampaignState, index: number, keepPage = false): void {
     campaign.entries.map((e) => e.history.present),
   );
   const refreshed = refreshCrossRefs(entry.history.present, index_);
-  const present = { ...refreshed, characterFlap: characterFlapCopy(), creationSheet: creationSheetCopy() };
+  const present = {
+    ...refreshed,
+    data: { ...refreshed.data, player: refreshPlayer(getGame().player, refreshed) },
+    characterFlap: characterFlapCopy(),
+    creationSheet: creationSheetCopy(),
+  };
   const history = { ...entry.history, present };
   const first = present.sheets[0];
   const s = getState();
   setState({
-    campaign: { ...campaign, current: index },
+    campaign: sharePlayer({ ...campaign, current: index }),
     history,
     assets: entry.assets,
     dirty: entry.dirty || refreshed !== entry.history.present,

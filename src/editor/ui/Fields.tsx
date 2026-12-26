@@ -8,14 +8,15 @@ import type { DataSource, Field } from '../../model/catalog';
 import { columnWidthMm, PRINT, TEMPLATES, type Template } from '../../config/formats';
 import { checkResolution, type ResolutionCheck } from '../../layout/resolution';
 import { crossKey, parseCrossKey, sharedResources, type CampaignIndex } from '../../model/campaign';
-import { GAME_RESOURCES, refTargets } from '../../model/data';
+import { playerResources, refTargets } from '../../model/data';
 import { faceTargets } from '../../model/hub';
 import { findBlock, packFormat } from '../../model/pack';
+import { baseId, findElement, sheetElements, testable } from '../../model/player';
+import { ElementSelect } from './ElementSelect';
 import { linkText, refIndex, refNumbers, showRefs } from '../../model/refs';
 import type { DataRef, Pack, RichText } from '../../model/types';
 import { ACCEPTED_IMAGES, assetPath, makeAsset } from '../assets';
 import { createRichTextEditor, insertKeyword, insertTest, setEditorContext, startSuggestion, syncEditor } from '../richtext-editor';
-import { STATS } from '../suggestions';
 import { campaignIndexOf, getState, pack, setState, useStore } from '../store';
 import { notify } from '../actions';
 import { typeset } from '../typing';
@@ -128,7 +129,7 @@ export function RichTextField(props: { label?: string; value: RichText; onChange
   onChange.current = props.onChange;
   useEditorContext();
   const [form, setForm] = useState<null | 'test'>(null);
-  const [stat, setStat] = useState(STATS[0]);
+  const [stat, setStat] = useState('');
   const [nd, setNd] = useState(8);
   const [, setTick] = useState(0);
 
@@ -150,6 +151,9 @@ export function RichTextField(props: { label?: string; value: RichText; onChange
     }
   }, [revision, props.value]);
 
+  const { data } = useStore((s) => s.history.present);
+  const stats = testable(data);
+  const chosen = stats.some((e) => baseId(e.id) === baseId(stat)) && findElement(data, stat) ? stat : (stats[0]?.id ?? '');
   const ed = editor.current;
   const keyword = () => {
     if (!ed) return;
@@ -193,18 +197,16 @@ export function RichTextField(props: { label?: string; value: RichText; onChange
             class="rt-form"
             onSubmit={(e) => {
               e.preventDefault();
-              if (ed && insertTest(ed, stat, nd)) setForm(null);
+              if (ed && chosen && insertTest(ed, chosen, nd)) setForm(null);
             }}
           >
-            <select aria-label="Caractéristique" value={stat} onChange={(e) => setStat(e.currentTarget.value)}>
-              {STATS.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
+            <ElementSelect label="Élément du joueur" data={data} elements={stats} use="test" value={chosen} onChange={setStat} none={stats.length ? undefined : 'Aucun élément ne sert aux tests'} />
             <label>
               ND <input type="number" min={2} max={20} value={nd} onInput={(e) => setNd(e.currentTarget.valueAsNumber || 0)} />
             </label>
-            <button type="submit">Insérer</button>
+            <button type="submit" disabled={!chosen}>
+              Insérer
+            </button>
           </form>
         )}
         <div ref={host} />
@@ -313,11 +315,22 @@ function dataOptions(p: Pack, source: DataSource, campaign?: CampaignIndex): { v
     case 'environments':
       return p.data.environments.map((e) => ({ value: e.id, label: [e.icon, e.name].filter(Boolean).join(' ') }));
     case 'tracks':
-      return p.data.tracks.map((t) => ({ value: t.id, label: `${t.name} (${t.boxes} cases)` }));
+      return [
+        ...p.data.tracks.map((t) => ({ value: t.id, label: `${t.name} (${t.boxes} cases)`, group: 'Pack' })),
+        ...sheetElements(p.data).filter((e) => e.kind === 'boxes').map((e) => ({ value: e.id, label: e.aim ? e.name : `${e.name} (${e.boxes} cases)`, group: 'Fiche du joueur' })),
+      ];
+    case 'playerValues':
+      return p.data.player.filter((e) => e.kind === 'value').map((e) => ({ value: e.id, label: e.name }));
+    case 'playerCounts':
+      return p.data.player.filter((e) => e.kind === 'value' || e.kind === 'gauge').map((e) => ({ value: e.id, label: e.name }));
+    case 'playerSlots':
+      return p.data.player.filter((e) => e.kind === 'slot').map((e) => ({ value: e.id, label: e.name }));
+    case 'playerGroups':
+      return p.data.player.filter((e) => e.kind === 'group').map((e) => ({ value: e.id, label: e.name }));
     case 'resources':
       return [
         ...p.data.resources.map((r) => ({ value: r.id, label: r.name, group: 'Pack' })),
-        ...GAME_RESOURCES.map((r) => ({ value: r.id, label: r.name, group: 'Jeu' })),
+        ...playerResources(p.data).map((r) => ({ value: r.id, label: r.name, group: 'Fiche du joueur' })),
         // Shared by the hub this pack starts from: same name, same value.
         ...sharedResources(campaign, p).map((x) => ({ value: crossKey(x.pack.id, x.resource.id), label: `${x.resource.name} (partagée)`, group: x.pack.shortTitle })),
       ];
@@ -334,7 +347,10 @@ function dataOptions(p: Pack, source: DataSource, campaign?: CampaignIndex): { v
         ...p.data.expeditions.filter((e) => e.pack && !campaign?.packs.has(e.pack)).map((e) => ({ value: e.pack, label: `${e.title || '?'} (pack absent)` })),
       ];
     case 'checkTarget':
-      return refTargets(p.data).map((t) => ({ value: refKey(t.ref), label: t.name, group: t.detail.split(' · ')[0] }));
+      return [
+        ...refTargets(p.data).map((t) => ({ value: refKey(t.ref), label: t.name, group: t.detail.split(' · ')[0] })),
+        ...sheetElements(p.data).filter((e) => e.kind === 'check').map((e) => ({ value: refKey({ kind: 'element', id: e.id }), label: e.name, group: 'Fiche du joueur' })),
+      ];
     case 'locations':
       return [...p.data.locations].sort((a, b) => a.number - b.number).map((l) => ({ value: l.id, label: `Lieu ${l.number} · ${l.name}` }));
     case 'expeditions':

@@ -9,8 +9,9 @@ import { linkPack } from './refs';
 import { DEFAULT_FORMAT, FORMATS } from '../config/formats';
 import { CATALOG } from './catalog';
 import { emptyData } from './data';
+import { filePlayer, linkStats, refreshPlayer, savedPlayer } from './player';
 import { newId } from './ids';
-import { characterFlapCopy, creationSheetCopy } from './game';
+import { characterFlapCopy, creationSheetCopy, getGame } from './game';
 import { allSheets, createBlock, createFolder, createQuestFlap, defaultNightRows } from './pack';
 import { PACK_TYPES, type Block, type Effect, type Pack, type RichText } from './types';
 
@@ -27,8 +28,11 @@ export const FILE_KIND = 'editeur-journal/pack';
  * linked expeditions, free defeat symbols.
  * 6: echoes and replacements (lot 11): the hub states become echoes, the
  * « ordre libre » an ordinary rule; replacement sheets.
+ * 7: player elements (lot 12a): the tests, conditions and fights point to an
+ * element of the character sheet by its id; `data.player` keeps those the
+ * pack uses, so that it can name them when its game is not open.
  */
-export const FILE_VERSION = 6;
+export const FILE_VERSION = 7;
 export const PACK_FILE_NAME = 'pack.json';
 export const IMAGES_DIR = 'images';
 
@@ -62,7 +66,10 @@ export interface DroppedOutcome {
 }
 
 export function toFile(pack: Pack, assets?: Record<string, string>): Omit<PackFile, 'pack'> & { pack: SavedPack } {
-  const { characterFlap: _flap, creationSheet: _creation, ...saved } = pack;
+  const { characterFlap: _flap, creationSheet: _creation, ...content } = pack;
+  const { player: _player, ...own } = pack.data;
+  const player = savedPlayer(pack);
+  const saved = { ...content, data: { ...own, ...(player.length ? { player } : {}) } as Pack['data'] };
   return assets
     ? { kind: FILE_KIND, version: FILE_VERSION, pack: saved, assets }
     : { kind: FILE_KIND, version: FILE_VERSION, pack: saved };
@@ -102,6 +109,8 @@ export function parse(json: string): ParsedPack {
   migrateV3(pack);
   if (!(typeof pack.format === 'string' && pack.format in FORMATS)) pack.format = DEFAULT_FORMAT;
   pack.data = { ...emptyData(), ...pack.data };
+  pack.data.player = filePlayer(pack.data.player);
+  linkStats(pack);
   migrateV4(pack);
   pack.nightRows ??= defaultNightRows();
   pack.folder ??= createFolder();
@@ -109,6 +118,7 @@ export function parse(json: string): ParsedPack {
   pack.characterFlap = characterFlapCopy();
   pack.creationSheet = creationSheetCopy();
   const migration = migrateV5(pack);
+  pack.data.player = refreshPlayer(getGame().player, pack);
   declareDayTracks(pack);
   allSheets(pack).forEach((sheet, s) => {
     if (!Array.isArray(sheet.faces)) throw new PackFileError(`Feuille ${s + 1} sans faces.`);

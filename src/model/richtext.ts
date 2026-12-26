@@ -1,5 +1,6 @@
 import { resolveCrossEcho, resolveCrossKeyword, type CampaignIndex } from './campaign';
 import { refName } from './data';
+import { elementName, LEGACY_STATS } from './player';
 import type { DataRef, DefeatSymbol, Inline, Mark, PackData, RichText } from './types';
 
 /** Plain text run. */
@@ -11,7 +12,8 @@ export const bold = (value: string): Inline => ({ type: 'text', text: value, mar
 export const keyword = (label: string, ref?: DataRef): Inline => (ref ? { type: 'keyword', label, ref } : { type: 'keyword', label });
 /** Mot-clé pointing to an element of another pack of the campaign. */
 export const crossKeyword = (label: string, ref: DataRef & { pack: string }, origin: string): Inline => ({ type: 'keyword', label, ref, origin });
-export const testTag = (stat: string, nd: number): Inline => ({ type: 'test', stat, nd });
+/** Balise de test on a player element; the characteristics of Creuxval may be given by name. */
+export const testTag = (stat: string, nd: number): Inline => ({ type: 'test', stat: LEGACY_STATS[stat] ?? stat, nd });
 export const envBadge = (ref: string): Inline => ({ type: 'env', ref });
 export const defeatBadge = (symbol: DefeatSymbol): Inline => ({ type: 'defeat', symbol });
 export const boxSymbol = (symbol: DefeatSymbol): Inline => ({ type: 'symbol', symbol });
@@ -68,7 +70,7 @@ export function resolveInline(
       return { cls: 'keyword', text: (item.ref && ctx && refName(ctx.data, item.ref)) || item.label };
     }
     case 'test':
-      return { cls: 'test-tag', text: `Test ${item.stat} ND ${item.nd}` };
+      return { cls: 'test-tag', text: `Test ${elementName(item.stat, ctx?.data)} ND ${item.nd}` };
     case 'env': {
       const env = ctx?.data.environments.find((e) => e.id === item.ref);
       return { cls: 'env-badge', text: env ? [env.icon.trim(), env.name.trim()].filter(Boolean).join(' ') : '?' };

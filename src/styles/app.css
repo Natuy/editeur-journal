@@ -784,7 +784,7 @@ button.primary {
 .data-section .list-field {
   border-top: 0;
 }
-.data-section .list-field > legend {
+.data-section:not(.player-element) .list-field > legend {
   display: none;
 }
 .list-item--inline {
@@ -1650,6 +1650,19 @@ button.primary {
 .combat h4 {
   font-size: 0.88rem;
   margin: 0.7rem 0 0.25rem;
+}
+.copy-starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.copy-starts label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.copy-starts input[type='number'] {
+  width: 64px;
 }
 .rare-fields {
   border-top: 1px solid var(--ui-line);

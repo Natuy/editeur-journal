@@ -4,6 +4,7 @@ import { sameNameEnemy } from '../../model/enemies';
 import { CATALOG, DESCRIPTIONS, EFFECT_TYPES, NIGHT_ROW_FIELDS, type Field } from '../../model/catalog';
 import { DATA_SECTIONS, refName } from '../../model/data';
 import { allSheets, creationNumbers, faceName, findBlock, packFormat, parseDays, PACK_TYPE_LABELS, ROLE_LABELS, sheetLabel, sheetRoles, stepNumbers, technicalSheetText } from '../../model/pack';
+import { PlayerPanel } from './PlayerPanel';
 import { toPlain } from '../../model/richtext';
 import { PACK_TYPES, type Block, type Pack, type PackData, type PackType, type Sheet, type SheetRole } from '../../model/types';
 import { FORMATS, TEMPLATES, type FormatId } from '../../config/formats';
@@ -260,10 +261,12 @@ function CharacterFlapPanel() {
         par le navigateur). Une modification s'applique à tous les packs.
       </p>
       <p class="muted small">
-        Ses compteurs et ses jauges montrent les caractéristiques et ressources déclarées au niveau du jeu (PV, Fatigue, Force,
-        Or…).
+        Il montre les éléments du joueur (PV, Fatigue, Force, Or…), que tu déclares une fois pour toute la campagne.
       </p>
       <div class="panel-actions">
+        <button type="button" class="small" onClick={actions.showPlayer}>
+          Éléments du joueur
+        </button>
         <button type="button" class="small" onClick={exportGame}>
           Exporter le fichier du jeu
         </button>
@@ -724,6 +727,7 @@ export function Inspector() {
   const revision = useStore((s) => s.externalRevision);
   const block = selectedId ? findBlock(pack, selectedId)?.block : undefined;
   if (block) return <BlockPanel block={block} pack={pack} />;
+  if (dataPanel === 'player') return <PlayerPanel key={revision} pack={pack} />;
   if (dataPanel) return <DataPanel pack={pack} />;
   const sheet = allSheets(pack).find((s) => s.id === sheetId);
   // One panel per sheet: its fields start from that sheet's values (and again after an undo).

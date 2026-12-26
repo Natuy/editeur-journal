@@ -138,7 +138,7 @@ describe('format 4 → 5', () => {
 
   it('keeps a pack alone linear', () => {
     const { pack, migratedFrom } = parse(v4({ hub: null }));
-    expect(FILE_VERSION).toBe(6);
+    expect(FILE_VERSION).toBe(7);
     expect(migratedFrom).toBe(4);
     expect(pack.type).toBe('linear');
     expect(pack.setting).toBe('');

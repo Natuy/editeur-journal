@@ -20,7 +20,8 @@ import { campaignIndex, crossKey, parseCrossKey, shortTitleOf } from '../model/c
 import { echoKey, faceDirectory } from '../model/hub';
 import { packFormat, readingSheets, sheetEvent, sheetLabel, sheetLocation } from '../model/pack';
 import { refNumbers } from '../model/refs';
-import type { Location, Pack, Sheet } from '../model/types';
+import { aimAt, AIMS, findElement, plainName, playedName, sheetElements, startValue, testAims, testBonus } from '../model/player';
+import type { Location, Pack, PackData, Sheet } from '../model/types';
 import { numberLabel, packSheetOf, RenderContext, type PlayState, type PlayValue, type RenderContextValue, type ResolvedAsset } from '../render/context';
 import { Face } from '../render/Face';
 
@@ -122,21 +123,24 @@ function Flap(props: { sheet: Sheet; label: string; widthMm: number; wide: boole
   );
 }
 
-const STATS = [
-  { id: 'game:force', name: 'Force' },
-  { id: 'game:agilite', name: 'Agilité' },
-  { id: 'game:esprit', name: 'Esprit' },
-];
-
 /** Dice roller: 1d6 or 2d6, plus a characteristic and a modifier, against a difficulty. */
-function Dice({ play, children }: { play: PlayState; children?: ComponentChildren }) {
+function Dice({ play, data, children }: { play: PlayState; data: PackData; children?: ComponentChildren }) {
+  // The elements that stand alone, those of each copy, and those of who holds a post.
+  const elements = useMemo(() => testAims(data).filter((e) => !e.aim || !(e.aim.who in AIMS)), [data]);
+  const recruits = sheetElements(data).filter((e) => e.test && e.aim && !e.aim.copy!.name.trim());
   const [stat, setStat] = useState('');
   const [mod, setMod] = useState(0);
   const [nd, setNd] = useState('');
   const [result, setResult] = useState<{ dice: number[]; total: number; verdict?: string } | null>(null);
   const roll = (n: number) => {
     const dice = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * 6));
-    const value = stat ? Number(play.get(`res:${stat}`) ?? 1) : 0;
+    const element = [...elements, ...recruits].find((e) => e.id === stat);
+    // A post: the copy that holds it now.
+    const slot = element?.aim && data.player.find((e) => e.id === element.aim!.who);
+    const holder = slot && String(play.get(`slot:${slot.id}`) ?? slot.holder ?? '');
+    const key = holder ? aimAt(stat, holder) : stat;
+    const rolled = findElement(data, key);
+    const value = rolled && holder !== '' ? testBonus(rolled, Number(play.get(`res:${key}`) ?? startValue(rolled))) : 0;
     const total = dice.reduce((a, b) => a + b, 0) + value + mod;
     const target = Number(nd);
     setResult({ dice, total, verdict: nd && Number.isFinite(target) ? (total >= target ? 'réussite' : 'échec') : undefined });
@@ -145,12 +149,12 @@ function Dice({ play, children }: { play: PlayState; children?: ComponentChildre
     <div class="player-dice" role="group" aria-label="Dés">
       {children}
       <label>
-        Carac.
+        Bonus
         <select value={stat} onChange={(e) => setStat(e.currentTarget.value)}>
-          <option value="">Aucune</option>
-          {STATS.map((s) => (
+          <option value="">Aucun</option>
+          {[...elements, ...recruits].map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name}
+              {recruits.includes(s) ? `${plainName(s)} (${playedName(play, s.aim!.group, s.aim!.copy!)})` : s.name}
             </option>
           ))}
         </select>
@@ -206,6 +210,8 @@ export function packPlayState(shared: PlayState, pack: Pack): PlayState {
       if (parseCrossKey(id)) return k;
       if (sharedIds.has(id)) return `res:${crossKey(pack.id, id)}`;
     }
+    // The boxes, posts and names of the character sheet follow the player from pack to pack.
+    if (/^(?:check:element|slot|name):game:/.test(k)) return k;
     return `${pack.id}|${k}`;
   };
   return { get: (k) => shared.get(map(k)), set: (k, v) => shared.set(map(k), v) };
@@ -487,7 +493,7 @@ export function Player({
           </div>
           <Flap sheet={pack.questFlap} label="Rabat quêtes" widthMm={faceSizeMm(format, 'quest').widthMm} wide={wide === 'quest'} onWide={() => toggleWide('quest')} />
         </div>
-        <Dice play={shared}>
+        <Dice play={shared} data={pack.data}>
           <nav class="player-jump" aria-label="Aller aux rabats ou aux pages">
             <button type="button" onClick={() => jump('Rabat personnage')}>
               Personnage

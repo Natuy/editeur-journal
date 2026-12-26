@@ -14,7 +14,7 @@ export interface WebExporter {
   /** `file`: the self-contained pack file (pack.json with images as data URLs). */
   exportWeb(pack: Pack, file: string): Promise<Blob>;
   /** `files`: the self-contained files of the packs, in the order of the campaign. */
-  exportCampaignWeb(title: string, files: string[], common: Pick<Pack, 'characterFlap' | 'creationSheet'>): Promise<Blob>;
+  exportCampaignWeb(title: string, files: string[], common: Pick<Pack, 'characterFlap' | 'creationSheet' | 'data'>): Promise<Blob>;
 }
 
 export class WebExportError extends Error {}
@@ -34,11 +34,11 @@ export class InlinedPlayerExporter implements WebExporter {
   }
 
   exportWeb(pack: Pack, file: string): Promise<Blob> {
-    return this.page({ file, characterFlap: pack.characterFlap, creationSheet: pack.creationSheet }, `Pack ${pack.number} · ${pack.title}`);
+    return this.page({ file, characterFlap: pack.characterFlap, creationSheet: pack.creationSheet, player: pack.data.player }, `Pack ${pack.number} · ${pack.title}`);
   }
 
-  exportCampaignWeb(title: string, files: string[], { characterFlap, creationSheet }: Pick<Pack, 'characterFlap' | 'creationSheet'>): Promise<Blob> {
-    return this.page({ files, title, characterFlap, creationSheet }, title);
+  exportCampaignWeb(title: string, files: string[], { characterFlap, creationSheet, data }: Pick<Pack, 'characterFlap' | 'creationSheet' | 'data'>): Promise<Blob> {
+    return this.page({ files, title, characterFlap, creationSheet, player: data.player.filter((e) => !e.absent) }, title);
   }
 
   private async page(data: Embedded, title: string): Promise<Blob> {

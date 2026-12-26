@@ -8,10 +8,11 @@
 import type { ComponentChildren } from 'preact';
 import { combatFollowsText, enemyOf, optionsBefore, parseRange, proposeCombat } from '../../model/balance';
 import { optionName } from '../../model/effects';
+import { elementChoices, elementName, groupLife, lifeOf, testable } from '../../model/player';
+import { ElementSelect } from './ElementSelect';
 import type { BlockOf, EnemyCombat, FightLink, IntentEffect, Pack, ResultRow } from '../../model/types';
 import { toPlain } from '../../model/richtext';
 import * as actions from '../actions';
-import { STATS } from '../suggestions';
 
 function Num({ label, value, onChange, min = 0, max = 99 }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number }) {
   return (
@@ -36,7 +37,7 @@ function Row({ children }: { children: ComponentChildren }) {
 }
 
 /** Whether one option of a Choix leads to the fight: no, yes, or on the outcome of its test. */
-export function FightLinkSelect({ choice, index, enemy, label }: { choice: BlockOf<'choice'>; index: number; enemy: string; label: string }) {
+export function FightLinkSelect({ choice, index, enemy, label, pack }: { choice: BlockOf<'choice'>; index: number; enemy: string; label: string; pack: Pack }) {
   const option = choice.params.options[index];
   const link = option.fights?.find((f) => f.enemy === enemy);
   const key = (c: FightLink['condition']) => (c ? `${c.kind}|${c.stat}|${c.nd}` : 'yes');
@@ -44,8 +45,8 @@ export function FightLinkSelect({ choice, index, enemy, label }: { choice: Block
   const links: { link: FightLink; label: string }[] = [
     { link: { enemy }, label: 'mène au combat' },
     ...tests.flatMap(({ stat, nd }) => [
-      { link: { enemy, condition: { kind: 'testFailure' as const, stat, nd } }, label: `mène au combat si échec : ${stat} ND ${nd}` },
-      { link: { enemy, condition: { kind: 'testSuccess' as const, stat, nd } }, label: `mène au combat si réussite : ${stat} ND ${nd}` },
+      { link: { enemy, condition: { kind: 'testFailure' as const, stat, nd } }, label: `mène au combat si échec : ${elementName(stat, pack.data)} ND ${nd}` },
+      { link: { enemy, condition: { kind: 'testSuccess' as const, stat, nd } }, label: `mène au combat si réussite : ${elementName(stat, pack.data)} ND ${nd}` },
     ]),
   ];
   if (link && !links.some((l) => key(l.link.condition) === key(link.condition))) links.push({ link, label: "mène au combat (test absent de l'option)" });
@@ -72,7 +73,7 @@ function CombatWhen({ block, pack }: { block: BlockOf<'enemy'>; pack: Pack }) {
     <>
       <h4>Quand a-t-il lieu ?</h4>
       {options.map(({ choice, index }) => (
-        <FightLinkSelect key={`${choice.id}:${index}`} choice={choice} index={index} enemy={block.id} label={`« ${optionName(choice, index)} »`} />
+        <FightLinkSelect pack={pack} key={`${choice.id}:${index}`} choice={choice} index={index} enemy={block.id} label={`« ${optionName(choice, index)} »`} />
       ))}
       {through ? (
         <p class="muted small">Seulement si le joueur prend une option qui y mène.</p>
@@ -94,8 +95,8 @@ export function CombatSummary({ block, pack, onOpen }: { block: BlockOf<'enemy'>
   return (
     <p class="muted small">
       {attack
-        ? `Combat compris : 2d6 + ${attack.stat} ≥ ${attack.threshold}, ${attack.damage} dégât${attack.damage > 1 ? 's' : ''}${undeclared.length ? ` ; à préciser : ${undeclared.join(', ')}` : ''}.`
-        : "Combat pas encore compris : écris l'attaque comme « 2d6 + Force ≥ 7 inflige 2 dégâts »."}{' '}
+        ? `Combat compris : 2d6 + ${elementName(attack.stat, pack.data)} ≥ ${attack.threshold}, ${attack.damage} dégât${attack.damage > 1 ? 's' : ''}${undeclared.length ? ` ; à préciser : ${undeclared.join(', ')}` : ''}.`
+        : `Combat pas encore compris : écris l'attaque comme « 2d6 + ${testable(pack.data)[0]?.name ?? 'Force'} ≥ 7 inflige 2 dégâts ».`}{' '}
       <button type="button" class="link" onClick={onOpen}>
         Voir le détail
       </button>
@@ -109,12 +110,16 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
   const p = block.params;
   const combat = p.combat ?? null;
   const landmarks = pack.data.landmarks;
+  const stats = testable(pack.data);
+  const lives = elementChoices(pack.data).filter((e) => e.kind !== 'check');
+  const life = lifeOf(pack.data);
+  const hurt = groupLife(pack.data);
   const setCombat = (next: EnemyCombat | null, field: string) => actions.updateBlock(block.id, { combat: next }, `combat.${field}`);
   const patch = (c: Partial<EnemyCombat>, field: string) => combat && setCombat({ ...combat, ...c }, field);
   const setRow = (i: number, row: ResultRow, field: string) => actions.updateBlock(block.id, { intents: p.intents.map((r, j) => (j === i ? row : r)) }, `intents.${i}.${field}`);
 
   const fill = () => {
-    const proposal = proposeCombat(block);
+    const proposal = proposeCombat(block, pack.data);
     actions.updateBlock(block.id, { combat: proposal.combat ?? combat, intents: proposal.intents }, 'combat.fill');
     actions.notify(
       proposal.unread.length
@@ -130,7 +135,7 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
       <p class="muted small">
         Lu dans le texte du bloc pendant que tu l'écris, pour les contrôles et l'équilibrage. Une valeur changée ici à la main est gardée.
       </p>
-      {!p.enemy && !combatFollowsText(block) && (
+      {!p.enemy && !combatFollowsText(block, pack.data) && (
         <p class="notice-inline">
           Certaines valeurs ne sont pas celles du texte.{' '}
           <button type="button" class="small" onClick={fill} title="Lit l'attaque, la préparation et les intentions dans le texte du bloc">
@@ -141,7 +146,7 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
       <CombatWhen block={block} pack={pack} />
       {!combat ? (
         <p>
-          <button type="button" class="small" onClick={() => setCombat({ stat: STATS[0], threshold: 7, damage: 2, variant: null, preparation: null }, 'add')}>
+          <button type="button" class="small" disabled={!stats.length} onClick={() => setCombat({ stat: stats[0].id, ...(life || !hurt ? {} : { life: hurt.id }), threshold: 7, damage: 2, variant: null, preparation: null }, 'add')}>
             Déclarer le combat
           </button>
         </p>
@@ -150,13 +155,26 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
           <h4>Ton attaque</h4>
           <Row>
             2d6 +
-            <select aria-label="Caractéristique" value={combat.stat} onChange={(e) => patch({ stat: e.currentTarget.value }, 'stat')}>
-              {[...new Set([...STATS, combat.stat])].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
+            <ElementSelect label="Élément du joueur" data={pack.data} elements={stats} use="test" value={combat.stat} onChange={(stat) => patch({ stat }, 'stat')} />
             <Num label="≥" value={combat.threshold} min={2} max={20} onChange={(threshold) => patch({ threshold }, 'threshold')} />
             <Num label="dégâts" value={combat.damage} min={0} max={20} onChange={(damage) => patch({ damage }, 'damage')} />
+          </Row>
+
+          <h4>Ses coups</h4>
+          <Row>
+            font perdre
+            <ElementSelect
+              label="Ce que les coups de l'ennemi font perdre"
+              data={pack.data}
+              elements={lives.filter((e) => e !== life || combat.life === e.id)}
+              use="life"
+              value={combat.life ?? ''}
+              onChange={(chosen) => {
+                const { life: _l, ...rest } = combat;
+                setCombat(chosen ? { ...rest, life: chosen } : rest, 'life');
+              }}
+              none={life ? `${life.name} (défaite à 0)` : "rien : aucune jauge n'a « Défaite à 0 »"}
+            />
           </Row>
 
           <h4>Variante</h4>

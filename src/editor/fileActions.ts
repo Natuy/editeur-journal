@@ -39,7 +39,7 @@ export function openCampaign(c: files.LoadedCampaign, folder?: FileSystemDirecto
   const kept = keepCitedOutcomes(c.packs);
   loadCampaign(c.title, c.packs, folder);
   const migrated = migrationNotice([...c.packs, { notes: kept }]);
-  notify(`Campagne « ${c.title} » ouverte${from} : ${c.packs.length} pack${c.packs.length > 1 ? 's' : ''}.${migrated}`);
+  notify(`Campagne « ${c.title} » ouverte${from} : ${c.packs.length} pack${c.packs.length > 1 ? 's' : ''}.${migrated}${c.gameNote ? ` ${c.gameNote}` : ''}`);
   // A migrated pack is not yet saved in the new format.
   if (migrated) setState({ dirty: true });
 }

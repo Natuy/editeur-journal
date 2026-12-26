@@ -5,6 +5,7 @@
  * the dated events and the chemise with its departure. The arrival points to
  * the echoes of Creuxval (lot 6).
  */
+import { LEGACY_STATS } from '../../model/player';
 import { faceTarget } from '../../model/hub';
 import { createBlock, createFolder, createPack, createSheet } from '../../model/pack';
 import { bold, crossEchoRef, echoRef, keyword, rich, testTag, text } from '../../model/richtext';
@@ -39,7 +40,7 @@ const cx = (subject: string, outcome: string, echo: string) => crossEchoRef(subj
 /** An echo of Salicorne, read by one of its locations. */
 const own = (subject: string, outcome: string, echo: string) => echoRef(subject, outcome, '', echo);
 const gives = (id: string, kind: Effect['target']['kind'] = 'landmark', quantity = ''): Effect => ({ verb: 'gives', target: { kind, id }, quantity, certainty: 'possible' });
-const onTest = (effect: Effect, kind: 'testSuccess' | 'testFailure', stat: string, nd: number): Effect => ({ ...effect, condition: { kind, stat, nd } });
+const onTest = (effect: Effect, kind: 'testSuccess' | 'testFailure', stat: string, nd: number): Effect => ({ ...effect, condition: { kind, stat: LEGACY_STATS[stat], nd } });
 const has = (id: string): Effect => ({ verb: 'requires', target: { kind: 'landmark', id }, quantity: '', certainty: 'possible' });
 const gold = (verb: 'gives' | 'consumes', quantity: string): Effect => ({ verb, target: { kind: 'resource', id: 'game:or' }, quantity, certainty: 'possible' });
 const needsEcho = (echo: string, outcome: string): Effect => ({ verb: 'requires', target: { kind: 'echo', id: echo, outcome, pack: CREUXVAL.id }, quantity: '', certainty: 'possible' });

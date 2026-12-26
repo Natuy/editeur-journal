@@ -20,7 +20,7 @@ function hub(hp: number): { pack: Pack; choice: BlockOf<'choice'>; enemy: BlockO
   const enemy = createBlock('enemy', {
     hp,
     intents: [{ range: '1–6', text: text('Tu perds 5 PV.'), effect: { damage: 5, heal: 0, nextAttack: 0 } }],
-    combat: { stat: 'Force', threshold: hp > 20 ? 20 : 2, damage: 20, variant: null, preparation: null },
+    combat: { stat: 'game:force', threshold: hp > 20 ? 20 : 2, damage: 20, variant: null, preparation: null },
   }) as BlockOf<'enemy'>;
   pack.sheets.find((s) => s.role === 'event')!.faces[0].blocks = [{ ...createBlock('step', { title: 'x' }), children: [choice] } as Block, enemy];
   return { pack, choice, enemy };
@@ -61,7 +61,7 @@ describe('when a fight takes place', () => {
 
   it('is saved, and taken back', () => {
     const { pack, choice, enemy } = hub(5);
-    const link = { enemy: enemy.id, condition: { kind: 'testFailure' as const, stat: 'Esprit', nd: 9 } };
+    const link = { enemy: enemy.id, condition: { kind: 'testFailure' as const, stat: 'game:esprit', nd: 9 } };
     const saved = parse(serialize(setOptionFight(pack, choice.id, 0, enemy.id, link))).pack;
     expect((findBlock(saved, choice.id)!.block as BlockOf<'choice'>).params.options[0].fights).toEqual([link]);
     const back = setOptionFight(saved, choice.id, 0, enemy.id, undefined);
@@ -100,11 +100,11 @@ describe('the fight follows its text', () => {
   it('attack and intentions are read again as they are typed, in the same undo step', () => {
     const { id, params } = open();
     actions.updateBlock(id, { attack: text('2d6 + Agilité ≥ 9 inflige ') }, 'attack');
-    expect(params().combat).toMatchObject({ stat: 'Force', threshold: 7 });
+    expect(params().combat).toMatchObject({ stat: 'game:force', threshold: 7 });
     actions.updateBlock(id, { attack: text('2d6 + Agilité ≥ 9 inflige 3 dégâts.') }, 'attack');
-    expect(params().combat).toMatchObject({ stat: 'Agilité', threshold: 9, damage: 3 });
+    expect(params().combat).toMatchObject({ stat: 'game:agilite', threshold: 9, damage: 3 });
     actions.undo();
-    expect(params().combat).toMatchObject({ stat: 'Force', threshold: 7, damage: 2 });
+    expect(params().combat).toMatchObject({ stat: 'game:force', threshold: 7, damage: 2 });
     const intents = params().intents.map((r, i) => (i === 1 ? { ...r, text: text('Tu perds 4 PV.') } : r));
     actions.updateBlock(id, { intents }, 'intents');
     expect(params().intents[1].effect).toMatchObject({ damage: 4 });
@@ -114,7 +114,7 @@ describe('the fight follows its text', () => {
   it('a value set by hand is kept', () => {
     const { id, params } = open();
     actions.updateBlock(id, { combat: { ...params().combat!, damage: 5 } }, 'combat.damage');
-    expect(combatFollowsText(findBlock(current(), id)!.block as BlockOf<'enemy'>)).toBe(false);
+    expect(combatFollowsText(findBlock(current(), id)!.block as BlockOf<'enemy'>, current().data)).toBe(false);
     actions.updateBlock(id, { attack: rich('2d6 + Force ≥ 8 inflige 2 dégâts. ', testTag('Force', 8)) }, 'attack');
     expect(params().combat).toMatchObject({ threshold: 7, damage: 5 });
   });

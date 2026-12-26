@@ -1,5 +1,6 @@
 /** Items of the « @ » and « / » menus, read from the current pack. */
 import { refTargets } from '../model/data';
+import { testAims } from '../model/player';
 import { listSteps } from '../model/pack';
 import { refIndex } from '../model/refs';
 import { DEFEAT_SYMBOLS, type BlockType, type Inline } from '../model/types';
@@ -9,8 +10,6 @@ import { publishedEchoes } from './game';
 import { inlineToNode } from './richtext-editor';
 import { campaignIndexOf, getState, pack } from './store';
 import { filterRank, type SuggestItem } from './suggest';
-
-export const STATS = ['Force', 'Agilité', 'Esprit'];
 
 const node = (item: Exclude<Inline, { type: 'text' }>) => inlineToNode(item);
 
@@ -113,7 +112,7 @@ export function suggestItems(char: '@' | '/', query: string): SuggestItem[] {
   const nd = Number(q.match(/\d+/)?.[0] ?? 8);
   const words = q.replace(/\d+/g, '').trim();
   const tests = filterRank(
-    STATS.map((stat) => ({ label: `Test ${stat} ND ${nd}`, detail: 'Balise de test', insert: node({ type: 'test', stat, nd }) })),
+    testAims(pack().data).map((e) => ({ label: `Test ${e.name} ND ${nd}`, detail: 'Balise de test', insert: node({ type: 'test', stat: e.id, nd }) })),
     words,
   );
   // Components before the data: with a short query the list is cut at 30.

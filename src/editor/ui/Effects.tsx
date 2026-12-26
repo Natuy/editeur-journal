@@ -5,12 +5,16 @@ import { EFFECT_TARGET_LABELS, EFFECT_VERB_LABELS, EFFECT_VERB_SYMBOLS, effectTa
 import { declaredEffects, optionName, readChecks } from '../../model/effects';
 import { compareEffects, differenceKey, effectSentences } from '../../model/effectText';
 import { findBlock } from '../../model/pack';
+import { aimAt, whoOf } from '../../model/player';
 import { toPlain } from '../../model/richtext';
 import { EFFECT_VERBS, type Block, type BlockOf, type Effect, type EffectTargetKind, type Pack } from '../../model/types';
 import * as actions from '../actions';
 import { campaignIndexOf, useStore } from '../store';
 import { CombatEditor, FightLinkSelect } from './CombatEditor';
+import { WhoSelect } from './ElementSelect';
 
+/** An element of a group is listed once, « au choix »: a second menu says who. */
+const listedKey = (t: Effect['target']) => targetKey(whoOf(t.id) ? { ...t, id: aimAt(t.id, 'any') } : t);
 const targetKey = (t: Effect['target']) => `${t.kind}|${t.id}|${t.outcome ?? ''}|${t.pack ?? ''}`;
 
 function parseTarget(key: string): Effect['target'] {
@@ -59,9 +63,9 @@ function EffectList(props: { effects: Effect[]; blockId: string; pack: Pack; set
               </option>
             ))}
           </select>
-          <select aria-label="Élément" value={targetKey(e.target)} onChange={(ev) => update(i, { target: parseTarget(ev.currentTarget.value) })}>
-            {!targets.some((t) => targetKey(t) === targetKey(e.target)) && (
-              <option value={targetKey(e.target)}>{effectTargetName(pack, e.target, campaign) ?? 'Élément supprimé'}</option>
+          <select aria-label="Élément" value={listedKey(e.target)} onChange={(ev) => update(i, { target: parseTarget(ev.currentTarget.value) })}>
+            {!targets.some((t) => targetKey(t) === listedKey(e.target)) && (
+              <option value={listedKey(e.target)}>{effectTargetName(pack, e.target, campaign) ?? 'Élément supprimé'}</option>
             )}
             {groups.map((g) => (
               <optgroup key={g} label={groupLabel(g)}>
@@ -75,6 +79,7 @@ function EffectList(props: { effects: Effect[]; blockId: string; pack: Pack; set
               </optgroup>
             ))}
           </select>
+          {e.target.kind === 'resource' && <WhoSelect data={pack.data} use="effect" value={e.target.id} onChange={(id) => update(i, { target: { ...e.target, id } })} />}
           <input
             aria-label="Quantité"
             placeholder={e.target.kind === 'landmark' ? '—' : 'Quantité'}
@@ -251,7 +256,7 @@ function ChoiceEffects({ block, pack }: { block: BlockOf<'choice'>; pack: Pack }
           />
           <TextLink holder={block} option={i} pack={pack} />
           {enemies.map((e) => (
-            <FightLinkSelect key={e.id} choice={block} index={i} enemy={e.id} label={`« ${enemyOf(e, pack.data).name} »`} />
+            <FightLinkSelect pack={pack} key={e.id} choice={block} index={i} enemy={e.id} label={`« ${enemyOf(e, pack.data).name} »`} />
           ))}
           {stepEffects.length > 0 && (
             <select
@@ -283,7 +288,7 @@ const choicesOf = (block: Block): BlockOf<'choice'>[] => (block.children ?? []).
 
 export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
   if (block.type === 'choice') return <ChoiceEffects block={block} pack={pack} />;
-  const checks = readChecks(block);
+  const checks = readChecks(block, pack.data);
   return (
     <div class="effects">
       {block.type === 'enemy' && <CombatEditor block={block} pack={pack} />}

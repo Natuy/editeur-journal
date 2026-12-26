@@ -9,7 +9,7 @@
  * Online storage (github.ts) reads and writes the same folders.
  */
 import { PACK_FILE_NAME, parse, serialize, toFile, usedImages, type Migration, type ParsedPack } from '../model/file';
-import { parseGame, serializeGame, type Game } from '../model/game';
+import { GAME_NOTE, isOldGame, parseGame, serializeGame, type Game } from '../model/game';
 import type { Pack } from '../model/types';
 import { blobToDataUrl, dataUrlToBlob, imageType, makeAsset, type Asset, type AssetMap } from './assets';
 
@@ -66,7 +66,11 @@ export interface LoadedCampaign {
   packs: (LoadedPack & { dir: string })[];
   /** The campaign's game file, if it has one. */
   game?: Game;
+  /** What bringing the game up to date changed, told to the author. */
+  gameNote?: string;
 }
+
+const readGame = (json: string): Pick<LoadedCampaign, 'game' | 'gameNote'> => ({ game: parseGame(json), ...(isOldGame(json) ? { gameNote: GAME_NOTE } : {}) });
 
 // ---- Folders (Chrome, Edge) ----
 
@@ -110,7 +114,7 @@ export async function loadCampaignFrom(title: string, dirs: string[], read: Read
     if (loaded) packs.push({ ...loaded, dir });
   }
   const gameFile = await read(GAME_FILE_NAME);
-  return { title, packs, ...(gameFile ? { game: parseGame(await gameFile.text()) } : {}) };
+  return { title, packs, ...(gameFile ? readGame(await gameFile.text()) : {}) };
 }
 
 /** The files of a saved pack: its images, then pack.json. */
@@ -221,7 +225,7 @@ export async function importAny(files: FileList | File[]): Promise<Imported> {
       packs.push({ ...(await importFiles(inDir.map((f) => withPath(f, rel(f).slice(1).join('/'))))), dir });
     }
     const gameFile = list.find((f) => rel(f).length === 2 && rel(f)[1] === GAME_FILE_NAME);
-    return { kind: 'campaign', title, packs, ...(gameFile ? { game: parseGame(await gameFile.text()) } : {}) };
+    return { kind: 'campaign', title, packs, ...(gameFile ? readGame(await gameFile.text()) : {}) };
   }
   if (list.length === 1 && list[0].name.endsWith('.json')) {
     const text = await list[0].text();
@@ -288,8 +292,8 @@ export async function parseCampaignFile(text: string): Promise<LoadedCampaign> {
   if ((data.version ?? 1) > CAMPAIGN_FILE_VERSION) throw new Error("Cette campagne vient d'une version plus récente de l'éditeur.");
   const packs: LoadedCampaign['packs'] = [];
   for (const p of data.packs) packs.push({ ...(await load(parse(JSON.stringify(p.file)), async () => undefined)), dir: p.dir });
-  const game = data.game ? parseGame(JSON.stringify({ kind: 'editeur-journal/game', version: 1, game: data.game })) : undefined;
-  return { title: data.title || 'Campagne', packs, ...(game ? { game } : {}) };
+  const read = data.game ? readGame(JSON.stringify({ kind: 'editeur-journal/game', version: 1, game: data.game })) : {};
+  return { title: data.title || 'Campagne', packs, ...read };
 }
 
 export function campaignExportName(title: string): string {

@@ -45,7 +45,7 @@ const echoOf = (p: Pack, outcome: string) => {
 
 describe('schema version and migration', () => {
   it('migrates a format 3 pack to the current format once, and reports it', () => {
-    expect(FILE_VERSION).toBe(6);
+    expect(FILE_VERSION).toBe(7);
     const first = parse(packJson);
     expect(JSON.parse(packJson).version).toBe(3);
     expect(first.migratedFrom).toBe(3);
@@ -54,7 +54,7 @@ describe('schema version and migration', () => {
     expect(first.pack.id).toBe('creuxval');
     const again = parse(serialize(first.pack));
     expect(again.migratedFrom).toBeUndefined();
-    expect(JSON.parse(serialize(first.pack)).version).toBe(6);
+    expect(JSON.parse(serialize(first.pack)).version).toBe(7);
   });
 
   it('adds only the new fields to Creuxval, empty', () => {

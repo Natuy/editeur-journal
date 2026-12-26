@@ -6,6 +6,7 @@ Ce dépôt contient l'éditeur qui permet aux auteurs de créer des **packs** d'
 
 - `docs/cahier-des-charges.md` : catalogue des 41 composants, cahier des charges, décisions, questions ouvertes et lots. **À lire avant toute tâche.** En cas de doute, ce document l'emporte sur ce fichier.
 - `docs/cahier-des-charges-hub-expeditions.md` : évolutions hub, expéditions et campagne (lots 6 à 11, catalogue porté à 50 composants). Complète le premier cahier des charges sans rien en retirer.
+- `docs/cahier-des-charges-fiche-joueur.md` : éléments du joueur déclarés par l'auteur (lot 12), pour que chaque campagne ait sa propre fiche. Les éléments simples (12a), les groupes et les emplacements (12b) sont dans l'éditeur ; le reste de l'univers (12c) non. Catalogue porté à 52 composants.
 - `docs/prototype/creuxval.html` : prototype jouable du pack 1, « Le chant sous Creuxval ». C'est la **référence visuelle** : polices, couleurs et styles des composants en sont repris. C'est aussi le **test de réception** : chaque lot se termine quand l'éditeur reproduit une partie plus grande de ce pack à l'identique.
 - `docs/prototype/campagne.html` : prototype jouable de la campagne (Creuxval, le hub de Salicorne, les expéditions du Gué-Noir et des Varlet). Référence visuelle et test de réception des lots 6 à 10.
 
@@ -13,11 +14,12 @@ Ne modifie pas ces fichiers sauf si la tâche le demande. Les prototypes et les 
 
 ## Vocabulaire
 
-- **Pack** : une aventure vendue séparément (environ 7 jours). Il contient une chemise, des feuilles et une feuille de quêtes. La feuille de création et le rabat personnage n'en font pas partie : ils sont communs à tous les packs et vivent dans le fichier du jeu (`jeu.json`).
+- **Pack** : une aventure vendue séparément (environ 7 jours). Il contient une chemise, des feuilles et une feuille de quêtes. La feuille de création, le rabat personnage et les éléments du joueur n'en font pas partie : ils sont communs à tous les packs et vivent dans le fichier du jeu (`jeu.json`).
 - **Gabarit** : surface où l'on place des composants : feuille simple page (recto, verso), feuille double page (4 faces), chemise (4 faces à rôle fixe), rabat personnage, rabat quêtes.
 - **Face** : une page A4. Tout ce qu'on y place doit tenir dedans : le contenu ne passe jamais d'une face à l'autre.
 - **Composant** : bloc qu'on place avec l'éditeur et dont l'affichage ne varie jamais ; l'auteur ne saisit que ses paramètres. Le catalogue est fixe : l'auteur ne peut pas en créer.
 - **Composant en ligne** : élément placé dans un texte (balise de test, mot-clé de repère, renvoi d'étape…).
+- **Éléments du joueur** : ce que la fiche fait suivre (jauges, valeurs, blocs de cases, cases, groupes, emplacements), déclaré par l'auteur dans le fichier du jeu. Un renvoi vers l'élément d'un groupe dit aussi de quel exemplaire il s'agit : `id#qui` (voir `findElement`). Un test, un combat ou un effet y renvoie par identifiant ; aucun nom de caractéristique dans le code hors de `src/model/player.ts`, qui contient la fiche de Creuxval.
 - **Données du pack** : repères, quêtes, pistes, ressources, environnements, encarts de défaite et échos, déclarés une fois. Les composants y renvoient au lieu de répéter des noms en texte libre.
 - **Effets** : pour chaque étape, ce qu'elle donne, consomme ou requiert, saisi à part du texte, avec une condition facultative (réussite ou échec d'un test, victoire ou défaite d'un combat). Le combat d'un Bloc ennemi se déclare aussi comme effet. Dans un Choix, chaque option porte ses propres effets et dit si elle mène au combat.
 

@@ -67,7 +67,7 @@ const echoOf = (a: Record<string, unknown>): Extract<Inline, { type: 'echoRef' }
 
 const NODES = [
   inlineNode('keyword', { label: '', refKind: null, refId: null, refPack: null, origin: null }, (a) => ({ type: 'keyword', label: String(a.label), ...refOf(a) })),
-  inlineNode('testTag', { stat: 'Force', nd: 8 }, (a) => ({ type: 'test', stat: String(a.stat), nd: Number(a.nd) })),
+  inlineNode('testTag', { stat: '', nd: 8 }, (a) => ({ type: 'test', stat: String(a.stat), nd: Number(a.nd) })),
   inlineNode('envBadge', { ref: '' }, (a) => ({ type: 'env', ref: String(a.ref) })),
   inlineNode('defeatBadge', { symbol: '●' }, (a) => ({ type: 'defeat', symbol: a.symbol as DefeatSymbol })),
   inlineNode('boxSymbol', { symbol: '●' }, (a) => ({ type: 'symbol', symbol: a.symbol as DefeatSymbol })),

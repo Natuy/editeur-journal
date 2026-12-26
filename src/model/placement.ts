@@ -88,7 +88,7 @@ export const SURFACE_ALLOWED: Record<SurfaceKind, BlockType[]> = {
   // The return sheets of the prototype title « La première nuit » with a Titre de rubrique.
   returnFace: [...DAY_FACE, 'faceLink', 'locationChange', 'tierTable', 'sectionTitle'],
   questFlap: ['faceNote', 'sectionTitle', 'counter', 'checkbox', 'track', 'columnBreak'],
-  characterFlap: ['faceNote', 'sectionTitle', 'traitBox', 'counter', 'gauge', 'checkbox', 'helpBox', 'freeText', 'columnBreak'],
+  characterFlap: ['faceNote', 'sectionTitle', 'traitBox', 'counter', 'track', 'gauge', 'checkbox', 'slot', 'groupSheet', 'helpBox', 'freeText', 'columnBreak'],
 };
 
 /** Components an old pack may still hold, shown and removable, but no longer offered (lot 11). */

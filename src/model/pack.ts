@@ -5,7 +5,7 @@
 import { DEFAULT_FORMAT, FORMATS, TEMPLATES, type FormatId, type PageFormat } from '../config/formats';
 import { CATALOG } from './catalog';
 import { emptyData } from './data';
-import { characterFlapCopy, creationSheetCopy } from './game';
+import { characterFlapCopy, creationSheetCopy, playerCopy } from './game';
 import { newId } from './ids';
 import { showRefs } from './richtext';
 import type { Block, BlockParams, BlockType, Effect, Face, FightLink, HubEvent, Location, NightRow, Pack, PackData, PackType, Sheet, SheetRole, TemplateId } from './types';
@@ -280,7 +280,7 @@ export function createPack(type: PackType = 'linear'): Pack {
     links: { hub: null },
     firstStepNumber: 1,
     nightRows: defaultNightRows(),
-    data: emptyData(),
+    data: { ...emptyData(), player: playerCopy() },
     sheets: type === 'hub' ? [{ ...createSheet('double', 'reference'), name: 'La carte' }] : [createSheet('double', 'day', [1])],
     folder: createFolder(type),
     questFlap: createQuestFlap(),

@@ -10,10 +10,11 @@ import { findCrossResource, parseCrossKey } from '../model/campaign';
 import { enemyCard, enemyCount } from '../model/enemies';
 import { NIGHT_STATUS_LABELS } from '../model/catalog';
 import { findResource, refName, refReminder } from '../model/data';
+import { aimAt, copyName, copyNameKey, findElement, maxValue, plainName, playedName, startValue, tickedBoxes } from '../model/player';
 import { isEmpty, resolveInline, showRefs } from '../model/richtext';
 import { echoKey, faceTarget, lockDayLabel, lockNoticeText, packTarget, parseTarget } from '../model/hub';
 import { sheetLocation, stepPrefix } from '../model/pack';
-import type { Block, BlockOf, NightRow, NumberedItem, PackData } from '../model/types';
+import type { Block, BlockOf, NightRow, NumberedItem, PackData, PlayerElement } from '../model/types';
 import { useFace, useRender, type PlayState } from './context';
 import { Editable } from './Editable';
 import { RichText } from './RichText';
@@ -39,11 +40,11 @@ function useBlockAttrs(block: Block) {
  * A box the player ticks: a plain mark on paper, a checkbox in test mode.
  * `k` is the key of its state: boxes linked to the same data share it.
  */
-function Tick({ k, cls, play: own }: { k: string; cls: string; play?: PlayState }) {
+function Tick({ k, cls, play: own, ticked = false }: { k: string; cls: string; play?: PlayState; /** Ticked at the start (character sheet). */ ticked?: boolean }) {
   const shared = useRender().play;
   const play = own ?? shared;
-  if (!play) return <i class={cls} />;
-  const on = play.get(k) === true;
+  if (!play) return <i class={ticked ? `${cls} is-ticked` : cls} />;
+  const on = (play.get(k) ?? ticked) === true;
   const toggle = (e: Event) => {
     e.preventDefault();
     e.stopPropagation();
@@ -513,8 +514,10 @@ function RulesBox({ block }: Props<'rulesBox'>) {
   );
 }
 
-/** Boxes and style of a Piste de cases: its own, or those of the declared track. */
+/** Boxes and style of a Piste de cases: its own, those of the declared track, or a row of boxes of the character sheet. */
 export function trackShape(params: BlockOf<'track'>['params'], data: PackData, days = 0) {
+  const row = params.track ? findElement(data, params.track) : undefined;
+  if (row?.kind === 'boxes') return { label: params.label.trim() || row.name, boxes: row.boxes, countdown: false, perDay: false, row };
   const linked = params.track ? data.tracks.find((t) => t.id === params.track) : undefined;
   const perDay = linked?.perDay === true;
   return {
@@ -522,13 +525,30 @@ export function trackShape(params: BlockOf<'track'>['params'], data: PackData, d
     boxes: linked ? linked.boxes : perDay ? days : params.boxes,
     countdown: linked ? linked.countdown : params.countdown,
     perDay,
+    row: undefined,
   };
 }
 
 /** Boxes of a track or of hit points. In test mode, a click fills the boxes up to it (again: one less). */
-function Boxes({ count, countdown, inline, k, numbered }: { count: number; countdown?: boolean; inline?: boolean; k: string; numbered?: boolean }) {
+function Boxes({
+  count,
+  countdown,
+  inline,
+  k,
+  numbered,
+  row,
+}: {
+  count: number;
+  countdown?: boolean;
+  inline?: boolean;
+  k: string;
+  numbered?: boolean;
+  /** Row of the character sheet: its value is kept, not its ticked boxes, and it starts with some ticked. */
+  row?: PlayerElement;
+}) {
   const { play } = useRender();
-  const filled = useCount(k, 0);
+  const value = useCount(k, row ? startValue(row) : 0);
+  const filled = row ? tickedBoxes(row, value) : value;
   const Tag = inline ? 'span' : 'div';
   const cls = ['track', countdown && 'track--countdown', numbered && 'track--numbered'].filter(Boolean).join(' ');
   return (
@@ -543,13 +563,14 @@ function Boxes({ count, countdown, inline, k, numbered }: { count: number; count
             tabIndex={0}
             onClick={(e) => {
               e.stopPropagation();
-              play.set(k, filled === i + 1 ? i : i + 1);
+              const ticked = filled === i + 1 ? i : i + 1;
+              play.set(k, row ? tickedBoxes(row, ticked) : ticked);
             }}
           >
             {numbered && <span>{i + 1}</span>}
           </i>
         ) : (
-          <i key={i} class="track-box">
+          <i key={i} class={row && i < filled ? 'track-box is-ticked' : 'track-box'}>
             {numbered && <span>{i + 1}</span>}
           </i>
         ),
@@ -560,7 +581,14 @@ function Boxes({ count, countdown, inline, k, numbered }: { count: number; count
 
 function Track({ block }: Props<'track'>) {
   const { data, pack } = useRender();
-  const { label, boxes, countdown, perDay } = trackShape(block.params, data, pack.days);
+  const { label, boxes, countdown, perDay, row } = trackShape(block.params, data, pack.days);
+  if (row)
+    return (
+      <div class="track-row" {...useBlockAttrs(block)}>
+        <span>{label}</span>
+        <Boxes count={boxes} k={`res:${row.id}`} row={row} />
+      </div>
+    );
   return (
     <div class="track-block" {...useBlockAttrs(block)}>
       {label && <div>{label}</div>}
@@ -576,11 +604,11 @@ function Track({ block }: Props<'track'>) {
  */
 function SideTrack({ block, inline }: Props<'track'> & { inline?: boolean }) {
   const { data, pack } = useRender();
-  const { label, boxes, countdown } = trackShape(block.params, data, pack.days);
+  const { label, boxes, countdown, row } = trackShape(block.params, data, pack.days);
   const Tag = inline ? 'span' : 'div';
   return (
     <Tag {...useBlockAttrs(block)}>
-      {label} : <Boxes count={boxes} countdown={countdown} inline k={`track:${block.params.track || block.id}`} />
+      {label} : <Boxes count={boxes} countdown={countdown} inline k={row ? `res:${row.id}` : `track:${block.params.track || block.id}`} row={row} />
     </Tag>
   );
 }
@@ -686,6 +714,12 @@ function SectionTitle({ block }: Props<'sectionTitle'>) {
   );
 }
 
+/** Value of a player element: that of the play on screen, or at the start. */
+function inPlay(play: PlayState | undefined, data: PackData, id: string): number | undefined {
+  const v = play?.get(`res:${id}`);
+  return typeof v === 'number' ? v : findResource(data, id)?.start;
+}
+
 function Counter({ block }: Props<'counter'>) {
   const { data, play, campaign } = useRender();
   const { resource, label, start, max } = block.params;
@@ -694,13 +728,26 @@ function Counter({ block }: Props<'counter'>) {
   const value = start ?? linked?.start;
   const k = `res:${resource || block.id}`;
   const count = useCount(k, value ?? 0);
-  const step = (d: number) => play?.set(k, Math.max(0, max != null ? Math.min(max, count + d) : count + d));
+  // The printed « (sur 10) » is the component's; the limit in play may also come from the element (PV: up to PV max).
+  const element = resource ? findElement(data, resource) : undefined;
+  const top = max ?? (element && maxValue(element, (id) => inPlay(play, data, id)));
+  const step = (d: number) => play?.set(k, Math.max(0, top !== undefined && d > 0 ? Math.max(count, Math.min(top, count + d)) : count + d));
   return (
     <div class="counter" {...useBlockAttrs(block)}>
       <span>
         {label.trim() || linked?.name || ''}
         {max != null ? ` (sur ${max})` : ''}
       </span>
+      <CounterValue count={count} value={value} step={step} />
+    </div>
+  );
+}
+
+/** Value of a counter: printed, or changed with − and + in test mode. */
+function CounterValue({ count, value, step }: { count: number; value?: number; step: (d: number) => void }) {
+  const { play } = useRender();
+  return (
+    <>
       {play ? (
         <span class="counter-play">
           <button type="button" class="play-step" aria-label="Retirer 1" onClick={() => step(-1)}>
@@ -716,6 +763,103 @@ function Counter({ block }: Props<'counter'>) {
       ) : (
         <span class="counter-value">{value ?? ''}</span>
       )}
+    </>
+  );
+}
+
+/** One element of a copy, as the flap shows it by itself. */
+function MemberLine({ id }: { id: string }) {
+  const { data, play } = useRender();
+  const element = findElement(data, id);
+  const start = element ? startValue(element) : 0;
+  const count = useCount(`res:${id}`, start);
+  if (!element) return null;
+  const name = plainName(element);
+  if (element.kind === 'boxes')
+    return (
+      <div class="track-row">
+        <span>{name}</span>
+        <Boxes count={element.boxes} k={`res:${id}`} row={element} />
+      </div>
+    );
+  if (element.kind === 'check')
+    return (
+      <div class="check">
+        <Tick k={`check:element:${id}`} cls="check-box" ticked={start > 0} />
+        <span>
+          {name}
+          {element.reminder && <small>{element.reminder}</small>}
+        </span>
+      </div>
+    );
+  const top = maxValue(element, (other) => inPlay(play, data, other));
+  const step = (d: number) => play?.set(`res:${id}`, Math.max(0, top !== undefined && d > 0 ? Math.max(count, Math.min(top, count + d)) : count + d));
+  return (
+    <div class="counter">
+      <span>
+        {name}
+        {element.kind === 'gauge' && !element.maxOf && element.max != null ? ` (sur ${element.max})` : ''}
+      </span>
+      <CounterValue count={count} value={start} step={step} />
+    </div>
+  );
+}
+
+/** The line where the player writes a name: that of a recruit, or of who holds a post. */
+function NameLine({ k, label }: { k: string; label: string }) {
+  const { play } = useRender();
+  if (!play) return <span class="name-line" />;
+  const value = play.get(k);
+  return <input class="name-line" aria-label={label} value={typeof value === 'string' ? value : ''} onInput={(e) => play.set(k, e.currentTarget.value)} />;
+}
+
+function GroupSheet({ block }: Props<'groupSheet'>) {
+  const { data } = useRender();
+  const group = findElement(data, block.params.group);
+  return (
+    <div class="group-sheet" {...useBlockAttrs(block)}>
+      {group?.kind === 'group' ? (
+        group.copies?.map((c) => (
+          <div class="group-copy" key={c.id}>
+            <div class="group-copy-name">{c.name.trim() || <NameLine k={copyNameKey(c)} label={`Nom : ${copyName(group, c)}`} />}</div>
+            {group.members?.map((m) => <MemberLine key={m.id} id={aimAt(m.id, c.id)} />)}
+          </div>
+        ))
+      ) : (
+        <div class="group-copy">
+          <div class="group-copy-name">
+            <span class="name-line" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Slot({ block }: Props<'slot'>) {
+  const { data, play } = useRender();
+  const slot = block.params.slot ? findElement(data, block.params.slot) : undefined;
+  const group = slot?.group ? findElement(data, slot.group) : undefined;
+  const label = block.params.label.trim() || slot?.name || '';
+  const k = `slot:${slot?.id ?? block.id}`;
+  const holder = group?.copies?.find((c) => c.id === slot!.holder);
+  return (
+    <div class="slot" {...useBlockAttrs(block)}>
+      <span class="slot-label">{label} :</span>
+      {group && play ? (
+        <select class="name-line" aria-label={label} value={String(play.get(k) ?? holder?.id ?? '')} onChange={(e) => play.set(k, e.currentTarget.value)}>
+          <option value="">—</option>
+          {group.copies?.map((c) => (
+            <option key={c.id} value={c.id}>
+              {playedName(play, group, c)}
+            </option>
+          ))}
+        </select>
+      ) : holder ? (
+        <span class="name-line">{copyName(group!, holder)}</span>
+      ) : (
+        <NameLine k={k} label={label} />
+      )}
     </div>
   );
 }
@@ -727,7 +871,7 @@ function Checkbox({ block }: Props<'checkbox'>) {
   const note = showRefs(reminder.trim() || (ref ? refReminder(data, ref) : ''), numbers);
   return (
     <div class="check" {...useBlockAttrs(block)}>
-      <Tick k={`check:${ref ? `${ref.kind}:${ref.id}` : block.id}`} cls="check-box" />
+      <Tick k={`check:${ref ? `${ref.kind}:${ref.id}` : block.id}`} cls="check-box" ticked={ref?.kind === 'element' && !!findResource(data, ref.id)?.start} />
       <span>
         {ref && refName(data, ref) ? (
           name
@@ -920,8 +1064,11 @@ function TraitBox({ block }: Props<'traitBox'>) {
 }
 
 function Gauge({ block }: Props<'gauge'>) {
-  const { data } = useRender();
-  const { counter, max, color } = block.params;
+  const { data, play } = useRender();
+  const { counter, color } = block.params;
+  // A gauge of the character sheet knows its maximum.
+  const element = findElement(data, counter);
+  const max = (element && element.kind !== 'value' ? maxValue(element, (id) => inPlay(play, data, id)) : undefined) ?? block.params.max;
   const value = useCount(`res:${counter}`, findResource(data, counter)?.start ?? 0);
   const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   return (
@@ -1291,6 +1438,8 @@ const VIEWS: { [T in Block['type']]: (props: Props<T>) => ComponentChildren } = 
   traitBox: TraitBox,
   gauge: Gauge,
   helpBox: HelpBox,
+  slot: Slot,
+  groupSheet: GroupSheet,
   locationHeader: LocationHeader,
   locationIndex: LocationIndex,
   daySlots: DaySlots,

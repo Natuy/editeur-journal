@@ -68,7 +68,8 @@ export interface EditorState {
   /** Sheet whose settings are shown when no block is selected. */
   inspectSheetId?: string;
   /** The pack data panel is shown in place of the parameters. */
-  dataPanel: boolean;
+  /** Data panel shown: the pack's data, or the player elements. */
+  dataPanel: boolean | 'player';
   /** Generated page shown in the centre in place of the faces. */
   page?: 'map' | 'checks' | 'play' | 'landmarks' | 'text' | 'balance';
   /** Scale of the faces; « fit »: as large as the centre's width allows. */

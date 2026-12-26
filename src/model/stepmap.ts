@@ -6,9 +6,9 @@
  */
 import { otherPack, type CampaignIndex } from './campaign';
 import { ownEffects, printFaceName, printSheetName } from './hub';
-import { GAME_RESOURCES } from './data';
 import { richTexts } from './effects';
 import { readingSheets, sheetEvent, sheetLocation, stepNumbers, stepPrefix } from './pack';
+import { baseId, elementChoices, findElement, menuName, whoLabel } from './player';
 import { toPlain } from './richtext';
 import type { Block, Effect, EffectVerb, Pack, Sheet } from './types';
 
@@ -190,14 +190,6 @@ function orList(items: string[]): string {
   return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} ou ${items[items.length - 1]}`;
 }
 
-/**
- * As on the prototype's map: only the fatigue shows its quantities (the
- * other cells give them on hover), and the PV have no row. What a day costs
- * or gives in PV is on the balance page.
- */
-const SHOWN_QUANTITY = 'game:fatigue';
-const LEFT_OUT = 'game:pv';
-
 /** Signed quantity of a chip: consuming 3 reads « −3 ». */
 function signed(verb: EffectVerb, quantity: string): string {
   const q = quantity.trim();
@@ -213,8 +205,6 @@ function markOf(verbs: Set<EffectVerb>): MapMark {
 }
 
 // ---- Rows ----
-
-const STAT_ORDER = ['Force', 'Agilité', 'Esprit'];
 
 class RowSet {
   private rows = new Map<string, MapRow & { order: number }>();
@@ -261,12 +251,21 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
   const units = mapUnits(pack);
   const data = pack.data;
 
-  const tests = new RowSet((stat) => `Test ${ofName(stat)}`);
+  // The elements of a group have one row each: the cells say who.
+  const rowName = (id: string) => {
+    const element = elementChoices(data).find((e) => baseId(e.id) === id);
+    return element ? menuName(element) : '?';
+  };
+  const whoIn = (id: string) => {
+    const element = findElement(data, id);
+    return element?.aim ? ` (${whoLabel(data, element.aim.group, element.aim.who)})` : '';
+  };
+  const tests = new RowSet((stat) => `Test ${ofName(rowName(stat))}`);
   const dice = new RowSet((die) => `Jet de ${die}`);
   let combat: MapRow | undefined;
   const statOrder = (stat: string, seen: number) => {
-    const i = STAT_ORDER.indexOf(stat);
-    return i >= 0 ? i : STAT_ORDER.length + seen;
+    const i = elementChoices(data).findIndex((e) => baseId(e.id) === stat);
+    return i >= 0 ? i : elementChoices(data).length + seen;
   };
 
   // Tests, rolls and combats, read from the components.
@@ -284,7 +283,10 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
     for (const b of unit.blocks) {
       const texts = b.type === 'enemy' ? [] : richTexts(b);
       for (const rt of texts) {
-        for (const item of rt) if (item.type === 'test') (byStat.get(item.stat) ?? byStat.set(item.stat, []).get(item.stat)!).push(`ND ${item.nd}`);
+        for (const item of rt) if (item.type === 'test') {
+          const base = baseId(item.stat);
+          (byStat.get(base) ?? byStat.set(base, []).get(base)!).push(`ND ${item.nd}${whoIn(item.stat)}`);
+        }
         for (const m of toPlain(rt).matchAll(/\blance[sz]?\s+(\d+d\d+)/gi)) rolls.set(m[1], [m[1]]);
       }
     }
@@ -305,7 +307,9 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
   const echoes = new RowSet(() => '');
   /** Rows of the other packs, by pack: « Repères de Salicorne ». */
   const elsewhere = new Map<string, { title: string; rows: RowSet }>();
-  const resourceList = [...GAME_RESOURCES, ...data.resources];
+  const resourceList = [...elementChoices(data).map((e) => ({ id: baseId(e.id), name: menuName(e), object: e.object })), ...data.resources];
+  // Each element says what its row shows (Creuxval: the quantities of the fatigue, nothing for the PV): the other quantities show on hover, and the balance page has them all.
+  const mapOf = (id: string) => findElement(data, id)?.map ?? 'mark';
   let seen = 0;
 
   for (const unit of units) {
@@ -313,7 +317,7 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
     const verbs = new Map<string, { row: MapRow; verbs: Set<EffectVerb>; quantities: string[] }>();
     for (const effect of unitEffects(unit.blocks)) {
       const t = effect.target;
-      if (t.kind === 'resource' && t.id === LEFT_OUT) continue;
+      if (t.kind === 'resource' && mapOf(t.id) === 'none') continue;
       let row: MapRow | undefined;
       let note: string | undefined;
       if (t.pack) {
@@ -335,10 +339,11 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
         row = set.rows.row(t.id, seen++);
         row.label = label;
       } else if (t.kind === 'resource') {
-        const i = resourceList.findIndex((r) => r.id === t.id);
+        const i = resourceList.findIndex((r) => r.id === baseId(t.id));
         if (i < 0) continue;
         const r = resourceList[i];
-        row = ('object' in r && r.object ? objects : resources).row(t.id, i);
+        row = (r.object ? objects : resources).row(baseId(t.id), i);
+        if (!effect.quantity.trim()) note = whoIn(t.id).slice(2, -1) || undefined;
         row.label = r.name;
       } else if (t.kind === 'track') {
         const i = data.tracks.findIndex((x) => x.id === t.id);
@@ -371,8 +376,8 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
       const entry = verbs.get(key) ?? verbs.set(key, { row, verbs: new Set(), quantities: [] }).get(key)!;
       entry.verbs.add(effect.verb);
       if (effect.quantity.trim() && t.kind === 'resource') {
-        const quantity = signed(effect.verb, effect.quantity);
-        if (t.id === SHOWN_QUANTITY) entry.quantities.push(quantity);
+        const quantity = signed(effect.verb, effect.quantity) + whoIn(t.id);
+        if (mapOf(t.id) === 'quantity') entry.quantities.push(quantity);
         else if (!row.notes?.get(id)?.split(', ').includes(quantity)) note = quantity;
       }
       if (note) (row.notes ??= new Map()).set(id, [row.notes?.get(id), note].filter(Boolean).join(', '));
