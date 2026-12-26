@@ -2,6 +2,7 @@ import { TEMPLATES, type Template } from '../config/formats';
 import type { ReplacementLine } from '../model/hub';
 import { folio } from '../model/pack';
 import type { Sheet } from '../model/types';
+import { lookVars, wordsOf } from '../model/universe';
 import { BlockView } from './Blocks';
 import { FaceContext, useRender } from './context';
 
@@ -12,12 +13,17 @@ export interface FaceProps {
   side?: 'left' | 'right';
 }
 
+/** Title of a flap: a word of the universe. */
+const FLAP_TITLES: Partial<Record<Sheet['template'], 'character' | 'quests'>> = { characterFlap: 'character', questFlap: 'quests' };
+
 /**
  * One face: a fixed block of the configured format. `.face-content` is the
  * box the content must fit in; `.face-flow` is what the overflow check measures.
  */
 export function Face({ sheet, faceIndex, side }: FaceProps) {
   const face = sheet.faces[faceIndex];
+  const { data, pack } = useRender();
+  const title = FLAP_TITLES[sheet.template];
   const classes = ['face'];
   if (side) classes.push(`face--${side}`);
   const template: Template = TEMPLATES[sheet.template];
@@ -28,14 +34,14 @@ export function Face({ sheet, faceIndex, side }: FaceProps) {
   if (role) classes.push(`face--${role}`);
   const footer = folio(sheet, faceIndex);
   // The return sheet tells which locations of the hub get a new sheet, before its Consigne de tourne.
-  const replacements = useRender().pack.replacements;
+  const replacements = pack.replacements;
   const note = replacements && replacements.sheetId === sheet.id && faceIndex === 0 ? <ReplacementNote lines={replacements.lines} /> : undefined;
   const hint = note && face.blocks[face.blocks.length - 1]?.type === 'turnHint' ? face.blocks.length - 1 : face.blocks.length;
   return (
-    <article class={classes.join(' ')} data-face-id={face.id} data-size={template.size}>
+    <article class={classes.join(' ')} data-face-id={face.id} data-size={template.size} style={lookVars(data)}>
       <div class="face-content">
         <div class="face-flow">
-          {template.title && <h2 class="flap-title">{template.title}</h2>}
+          {title && <h2 class="flap-title">{wordsOf(data)[title]}</h2>}
           <FaceContext.Provider value={{ sheet, faceIndex }}>
             {face.blocks.slice(0, hint).map((b) => (
               <BlockView key={b.id} block={b} />
@@ -54,7 +60,9 @@ export function Face({ sheet, faceIndex, side }: FaceProps) {
 
 /** Consigne generated from the replacement sheets of an expedition. */
 function ReplacementNote({ lines }: { lines: ReplacementLine[] }) {
-  const hub = useRender().pack.hubName;
+  const { data, pack } = useRender();
+  const hub = pack.hubName;
+  const words = wordsOf(data);
   return (
     <div class="rules-box replacement-note">
       {lines.map((l, i) => (
@@ -66,11 +74,11 @@ function ReplacementNote({ lines }: { lines: ReplacementLine[] }) {
           ) : (
             'Remplace'
           )}{' '}
-          la feuille du <b>Lieu {l.number}</b> ({l.name}) par la nouvelle feuille de cette expédition.
+          {words.placeSheet} <b>{words.place} {l.number}</b> ({l.name}) par la nouvelle feuille de cette expédition.
         </p>
       ))}
       <p>
-        L’ancienne feuille attend dans la pochette{hub ? ` de ${hub}` : ' du hub'}. Quand tu quittes la ville pour de bon, remets chaque feuille dans son pack.
+        L’ancienne feuille attend dans la pochette{hub ? ` de ${hub}` : ' du hub'}. Quand tu quittes {words.town} pour de bon, remets chaque feuille dans son pack.
       </p>
     </div>
   );

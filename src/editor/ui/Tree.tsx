@@ -209,6 +209,10 @@ export function Tree() {
       <FlapButton sheet={pack.questFlap} label="Rabat quêtes" />
       <section class="tree-common" aria-label="Commun à tous les packs">
         <h3 class="tree-group-head">Commun à tous les packs</h3>
+        <button type="button" class={`tree-data${dataPanel === 'universe' && !selected && !page ? ' current' : ''}`} onClick={actions.showUniverse}>
+          Univers
+          <small>{pack.data.universe.name}</small>
+        </button>
         <button type="button" class={`tree-data${dataPanel === 'player' && !selected && !page ? ' current' : ''}`} onClick={actions.showPlayer}>
           Éléments du joueur
           <small>{pack.data.player.length} éléments</small>

@@ -9,6 +9,11 @@ import '@fontsource/alegreya-sans/latin-400-italic.css';
 import '@fontsource/alegreya-sans/latin-500.css';
 import '@fontsource/alegreya-sans/latin-700.css';
 import '@fontsource/alegreya-sc/latin-700.css';
+import '@fontsource/barlow/latin-400.css';
+import '@fontsource/barlow/latin-400-italic.css';
+import '@fontsource/barlow/latin-500.css';
+import '@fontsource/barlow/latin-700.css';
+import '@fontsource/barlow-condensed/latin-700.css';
 import '../styles/components.css';
 import '../styles/player.css';
 
@@ -16,6 +21,7 @@ import { render } from 'preact';
 import { applyFormat } from '../config/formats';
 import { parse } from '../model/file';
 import { refreshPlayer } from '../model/player';
+import { completeUniverse, wordsOf } from '../model/universe';
 import { packFormat } from '../model/pack';
 import type { ResolvedAsset } from '../render/context';
 import { embeddedFiles, readEmbedded } from './embed';
@@ -34,6 +40,7 @@ function start(): void {
     const pack = file.pack;
     pack.characterFlap = embedded.characterFlap;
     if (embedded.creationSheet) pack.creationSheet = embedded.creationSheet;
+    if (embedded.universe) pack.data.universe = completeUniverse(embedded.universe);
     if (embedded.player) pack.data.player = refreshPlayer(embedded.player, pack);
     const assets = new Map<string, ResolvedAsset>();
     for (const [path, url] of Object.entries(file.assets ?? {})) {
@@ -44,7 +51,7 @@ function start(): void {
   });
   const first = packs[0].pack;
   const campaign = packs.length > 1;
-  document.title = campaign ? embedded.title || first.title : `Pack ${first.number} · ${first.title}`;
+  document.title = campaign ? embedded.title || first.title : `${wordsOf(first.data).pack} ${first.number} · ${first.title}`;
   render(
     <Player
       packs={packs}

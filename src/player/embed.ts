@@ -3,7 +3,7 @@
  * a self-contained pack file (pack.json with its images as data URLs), and
  * the game's character flap, which pack files leave out.
  */
-import type { PlayerElement, Sheet } from '../model/types';
+import type { PlayerElement, Sheet, Universe } from '../model/types';
 
 export interface Embedded {
   /** One pack: its self-contained pack file. */
@@ -18,6 +18,8 @@ export interface Embedded {
   creationSheet?: Sheet;
   /** The game's player elements; absent from exports made before they could be declared. */
   player?: PlayerElement[];
+  /** The game's universe (words, look); absent when it is an untouched Creuxval. */
+  universe?: Universe;
 }
 
 /** JSON safe inside a <script> element. */

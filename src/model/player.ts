@@ -303,7 +303,7 @@ export function mergePlayer(game: PlayerElement[], pack: PlayerElement[]): Playe
 /** What a pack says itself, without the copies of the game it holds. */
 export function ownContent(pack: Pack): unknown {
   const { characterFlap: _flap, creationSheet: _creation, data, ...rest } = pack;
-  const { player: _player, ...own } = data;
+  const { player: _player, universe: _universe, ...own } = data;
   return [rest, own];
 }
 

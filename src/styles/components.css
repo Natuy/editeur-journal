@@ -50,6 +50,15 @@
   --line: #d9d6cf;
   --acc: #c93a25;
   --ore: #2d55c4;
+  --cover: #1e3a78;
+  --cover-ink: #f3f1ec;
+  --cover-title: #fff;
+  --cover-mute: #c9d4ee;
+  --cover-acc: #ff9a7f;
+  --pocket: #b7c4d8;
+  --seam: #7d8ea8;
+  --font-text: 'Alegreya Sans';
+  --font-title: 'Alegreya SC';
 }
 
 .face {
@@ -61,7 +70,7 @@
   overflow: clip;
   background: var(--paper);
   color: var(--ink);
-  font: 12pt/1.55 'Alegreya Sans', system-ui, sans-serif;
+  font: 12pt/1.55 var(--font-text), system-ui, sans-serif;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -88,7 +97,7 @@
 .face h1,
 .face h2,
 .face h3 {
-  font-family: 'Alegreya SC', Georgia, serif;
+  font-family: var(--font-title), Georgia, serif;
   line-height: 1.05;
   margin: 0;
 }
@@ -307,7 +316,7 @@
 .card-choice strong {
   display: block;
   padding-inline-end: 15pt;
-  font-family: 'Alegreya SC', serif;
+  font-family: var(--font-title), serif;
   font-size: 15pt;
 }
 .card-choice span {
@@ -440,7 +449,7 @@
   flex-wrap: wrap;
 }
 .end-banner strong {
-  font-family: 'Alegreya SC', serif;
+  font-family: var(--font-title), serif;
   font-size: 15pt;
 }
 .night-list {
@@ -511,22 +520,22 @@
 
 /* ---- Chemise ---- */
 .face.face--cover {
-  background: #1e3a78;
-  color: #f3f1ec;
+  background: var(--cover);
+  color: var(--cover-ink);
 }
 .face--cover .face-note,
 .face--cover .folio,
 .face--cover .tech-sheet {
-  color: #c9d4ee;
+  color: var(--cover-mute);
 }
 .pack-number {
   font-weight: 700;
-  color: #ff9a7f;
+  color: var(--cover-acc);
   margin: 0 0 3pt;
 }
 .face--cover h2 {
   font-size: 42pt;
-  color: #fff;
+  color: var(--cover-title);
 }
 .synopsis {
   font-size: 12.75pt;
@@ -555,7 +564,7 @@
 }
 .sort-columns h4 {
   margin: 0 0 3pt;
-  font-family: 'Alegreya SC', serif;
+  font-family: var(--font-title), serif;
   font-size: 13.5pt;
 }
 .sort-columns ul {
@@ -591,14 +600,14 @@
 }
 .pocket .pocket-sheet b {
   display: block;
-  font-family: 'Alegreya SC', serif;
+  font-family: var(--font-title), serif;
   font-size: 13.5pt;
 }
 .pocket .pocket-front {
   position: relative;
-  background: #b7c4d8;
+  background: var(--pocket);
   border-radius: 0 0 9pt 9pt;
-  border-top: 2.25pt dashed #7d8ea8;
+  border-top: 2.25pt dashed var(--seam);
   padding: 15pt 12pt 12pt;
   font-size: 11.25pt;
 }
@@ -908,12 +917,12 @@ button.mini-button {
 .step-map {
   background: var(--paper);
   color: var(--ink);
-  font: 12pt/1.55 'Alegreya Sans', system-ui, sans-serif;
+  font: 12pt/1.55 var(--font-text), system-ui, sans-serif;
   border-radius: 3pt;
   padding: 24pt;
 }
 .step-map h2 {
-  font-family: 'Alegreya SC', serif;
+  font-family: var(--font-title), serif;
   font-size: 33pt;
   line-height: 1.1;
   margin: 0 0 4.5pt;
@@ -958,7 +967,7 @@ button.mini-button {
   z-index: 1;
 }
 .map-days th {
-  font-family: 'Alegreya SC', serif;
+  font-family: var(--font-title), serif;
   font-size: 11.25pt;
   border-bottom: 1.5pt solid var(--ink);
 }
@@ -996,7 +1005,7 @@ button.mini-button {
 }
 .map-group th {
   text-align: start;
-  font-family: 'Alegreya SC', serif;
+  font-family: var(--font-title), serif;
   font-size: 12.75pt;
   color: var(--acc);
   padding-top: 10.5pt;
@@ -1145,7 +1154,7 @@ button.mini-button {
   border-radius: 50%;
   background: var(--paper);
   color: var(--ink);
-  font: 700 11.25pt/1 'Alegreya Sans', system-ui, sans-serif;
+  font: 700 11.25pt/1 var(--font-text), system-ui, sans-serif;
   cursor: pointer;
 }
 .play-step:hover {

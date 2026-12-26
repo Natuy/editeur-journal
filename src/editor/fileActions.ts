@@ -2,7 +2,8 @@
 import { webExporter } from '../export/web';
 import { refreshCrossRefs } from '../model/campaign';
 import { FILE_VERSION, keepCitedOutcomes } from '../model/file';
-import { getGame } from '../model/game';
+import { getGame, newGame } from '../model/game';
+import { CREUXVAL } from '../model/universe';
 import { createPack, PACK_TYPE_LABELS } from '../model/pack';
 import type { PackType } from '../model/types';
 import { loadExample } from '../samples/creuxval';
@@ -11,6 +12,7 @@ import { loadPack, notify } from './actions';
 import { loadCampaign, markCampaignSaved } from './campaign';
 import * as files from './files';
 import { adoptGame } from './game';
+import { store, useUniverse } from './universe';
 import { saveOnline } from './online';
 import { anyDirty, campaignEntries, campaignIndexOf, getState, pack, setState } from './store';
 
@@ -36,6 +38,7 @@ export function migrationNotice(packs: { migratedFrom?: number; notes?: string[]
 
 export function openCampaign(c: files.LoadedCampaign, folder?: FileSystemDirectoryHandle, from = ''): void {
   if (c.game) adoptGame(c.game);
+  else if (c.packs[0]) useUniverse(c.packs[0].pack.data.universe.id);
   const kept = keepCitedOutcomes(c.packs);
   loadCampaign(c.title, c.packs, folder);
   const migrated = migrationNotice([...c.packs, { notes: kept }]);
@@ -44,14 +47,23 @@ export function openCampaign(c: files.LoadedCampaign, folder?: FileSystemDirecto
   if (migrated) setState({ dirty: true });
 }
 
-export function newPack(type: PackType = 'linear'): void {
+/** A new pack in a universe (the current one by default); `newUniverse`: one to create first, as a copy of it. */
+export function newPack(type: PackType = 'linear', universeId?: string, newUniverse?: string): void {
   if (!confirmDiscard()) return;
+  if (universeId) useUniverse(universeId);
+  if (newUniverse) store(newGame(newUniverse));
   loadPack(createPack(type), new Map());
-  notify(`Nouveau pack créé : ${PACK_TYPE_LABELS[type].toLowerCase()}.`);
+  const { name } = getGame().universe;
+  notify(
+    newUniverse
+      ? `Univers « ${name} » créé, avec un premier pack. Change son nom, ses mots et ses couleurs dans « Univers », en bas de l'arborescence.`
+      : `Nouveau pack créé dans l'univers « ${name} » : ${PACK_TYPE_LABELS[type].toLowerCase()}.`,
+  );
 }
 
 export async function openExample(): Promise<void> {
   if (!confirmDiscard()) return;
+  useUniverse(CREUXVAL);
   const { pack: p, assets } = await loadExample();
   loadPack(p, assets);
   notify('Exemple ouvert : « Le chant sous Creuxval ».');
@@ -59,6 +71,7 @@ export async function openExample(): Promise<void> {
 
 export async function openExampleCampaign(): Promise<void> {
   if (!confirmDiscard()) return;
+  useUniverse(CREUXVAL);
   const c = await loadExampleCampaign();
   loadCampaign(c.title, c.packs);
   notify(`Exemple ouvert : la campagne « ${c.title} » (Creuxval, le hub de Salicorne, le Gué-Noir et les Varlet).`);
