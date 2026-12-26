@@ -107,7 +107,7 @@ describe('comparing', () => {
 });
 
 describe('writing the effects in the text', () => {
-  const success: Effect['condition'] = { kind: 'testSuccess', stat: 'Force', nd: 8 };
+  const success: Effect['condition'] = { kind: 'testSuccess', stat: 'game:force', nd: 8 };
 
   it('writes one sentence per condition, which reads back as the same effects', () => {
     const base = choice(rich('Pousse la porte : ', FORCE));

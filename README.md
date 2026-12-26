@@ -44,6 +44,7 @@ Un pack est un dossier : `pack.json` (le contenu) et `images/` (les illustration
 - Tous les navigateurs : *Importer un dossier…* ou *Importer un fichier…*, et *Exporter* télécharge un `pack.json` autonome, images comprises.
 - La copie de travail est sauvegardée automatiquement dans le navigateur.
 - Les fichiers des formats 1 et 2 (lots 1 et 2) s'ouvrent toujours : ils sont convertis au format 3 à l'ouverture, et reçoivent une chemise par défaut.
+- Les fichiers du format 6 sont convertis au format 7 (lot 12a) : tests, conditions et combats désignent l'élément du joueur par son identifiant. Rien ne change dans les pages. Un ancien fichier du jeu reçoit la fiche de Creuxval : Force, Agilité et Esprit y deviennent des lots de quatre cases.
 - Les fichiers du format 5 (lots 6 à 10) sont convertis au format 6 (lot 11) : les états du hub deviennent des échos, l'« ordre libre » une règle ordinaire de la face défaite. Un message dit ce qui est à relire.
 
 ## Stockage en ligne (GitHub)
@@ -79,7 +80,7 @@ La typographie française est appliquée pendant la saisie (espace insécable av
 Les tests et les combats se déclarent comme des **effets**, à part du texte imprimé qui reste libre :
 
 - **Conséquences d'un test ou d'un combat** : dans l'onglet *Effets* d'une étape, le menu *Certitude* propose, en plus de *Toujours* et *Possible*, « Si réussite », « Si échec » pour chaque Balise de test de l'étape et « Si victoire », « Si défaite » pour chaque Bloc ennemi. Un Encart de conséquences propose aussi ceux de l'étape précédente.
-- **Combat d'un Bloc ennemi** : son onglet *Effets* déclare l'attaque (2d6 + caractéristique ≥ seuil, dégâts), la variante liée à un repère, la préparation (cases cochées d'office si l'on a, ou n'a pas, un repère), et pour chaque ligne de la table d'intention les PV que tu perds, ceux qu'il regagne et le modificateur de ta prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. *Remplir d'après le texte* propose une déclaration à vérifier.
+- **Combat d'un Bloc ennemi** : son onglet *Effets* déclare l'attaque (2d6 + élément du joueur ≥ seuil, dégâts), l'élément que ses coups font perdre, la variante liée à un repère, la préparation (cases cochées d'office si l'on a, ou n'a pas, un repère), et pour chaque ligne de la table d'intention les PV que tu perds, ceux qu'il regagne et le modificateur de ta prochaine attaque ; un état nommé comme « Rage » déclare son seuil de PV et son bonus de dégâts. *Remplir d'après le texte* propose une déclaration à vérifier.
 - **Quand a lieu un combat** : toujours, seulement par les options d'un Choix qui y mènent (d'office, ou selon le résultat de leur test), ou « Le joueur peut l'éviter ». La simulation et la courbe des ressources en tiennent compte.
 - **Lecture du texte** : le combat déclaré suit l'attaque et les intentions pendant la saisie ; une valeur changée à la main est gardée.
 - **Approximatif** : une case, sur chaque effet et sur le combat déclaré, dit que la déclaration ne représente pas complètement ce qui a lieu (« au bout de 3 réussites », une piste annexe…). La page *Équilibrage* liste ces déclarations en tête et marque d'un ≈ chaque chiffre qui en dépend.
@@ -96,7 +97,7 @@ Les contrôles signalent un combat non déclaré, une intention sans effet et un
 
 La page *Équilibrage* (section *Outils* de l'arborescence) calcule ce que les dés font du pack, à partir de ces déclarations :
 
-- **Tests** : la chance de réussir chaque Balise de test (2d6 + caractéristique ≥ ND), pour une caractéristique de 1 à 3, et ses conséquences déclarées.
+- **Tests** : la chance de réussir chaque Balise de test (2d6 + bonus ≥ ND), pour chaque bonus que les éléments du joueur peuvent donner (1 à 4 pour Creuxval), et ses conséquences déclarées.
 - **Combats** : chaque combat déclaré est joué 4 000 fois : part des combats gagnés, durée, PV perdus.
 - **Ressources** : la valeur la plus basse et la plus haute possibles à la fin de chaque journée, lues dans les effets des étapes, les lignes de nuit et le coût en PV de chaque combat.
 
@@ -104,7 +105,9 @@ Les PV de départ, un modificateur des jets (−2 dans l'Obscur) et un bonus aux
 
 ## Fichier du jeu
 
-Le rabat personnage, la feuille de création et la bibliothèque des échos des packs publiés sont communs à tous les packs : ils ne sont pas dans `pack.json`. Le navigateur les garde ; le panneau du rabat personnage les exporte et les importe dans un fichier `jeu.json`.
+Les éléments du joueur, le rabat personnage, la feuille de création et la bibliothèque des échos des packs publiés sont communs à tous les packs : ils ne sont pas dans `pack.json`. Le navigateur les garde ; le panneau du rabat personnage les exporte et les importe dans un fichier `jeu.json`.
+
+**Éléments du joueur** (arborescence, *Commun à tous les packs*) : l'auteur y compose la fiche de sa campagne avec des valeurs, des jauges (maximum, défaite à 0, surplus retiré à un autre élément), des blocs de cases (cochées pour gagner, ou pour perdre) et des cases. Chacun peut servir aux tests, avec sa valeur ou un bonus par paliers. Les menus des tests, des combats, des effets et des composants de rabat les proposent. *Placer sur le rabat* ajoute le composant qui convient. Avant une suppression, l'éditeur dit combien de fois chaque pack utilise l'élément. La fiche de départ est celle de Creuxval.
 
 La feuille de création n'est jouée qu'une fois : elle est rangée sous *Commun à tous les packs* dans l'arborescence, le PDF d'un pack ne l'imprime pas (son panneau l'imprime à part), et le mode test comme la version web l'ouvrent au début d'une nouvelle partie. Un ancien pack qui contient encore la sienne reçoit un avertissement ; les paramètres de cette feuille proposent de la ranger dans le jeu, sans changer les numéros des étapes.
 
@@ -113,7 +116,7 @@ La feuille de création n'est jouée qu'une fois : elle est rangée sous *Commun
 | Chemin | Rôle |
 | --- | --- |
 | `src/config/formats.ts` | Formats (A4, A5), marges, zone de sécurité, gabarits : seul endroit où sont écrites les dimensions |
-| `src/model/` | Modèle du pack (JSON), catalogue des composants, données du pack, effets, règles de placement, numérotation, historique, format de fichier et migrations ; `game.ts` : niveau du jeu (rabat personnage, échos publiés) |
+| `src/model/` | Modèle du pack (JSON), catalogue des composants, données du pack, effets, règles de placement, numérotation, historique, format de fichier et migrations ; `game.ts` : niveau du jeu (éléments du joueur, rabat personnage, échos publiés) ; `player.ts` : règles des éléments du joueur, et fiche de Creuxval |
 | `src/render/` | Rendu des faces (Preact), commun à l'aperçu et à l'impression |
 | `src/styles/components.css` | Charte graphique des composants, reprise du prototype, en pt et mm |
 | `src/styles/app.css` | Interface de l'éditeur (écran seulement) |

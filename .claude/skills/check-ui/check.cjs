@@ -227,8 +227,14 @@ async function walk(browser, formatName) {
     });
     await step('données du pack', async () => {
       await pane('Pack');
-      await page.locator('.tree-data').click();
+      await page.locator('.tree-data').first().click();
       await screen('données du pack');
+    });
+    await step('éléments du joueur', async () => {
+      await pane('Pack');
+      await page.locator('.tree-common .tree-data').click();
+      await page.locator('.player-element summary', { hasText: 'Fatigue' }).click();
+      await screen('éléments du joueur');
     });
     await step('fiche du pack', async () => {
       await pane('Pack');

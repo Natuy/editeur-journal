@@ -49,6 +49,9 @@ header button{background:transparent;color:#f2efe8;border-color:#ffffff40}
 .ctr button{min-height:36px;min-width:36px;padding:0;font-size:18px;line-height:1}
 .ctr output{min-width:2.2em;text-align:center;font-weight:700;font-size:18px}
 .bar{height:8px;border-radius:4px;background:var(--line);margin:4px 0 8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.bx{display:inline-flex;gap:5px}
+.bx button{min-height:0;width:24px;height:24px;padding:0;border:2px solid var(--ink);border-radius:3px;background:var(--paper);cursor:pointer}
+.bx button[aria-checked=true]{background:var(--ink);box-shadow:inset 0 0 0 3px var(--paper)}
 .ck{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
 .ck input,.hp input{appearance:none;width:22px;height:22px;border:2px solid var(--ink);border-radius:3px;margin:0;flex:none;cursor:pointer;background:var(--paper)}
 .ck input:checked,.hp input:checked{background:var(--ink);box-shadow:inset 0 0 0 3px var(--paper)}
@@ -82,9 +85,9 @@ textarea{width:100%;min-height:80px;font:15px "Alegreya Sans",sans-serif;backgro
   <div class="bar"><i id="fatBar" style="background:var(--ore)"></i></div>
   <p class="tag">Au-delà de 10, chaque point en trop fait perdre 1 PV.</p>
   <h3>Caractéristiques</h3>
-  <div class="row"><span>Force</span><span class="ctr" data-s="f"></span></div>
-  <div class="row"><span>Agilité</span><span class="ctr" data-s="a"></span></div>
-  <div class="row"><span>Esprit</span><span class="ctr" data-s="e"></span></div>
+  <div class="row"><span>Force</span><span class="bx" data-s="f"></span></div>
+  <div class="row"><span>Agilité</span><span class="bx" data-s="a"></span></div>
+  <div class="row"><span>Esprit</span><span class="bx" data-s="e"></span></div>
   <h3>Ressources</h3>
   <div class="row"><span>Or</span><span class="ctr" data-s="or"></span></div>
   <div class="row"><span>Rations</span><span class="ctr" data-s="rat"></span></div>
@@ -249,6 +252,7 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
   <p class="lede">À faire une seule fois : ton personnage te suit d'un pack à l'autre.</p>
   <div class="rules">
     <p><b>Test :</b> lance 2d6 et ajoute la caractéristique demandée. Tu réussis si le total atteint le niveau de difficulté (ND).</p>
+    <p><b>Caractéristiques</b> : Force, Agilité et Esprit valent leur nombre de cases cochées. +1 : coche une case. À 4 cases, un point de plus est perdu.</p>
     <p><b>Obscur</b> : sans charge de torche, tes tests et attaques prennent −2.</p>
     <p><b>Fatigue</b> (0 à 10) : +2 chaque jour, plus certains choix. Au-delà de 10, chaque point en trop fait perdre 1 PV à la place.</p>
     <p><b>☾ Fin de journée</b> : arrête-toi là pour aujourd'hui et applique la routine de la nuit (rabat de gauche).</p>
@@ -261,7 +265,7 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
       <label><input type="radio" name="trait" value="militaire" data-s="trait"><strong>Entraînement militaire</strong><span>Force +1, PV max 12. Tes attaques infligent +1 dégât.</span></label>
       <label><input type="radio" name="trait" value="roche" data-s="trait"><strong>Sens de la roche</strong><span>Agilité +1. +2 aux tests contre les éboulements et les pièges.</span></label>
     </div>
-    Ajoute ensuite <b>1 point libre</b> à la caractéristique de ton choix. Ton équipement de départ (8 or, 2 rations, 1 torche) est déjà noté sur ta fiche ; coche aussi ta pioche.
+    Coche ensuite <b>1 case de plus</b> dans la caractéristique de ton choix. Ton équipement de départ (8 or, 2 rations, 1 torche, une pioche) est déjà noté sur ta fiche.
   </div>
   <p class="hint">Retourne la feuille une fois ton trait choisi.</p>
   <div class="folio">Recto</div>
@@ -645,7 +649,7 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
   </div>
   <div class="p"><b class="n">18</b><h3>Récompenses</h3>
     <ul>
-      <li>Si tu as tué ou bercé le Ver-Chantre, ajoute 1 point à la caractéristique de ton choix.</li>
+      <li>Si tu as tué ou bercé le Ver-Chantre, coche 1 case de la caractéristique de ton choix.</li>
       <li>Coche tes échos au dos de la chemise, un choix par ligne :
         <ul>
           <li><b>Joris</b> : <i>sauvé</i> si tu avais promis et qu'il est vivant, <i>perdu</i> si tu avais promis et qu'il est mort, <i>abandonné</i> si tu n'avais rien promis.</li>
@@ -791,7 +795,7 @@ svg.ill{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:4px
 {
 const KW=["Ami d'Aubin","Carte de la mine","Rumeur : lumière","Rumeur : pompe","Rumeur : chant","Pompe réparée","Lanterne de Joris","Chemin du sanctuaire","Charge posée","Point faible","Nid alerté","Rampeur rôdeur","Ver furieux","Berceuse"];
 const TRAITS={vision:{n:"Vision nocturne",d:"Dans l'Obscur : aucune pénalité, et aucune charge de torche à barrer en journée.",s:{e:2}},militaire:{n:"Entraînement militaire",d:"Tes attaques infligent +1 dégât.",s:{f:2,pvmax:12}},roche:{n:"Sens de la roche",d:"+2 aux tests contre les éboulements et les pièges.",s:{a:2}}};
-const D={fat:0,mange:true,pv:10,pvmax:10,f:1,a:1,e:1,or:8,rat:2,tor:1,ch:3,band:0,ecl:0,pla:0,view:0,maxv:0};
+const D={fat:0,mange:true,pv:10,pvmax:10,f:1,a:1,e:1,or:8,rat:2,tor:1,ch:3,band:0,pioche:true,ecl:0,pla:0,view:0,maxv:0};
 const KEY='creuxval-v2';
 let S;
 try{S=Object.assign({},D,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},D)}
@@ -802,6 +806,7 @@ const V=$$('.view');
 const KWD={1:'Sans elle : ND +1 aux tests des jours 2 à 4.',7:'Pas de test au boyau effondré (§12).',8:'5 dégâts au Ver avant le combat.',9:'Contre le Ver : touche sur 7+, +1 dégât.'};
 $('#kws').innerHTML=KW.map((k,i)=>i===6?'':`<label class="ck"><input type="checkbox" data-s="kw${i}"><span>${k}${KWD[i]?`<small>${KWD[i]}</small>`:''}</span></label>`).join('');
 $$('.hp').forEach(h=>{h.innerHTML=Array.from({length:+h.dataset.n},(_,i)=>{const c=`<input type="checkbox" aria-label="Case ${i+1}" data-s="${h.dataset.id}${i}">`;return h.classList.contains('num')?`<label>${i+1}${c}</label>`:c}).join('')});
+$$('.bx').forEach(c=>{c.innerHTML=[1,2,3,4].map(n=>`<button type="button" role="checkbox" aria-label="${n} sur 4"></button>`).join('')});
 $$('.ctr').forEach(c=>{c.innerHTML='<button type="button" aria-label="Retirer 1">−</button><output></output><button type="button" aria-label="Ajouter 1">+</button>'});
 
 V.forEach((v,i)=>{
@@ -817,8 +822,9 @@ V.forEach((v,i)=>{
   const t=document.createElement('div');t.className='turn';t.innerHTML=`<button type="button" data-next>${lab} →</button>`;v.append(t);
 });
 
-const clamp=(k,v)=>Math.max(0,Math.min(k==='pv'?S.pvmax:99,v));
+const clamp=(k,v)=>Math.max(0,Math.min(k==='pv'?S.pvmax:['f','a','e'].includes(k)?4:99,v));
 function render(){
+  $$('.bx').forEach(c=>[...c.children].forEach((b,i)=>b.setAttribute('aria-checked',i<S[c.dataset.s])));
   $$('.ctr').forEach(c=>{c.querySelector('output').textContent=S[c.dataset.s]??0});
   $$('input[type=checkbox][data-s]').forEach(i=>{i.checked=!!S[i.dataset.s]});
   $$('input[type=radio][data-s]').forEach(i=>{i.checked=S[i.dataset.s]===i.value});
@@ -860,6 +866,8 @@ function nightFx(k,c,box){
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  const x=b.closest('.bx');
+  if(x){const k=x.dataset.s,n=[...x.children].indexOf(b)+1;S[k]=S[k]===n?n-1:n;save();render();return}
   const c=b.closest('.ctr');
   if(c){const k=c.dataset.s,d=b===c.firstElementChild?-1:1;if(k==='fat')addFat(d);else S[k]=clamp(k,(S[k]||0)+d);if(k==='pvmax')S.pv=Math.min(S.pv,S.pvmax);save();render();return}
   if(b.hasAttribute('data-next')){go(S.view+1);return}
@@ -971,7 +979,7 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textar
 document.addEventListener('change',e=>{
   const i=e.target;if(!i.dataset||!i.dataset.s)return;
   if(i.type==='checkbox'){S[i.dataset.s]=i.checked;if(i.dataset.s==='fouille')addFat(i.checked?2:-2);if(i.dataset.nk)nightFx(i.dataset.nk,i.checked,i)}
-  else if(i.type==='radio'){S.trait=i.value;const t=TRAITS[i.value];Object.assign(S,{f:1,a:1,e:1,pvmax:10},t.s);S.pv=S.pvmax;toast(t.n+' choisi. Ajoute ton point libre sur le rabat de gauche.')}
+  else if(i.type==='radio'){S.trait=i.value;const t=TRAITS[i.value];Object.assign(S,{f:1,a:1,e:1,pvmax:10},t.s);S.pv=S.pvmax;toast(t.n+' choisi. Coche ta case de plus sur le rabat de gauche.')}
   save();render();
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.dataset.s){S[t.dataset.s]=t.value;save()}});

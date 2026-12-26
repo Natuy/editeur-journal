@@ -15,6 +15,7 @@ import '../styles/player.css';
 import { render } from 'preact';
 import { applyFormat } from '../config/formats';
 import { parse } from '../model/file';
+import { refreshPlayer } from '../model/player';
 import { packFormat } from '../model/pack';
 import type { ResolvedAsset } from '../render/context';
 import { embeddedFiles, readEmbedded } from './embed';
@@ -33,6 +34,7 @@ function start(): void {
     const pack = file.pack;
     pack.characterFlap = embedded.characterFlap;
     if (embedded.creationSheet) pack.creationSheet = embedded.creationSheet;
+    if (embedded.player) pack.data.player = refreshPlayer(embedded.player, pack);
     const assets = new Map<string, ResolvedAsset>();
     for (const [path, url] of Object.entries(file.assets ?? {})) {
       const svg = url.startsWith('data:image/svg+xml') ? decodeSvg(url) : undefined;

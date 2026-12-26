@@ -2,6 +2,7 @@
  * Helpers to write the example packs of the campaign (lots 8 and 9): steps,
  * lists, keywords and the references to the hub of Salicorne and to Creuxval.
  */
+import { LEGACY_STATS } from '../../model/player';
 import { createBlock } from '../../model/pack';
 import { bold, crossEchoRef, crossKeyword, keyword, rich, text } from '../../model/richtext';
 import type { Block, BlockParams, ChoiceOption, Effect, Inline, ListItem, NightRow, ResultRow, RichText } from '../../model/types';
@@ -49,7 +50,7 @@ export const gives = (id: string, kind: Effect['target']['kind'] = 'landmark', q
 export const requires = (id: string, kind: Effect['target']['kind'] = 'landmark'): Effect => ({ verb: 'requires', target: { kind, id }, quantity: '', certainty: 'possible' });
 export const hubRequires = (id: string): Effect => ({ verb: 'requires', target: { kind: 'landmark', id, pack: SALICORNE.id }, quantity: '', certainty: 'possible' });
 export const consumes = (id: string, quantity: string, kind: Effect['target']['kind'] = 'resource'): Effect => ({ verb: 'consumes', target: { kind, id }, quantity, certainty: 'possible' });
-export const onTest = (effect: Effect, kind: 'testSuccess' | 'testFailure', stat: string, nd: number): Effect => ({ ...effect, condition: { kind, stat, nd } });
+export const onTest = (effect: Effect, kind: 'testSuccess' | 'testFailure', stat: string, nd: number): Effect => ({ ...effect, condition: { kind, stat: LEGACY_STATS[stat], nd } });
 export const gold = (verb: 'gives' | 'consumes', quantity: string): Effect => ({ verb, target: { kind: 'resource', id: 'game:or' }, quantity, certainty: 'possible' });
 /** An echo of Salicorne, ticked by a return. */
 export const hubEcho = (id: string, outcome: string): Effect => ({ verb: 'gives', target: { kind: 'echo', id, outcome, pack: SALICORNE.id }, quantity: '', certainty: 'possible' });

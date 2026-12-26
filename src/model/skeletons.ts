@@ -7,6 +7,7 @@
  */
 import { newId } from './ids';
 import { addEvent, addSheet, createBlock, createRoleSheet, createSheet, lastDay } from './pack';
+import { adaptToPlayer, freeName, LEGACY_STATS } from './player';
 import { bold, keyword, testTag, text } from './richtext';
 import type { Block, ChoiceOption, Effect, Landmark, Pack, RichText, Sheet, TemplateId, TrackData } from './types';
 
@@ -70,7 +71,7 @@ const effect = (verb: Effect['verb'], kind: Effect['target']['kind'], id: string
 const tick = (track: TrackData, quantity: string) => effect('gives', 'track', track.id, quantity);
 const fatigue = (quantity: string) => effect('gives', 'resource', 'game:fatigue', quantity);
 const sure = (e: Effect): Effect => ({ ...e, certainty: 'always' });
-const onTest = (e: Effect, kind: 'testSuccess' | 'testFailure', stat: string, nd: number): Effect => ({ ...e, condition: { kind, stat, nd } });
+const onTest = (e: Effect, kind: 'testSuccess' | 'testFailure', stat: string, nd: number): Effect => ({ ...e, condition: { kind, stat: LEGACY_STATS[stat], nd } });
 const withEffects = (block: Block, ...effects: Effect[]): Block => ({ ...block, effects });
 const landmarkTag = (l: Landmark) => keyword(l.name, { kind: 'landmark', id: l.id });
 const LEADS = [
@@ -428,13 +429,6 @@ export function daySkeleton(id: SkeletonId): DaySkeleton {
   return skeleton;
 }
 
-/** A name no other element has: « Confiance », then « Confiance 2 ». */
-function freeName(taken: { name: string }[], name: string): string {
-  let free = name;
-  for (let n = 2; taken.some((t) => t.name === free); n++) free = `${name} ${n}`;
-  return free;
-}
-
 /** The quest flap with a titled group of boxes, one per landmark, after what it holds. */
 const withBoxes = (flap: Sheet, title: string, landmarks: Landmark[]): Sheet => ({
   ...flap,
@@ -454,7 +448,10 @@ export function addSkeletonSheet(pack: Pack, id: SkeletonId): { pack: Pack; shee
   const track: TrackData = { id: newId(), name: freeName(pack.data.tracks, skeleton.track?.name ?? ''), boxes: skeleton.track?.boxes ?? 1, countdown: false };
   const landmarks: Landmark[] = (skeleton.landmarks ?? []).map((name) => ({ id: newId(), name: freeName(pack.data.landmarks, name), reminder: '', removable: false }));
   // The pack's first defeat encart; none declared yet: no badge, rather than one that points nowhere.
-  fill(sheet, skeleton.faces(first, pack.data.defeats[0]?.symbol ?? '', track, landmarks));
+  fill(
+    sheet,
+    skeleton.faces(first, pack.data.defeats[0]?.symbol ?? '', track, landmarks).map((blocks) => adaptToPlayer(blocks, pack.data)),
+  );
   const data = {
     ...pack.data,
     tracks: skeleton.track ? [...pack.data.tracks, track] : pack.data.tracks,

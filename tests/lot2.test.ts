@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readChecks } from '../src/model/effects';
+import { emptyData } from '../src/model/data';
 import { compareEffects } from '../src/model/effectText';
 import { FILE_VERSION, parse, serialize } from '../src/model/file';
 import { createBlock, createPack, findBlock, insertBlock, topBlock } from '../src/model/pack';
@@ -99,7 +100,7 @@ describe('effects', () => {
       createBlock('paragraph', { text: rich('Si tu as ', keyword('Autre', other), ', rien.') }),
       createBlock('enemy', { name: 'Rampeur' }),
     ];
-    expect(readChecks(step)).toEqual(['Test Esprit ND 9', 'Combat : Rampeur']);
+    expect(readChecks(step, emptyData())).toEqual(['Test Esprit ND 9', 'Combat : Rampeur']);
     const proposed = () => compareEffects(createPack(), step).toDeclare.map((m) => m.effect);
     expect(proposed().map((e) => [e.verb, e.target.id])).toEqual([
       ['gives', 'lm'],

@@ -15,7 +15,8 @@ import {
   type EnemyReading,
   type EnemyUse,
 } from '../../model/balance';
-import { EFFECT_VERB_SYMBOLS, effectTargetName, GAME_RESOURCES } from '../../model/data';
+import { EFFECT_VERB_SYMBOLS, effectTargetName } from '../../model/data';
+import { elementName, findElement, lifeOf, possibleBonuses, startValue, testable } from '../../model/player';
 import { simulateCampaign, simulateHub, type Simulation } from '../../model/simulation';
 import type { Effect, Pack } from '../../model/types';
 import * as actions from '../actions';
@@ -66,7 +67,11 @@ function useCampaignPacks(pack: Pack): { hub: Pack; expeditions: Pack[] } | unde
   }, [campaign, pack]);
 }
 
-const STATS = [1, 2, 3];
+/** Bonuses shown for an element: those it can give, one per column (six at most). */
+function bonusesOf(pack: Pack, id?: string): number[] {
+  const element = id ? findElement(pack.data, id) : undefined;
+  return element ? possibleBonuses(element).slice(0, 6) : [1, 2, 3];
+}
 
 /** « −1 PV, + Ami d'Aubin »: declared consequences, short. */
 function effectsText(pack: Pack, effects: Effect[]): string {
@@ -133,17 +138,18 @@ function NumberInput({ label, value, onChange, min, max, title }: { label: strin
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
 /** What was read in the text of the Bloc ennemi, so the author sees what the figures rest on. */
-function Reading({ enemy }: { enemy: EnemyReading }) {
+function Reading({ enemy, pack }: { enemy: EnemyReading; pack: Pack }) {
+  const life = enemy.life ? elementName(enemy.life, pack.data) : 'PV';
   const a = enemy.attack;
   const intents = enemy.intents.map((i) => {
     const range = i.from === i.to ? `${i.from}` : `${i.from}–${i.to}`;
-    const parts = [i.damage && `−${i.damage} PV`, i.heal && `il regagne ${i.heal} PV`, i.nextAttack && `prochaine attaque ${signed(i.nextAttack)}`].filter(Boolean);
+    const parts = [i.damage && `−${i.damage} ${life}`, i.heal && `il regagne ${i.heal} PV`, i.nextAttack && `prochaine attaque ${signed(i.nextAttack)}`].filter(Boolean);
     return `${range} : ${parts.join(', ') || 'rien'}`;
   });
   return (
     <ul class="bal-reading">
       <li>
-        {enemy.hp} PV{a ? ` · attaque 2d6 + ${a.stat} ≥ ${a.threshold}, ${a.damage} dégât${a.damage > 1 ? 's' : ''}` : ''}
+        {enemy.hp} PV{a ? ` · attaque 2d6 + ${elementName(a.stat, pack.data)} ≥ ${a.threshold}, ${a.damage} dégât${a.damage > 1 ? 's' : ''}` : ''}
       </li>
       {enemy.variant && (
         <li>
@@ -167,8 +173,13 @@ function Reading({ enemy }: { enemy: EnemyReading }) {
   );
 }
 
-function EnemyCard({ use, settings }: { use: EnemyUse; settings: Settings }) {
+function EnemyCard({ use, settings: given, pack }: { use: EnemyUse; settings: Settings; pack: Pack }) {
   const { enemy } = use;
+  // The setting is about the usual life; another element (a troop) starts from its own value.
+  const life = enemy.life ? findElement(pack.data, enemy.life) : undefined;
+  const settings = life && life !== lifeOf(pack.data) ? { ...given, pv: startValue(life) } : given;
+  const bonuses = bonusesOf(pack, enemy.attack?.stat);
+  const lifeName = life?.name ?? 'PV';
   const configs: { label: string; variant: boolean; preparation: boolean }[] = [{ label: 'Sans condition', variant: false, preparation: false }];
   if (enemy.variant) configs.push({ label: `Avec ${enemy.variant.label}`, variant: true, preparation: false });
   if (enemy.preparation) configs.push({ label: `Préparation (${enemy.preparation.boxes} cases d'office)`, variant: false, preparation: true });
@@ -176,11 +187,11 @@ function EnemyCard({ use, settings }: { use: EnemyUse; settings: Settings }) {
   const results = useMemo(
     () =>
       configs.map((c) =>
-        STATS.map((stat) => simulateCombat(enemy, { ...settings, stat, variant: c.variant, preparation: c.preparation } satisfies CombatSettings)),
+        bonuses.map((stat) => simulateCombat(enemy, { ...settings, stat, variant: c.variant, preparation: c.preparation } satisfies CombatSettings)),
       ),
-    [enemy, settings.pv, settings.rollModifier, settings.damageBonus],
+    [enemy, settings.pv, settings.rollModifier, settings.damageBonus, bonuses.join()],
   );
-  const stat = enemy.attack?.stat ?? 'Force';
+  const stat = enemy.attack ? elementName(enemy.attack.stat, pack.data) : '';
   return (
     <article class="bal-enemy">
       <h4>
@@ -198,13 +209,13 @@ function EnemyCard({ use, settings }: { use: EnemyUse; settings: Settings }) {
           ≈ Combat déclaré approximatif : la déclaration ne décrit pas toutes ses règles. Les chances ci-dessous ne disent pas tout.
         </p>
       )}
-      <Reading enemy={enemy} />
+      <Reading enemy={enemy} pack={pack} />
       {enemy.attack ? (
         <table class="bal-table">
           <thead>
             <tr>
               <th />
-              {STATS.map((s) => (
+              {bonuses.map((s) => (
                 <th key={s}>
                   {stat} {s}
                 </th>
@@ -220,7 +231,7 @@ function EnemyCard({ use, settings }: { use: EnemyUse; settings: Settings }) {
                     <Chance key={si} value={r.win}>
                       <small>
                         {one(r.rounds)} tours
-                        {r.win > 0 ? ` · −${one(r.pvLost)} PV, −${r.pvLostBad} au pire` : ''}
+                        {r.win > 0 ? ` · −${one(r.pvLost)} ${lifeName}, −${r.pvLostBad} au pire` : ''}
                       </small>
                     </Chance>
                   ) : (
@@ -246,9 +257,13 @@ function EnemyCard({ use, settings }: { use: EnemyUse; settings: Settings }) {
 
 export function BalancePage() {
   const pack = useStore((s) => s.history.present);
-  const startPv = GAME_RESOURCES.find((r) => r.id === 'game:pv')?.start ?? 10;
+  const life = lifeOf(pack.data);
+  const startPv = life ? startValue(life) : 10;
   const [settings, setSettings] = useState<Settings>({ pv: startPv, rollModifier: 0, damageBonus: 0 });
   const tests = useMemo(() => listTests(pack), [pack]);
+  // One column per bonus that the elements of the sheet can give.
+  const elements = testable(pack.data);
+  const bonuses = [...new Set(elements.flatMap((e) => possibleBonuses(e)))].sort((a, b) => a - b).slice(0, 6);
   const enemies = useMemo(() => listEnemies(pack), [pack]);
   const curve = useMemo(() => resourceCurve(pack), [pack]);
   const hubSim = useMemo(() => (pack.type === 'hub' ? simulateHub(pack) : undefined), [pack]);
@@ -263,11 +278,11 @@ export function BalancePage() {
         <h2>Équilibrage</h2>
         <p class="lede">
           Ce que les dés font du pack, calculé à partir de ce qui est déclaré : les balises de test et leurs conséquences, les combats des
-          blocs ennemis et les effets des étapes. Règles du jeu : 2d6 + caractéristique, réussi si le total atteint le seuil. Clique une étape
+          blocs ennemis et les effets des étapes. Règles du jeu : 2d6 + bonus de l'élément testé, réussi si le total atteint le seuil. Clique une étape
           pour l'ouvrir.
         </p>
         <div class="bal-settings">
-          <NumberInput label="PV au début du combat" value={settings.pv} min={1} max={40} onChange={(pv) => set({ pv })} />
+          <NumberInput label={`${life?.name ?? 'PV'} au début du combat`} value={settings.pv} min={1} max={99} onChange={(pv) => set({ pv })} />
           <NumberInput
             label="Modificateur des jets"
             value={settings.rollModifier}
@@ -313,8 +328,8 @@ export function BalancePage() {
               <tr>
                 <th>Où</th>
                 <th>Test</th>
-                {STATS.map((s) => (
-                  <th key={s}>Caractéristique {s}</th>
+                {bonuses.map((s) => (
+                  <th key={s}>Bonus {s}</th>
                 ))}
                 <th>Si réussite</th>
                 <th>Si échec</th>
@@ -334,9 +349,9 @@ export function BalancePage() {
                     )}
                   </th>
                   <td class="bal-test">
-                    {t.stat} ND {t.nd}
+                    {elementName(t.stat, pack.data)} ND {t.nd}
                   </td>
-                  {STATS.map((s) => (
+                  {bonuses.map((s) => (
                     <Chance key={s} value={testChance(s, t.nd, settings.rollModifier)} />
                   ))}
                   {!t.success ? (
@@ -367,7 +382,7 @@ export function BalancePage() {
           combats gagnés, leur durée moyenne, les PV perdus en moyenne et dans le pire dixième des victoires. Les pistes annexes (comme une
           berceuse) et les actions hors attaque ne sont pas simulées.
         </p>
-        {enemies.length ? enemies.map((use, i) => <EnemyCard key={i} use={use} settings={settings} />) : <p class="map-note">Aucun bloc ennemi dans le pack.</p>}
+        {enemies.length ? enemies.map((use, i) => <EnemyCard pack={pack} key={i} use={use} settings={settings} />) : <p class="map-note">Aucun bloc ennemi dans le pack.</p>}
 
         {hubSim && (
           <>

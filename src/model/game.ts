@@ -9,9 +9,10 @@
  * pack model when a pack is created or opened.
  */
 import { createBlock, createSheet } from './pack';
-import { rich, text } from './richtext';
+import { rich, text, toPlain } from './richtext';
 import type { LibraryItem } from './library';
-import type { Block, RichText, Sheet } from './types';
+import { completeElement, defaultPlayer, linkStats } from './player';
+import type { Block, PlayerElement, RichText, Sheet } from './types';
 
 /** Echo of a published pack, as the following packs refer to it. */
 export interface PublishedEcho {
@@ -23,6 +24,8 @@ export interface PublishedEcho {
 }
 
 export interface Game {
+  /** Éléments du joueur: what the character sheet is made of (see player.ts). */
+  player: PlayerElement[];
   characterFlap: Sheet;
   creationSheet: Sheet;
   echoes: PublishedEcho[];
@@ -31,7 +34,8 @@ export interface Game {
 }
 
 export const GAME_FILE_KIND = 'editeur-journal/game';
-export const GAME_FILE_VERSION = 2;
+/** 3: the player elements are declared (lot 12a); before, they were those of Creuxval. */
+export const GAME_FILE_VERSION = 3;
 
 /**
  * Character flap of the prototype (#flapL), as printed: what only makes
@@ -41,6 +45,8 @@ export const GAME_FILE_VERSION = 2;
 export function defaultCharacterFlap(): Sheet {
   const sheet = createSheet('characterFlap', 'characterFlap');
   const counter = (resource: string, max: number | null = null) => createBlock('counter', { resource, label: '', start: null, max });
+  const boxes = (id: string) => createBlock('track', { track: id, label: '' });
+  const box = (id: string) => createBlock('checkbox', { ref: { kind: 'element', id }, label: '' });
   const title = (text: string) => createBlock('sectionTitle', { text });
   const blocks: Block[] = [
     createBlock('faceNote', { text: "Tout ce qui est noté ici te suit d'un pack à l'autre." }),
@@ -52,9 +58,9 @@ export function defaultCharacterFlap(): Sheet {
     counter('game:fatigue', 10),
     createBlock('faceNote', { text: 'Au-delà de 10, chaque point en trop fait perdre 1 PV.' }),
     title('Caractéristiques'),
-    counter('game:force'),
-    counter('game:agilite'),
-    counter('game:esprit'),
+    boxes('game:force'),
+    boxes('game:agilite'),
+    boxes('game:esprit'),
     title('Ressources'),
     counter('game:or'),
     counter('game:rations'),
@@ -62,8 +68,8 @@ export function defaultCharacterFlap(): Sheet {
     counter('game:charges'),
     counter('game:bandages'),
     title('Inventaire'),
-    createBlock('checkbox', { ref: null, label: 'Pioche', reminder: '' }),
-    createBlock('checkbox', { ref: null, label: 'Corde', reminder: '' }),
+    box('game:pioche'),
+    box('game:corde'),
     title('La nuit ☾'),
     createBlock('helpBox', {
       text: [
@@ -95,6 +101,7 @@ export function defaultCreationSheet(): Sheet {
     createBlock('rulesBox', {
       rules: [
         rule('Test', 'lance 2d6 et ajoute la caractéristique demandée. Tu réussis si le total atteint le niveau de difficulté (ND).'),
+        rule('Caractéristiques', 'Force, Agilité et Esprit valent leur nombre de cases cochées. +1 : coche une case. À 4 cases, un point de plus est perdu.'),
         rule('Obscur', 'sans charge de torche, tes tests et attaques prennent −2.'),
         { term: [], text: [...bold('Fatigue'), ...text(' (0 à 10) : +2 chaque jour, plus certains choix. Au-delà de 10, chaque point en trop fait perdre 1 PV à la place.')] },
         rule('☾ Fin de journée', "arrête-toi là pour aujourd'hui et applique la routine de la nuit (rabat de gauche)."),
@@ -114,9 +121,9 @@ export function defaultCreationSheet(): Sheet {
         }),
         createBlock('paragraph', {
           text: [
-            ...text('Ajoute ensuite '),
-            ...bold('1 point libre'),
-            ...text(' à la caractéristique de ton choix. Ton équipement de départ (8 or, 2 rations, 1 torche) est déjà noté sur ta fiche ; coche aussi ta pioche.'),
+            ...text('Coche ensuite '),
+            ...bold('1 case de plus'),
+            ...text(' dans la caractéristique de ton choix. Ton équipement de départ (8 or, 2 rations, 1 torche, une pioche) est déjà noté sur ta fiche.'),
           ],
         }),
       ],
@@ -146,7 +153,7 @@ export function defaultCreationSheet(): Sheet {
 }
 
 export function defaultGame(): Game {
-  return { characterFlap: defaultCharacterFlap(), creationSheet: defaultCreationSheet(), echoes: [], library: [] };
+  return { player: defaultPlayer(), characterFlap: defaultCharacterFlap(), creationSheet: defaultCreationSheet(), echoes: [], library: [] };
 }
 
 let current: Game | undefined;
@@ -171,11 +178,53 @@ export function creationSheetCopy(): Sheet {
   return structuredClone(getGame().creationSheet);
 }
 
+/** A copy of the game's player elements, held in the data of a pack being edited. */
+export function playerCopy(): PlayerElement[] {
+  return structuredClone(getGame().player);
+}
+
 export function serializeGame(game: Game): string {
   return JSON.stringify({ kind: GAME_FILE_KIND, version: GAME_FILE_VERSION, game }, null, 2) + '\n';
 }
 
 export class GameFileError extends Error {}
+
+/** Said once to the author when a game made before the player elements is opened. */
+export const GAME_NOTE = 'La fiche du joueur se compose maintenant avec des éléments déclarés : Force, Agilité et Esprit y sont devenus des lots de quatre cases.';
+
+/** A flap made before version 3: the characteristics become rows of boxes, the pick and the rope boxes of the sheet. */
+function migrateFlap(flap: Sheet): void {
+  for (const face of flap.faces)
+    face.blocks = face.blocks.map((b): Block => {
+      if (b.type === 'counter' && ['game:force', 'game:agilite', 'game:esprit'].includes(b.params.resource))
+        return { ...createBlock('track', { track: b.params.resource, label: b.params.label }), id: b.id };
+      const id = b.type === 'checkbox' && !b.params.ref ? { Pioche: 'game:pioche', Corde: 'game:corde' }[b.params.label.trim()] : undefined;
+      return b.type === 'checkbox' && id ? { ...b, params: { ...b.params, ref: { kind: 'element', id }, label: '' } } : b;
+    });
+}
+
+/** The paragraph of the free point, when the author never changed it, speaks of boxes. */
+function migrateCreation(sheet: Sheet): void {
+  const old = /^Ajoute ensuite 1 point libre à la caractéristique de ton choix\. .*; coche aussi ta pioche\.$/;
+  const step = defaultCreationSheet().faces[0].blocks.find((b) => b.type === 'step')!;
+  const now = step.children!.find((b) => b.type === 'paragraph')!;
+  const visit = (b: Block) => {
+    if (b.type === 'paragraph' && old.test(toPlain(b.params.text))) b.params.text = (now.params as { text: RichText }).text;
+    b.children?.forEach(visit);
+  };
+  sheet.faces.forEach((f) => f.blocks.forEach(visit));
+}
+
+/** Whether a game was saved before the player elements: brought up to date by parseGame, the author is told. */
+const isOld = (data: { version?: number; game?: Partial<Game> }): boolean => (data.version ?? 1) < 3 && !data.game?.player;
+
+export function isOldGame(json: string): boolean {
+  try {
+    return isOld(JSON.parse(json) as { version?: number; game: Partial<Game> });
+  } catch {
+    return false;
+  }
+}
 
 export function parseGame(json: string): Game {
   let data: { kind?: string; version?: number; game?: Partial<Game> };
@@ -193,7 +242,13 @@ export function parseGame(json: string): Game {
   // Version 1: the creation sheet was still in the packs.
   const creation = data.game.creationSheet;
   if (creation && (!(creation.template === 'single' || creation.template === 'double') || !Array.isArray(creation.faces))) throw new GameFileError('Feuille de création invalide.');
+  if (isOld(data)) {
+    migrateFlap(flap);
+    if (creation) migrateCreation(creation);
+    linkStats(data.game);
+  }
   return {
+    player: Array.isArray(data.game.player) ? data.game.player.map(completeElement) : defaultPlayer(),
     characterFlap: flap,
     creationSheet: creation ?? defaultCreationSheet(),
     echoes: Array.isArray(data.game.echoes) ? data.game.echoes : [],

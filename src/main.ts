@@ -56,7 +56,7 @@ document.addEventListener('keydown', onBlockKey);
 
 async function start(): Promise<void> {
   // The game first: packs read their character flap from it.
-  loadSavedGame();
+  const gameNote = loadSavedGame();
   const saved = await restore();
   if (saved?.campaign) {
     restoreCampaign(saved.campaign);
@@ -69,7 +69,7 @@ async function start(): Promise<void> {
     loadPack(pack, assets);
   }
   const migrated = saved && migrationNotice(saved.migrated);
-  if (migrated) notify(`Travail en cours repris.${migrated}`);
+  if (migrated || gameNote) notify(`Travail en cours repris.${migrated || ''} ${gameNote}`.trim());
   startAutosave();
   startGameSave();
   render(h(App, null), document.getElementById('app')!);

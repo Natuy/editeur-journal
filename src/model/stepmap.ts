@@ -6,9 +6,10 @@
  */
 import { otherPack, type CampaignIndex } from './campaign';
 import { ownEffects, printFaceName, printSheetName } from './hub';
-import { GAME_RESOURCES } from './data';
+import { playerResources } from './data';
 import { richTexts } from './effects';
 import { readingSheets, sheetEvent, sheetLocation, stepNumbers, stepPrefix } from './pack';
+import { elementName, findElement } from './player';
 import { toPlain } from './richtext';
 import type { Block, Effect, EffectVerb, Pack, Sheet } from './types';
 
@@ -190,14 +191,6 @@ function orList(items: string[]): string {
   return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} ou ${items[items.length - 1]}`;
 }
 
-/**
- * As on the prototype's map: only the fatigue shows its quantities (the
- * other cells give them on hover), and the PV have no row. What a day costs
- * or gives in PV is on the balance page.
- */
-const SHOWN_QUANTITY = 'game:fatigue';
-const LEFT_OUT = 'game:pv';
-
 /** Signed quantity of a chip: consuming 3 reads « −3 ». */
 function signed(verb: EffectVerb, quantity: string): string {
   const q = quantity.trim();
@@ -213,8 +206,6 @@ function markOf(verbs: Set<EffectVerb>): MapMark {
 }
 
 // ---- Rows ----
-
-const STAT_ORDER = ['Force', 'Agilité', 'Esprit'];
 
 class RowSet {
   private rows = new Map<string, MapRow & { order: number }>();
@@ -261,12 +252,12 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
   const units = mapUnits(pack);
   const data = pack.data;
 
-  const tests = new RowSet((stat) => `Test ${ofName(stat)}`);
+  const tests = new RowSet((stat) => `Test ${ofName(elementName(stat, data))}`);
   const dice = new RowSet((die) => `Jet de ${die}`);
   let combat: MapRow | undefined;
   const statOrder = (stat: string, seen: number) => {
-    const i = STAT_ORDER.indexOf(stat);
-    return i >= 0 ? i : STAT_ORDER.length + seen;
+    const i = data.player.findIndex((e) => e.id === stat);
+    return i >= 0 ? i : data.player.length + seen;
   };
 
   // Tests, rolls and combats, read from the components.
@@ -305,7 +296,9 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
   const echoes = new RowSet(() => '');
   /** Rows of the other packs, by pack: « Repères de Salicorne ». */
   const elsewhere = new Map<string, { title: string; rows: RowSet }>();
-  const resourceList = [...GAME_RESOURCES, ...data.resources];
+  const resourceList = [...playerResources(data), ...data.resources];
+  // Each element says what its row shows (Creuxval: the quantities of the fatigue, nothing for the PV): the other quantities show on hover, and the balance page has them all.
+  const mapOf = (id: string) => findElement(data, id)?.map ?? 'mark';
   let seen = 0;
 
   for (const unit of units) {
@@ -313,7 +306,7 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
     const verbs = new Map<string, { row: MapRow; verbs: Set<EffectVerb>; quantities: string[] }>();
     for (const effect of unitEffects(unit.blocks)) {
       const t = effect.target;
-      if (t.kind === 'resource' && t.id === LEFT_OUT) continue;
+      if (t.kind === 'resource' && mapOf(t.id) === 'none') continue;
       let row: MapRow | undefined;
       let note: string | undefined;
       if (t.pack) {
@@ -372,7 +365,7 @@ export function buildStepMap(pack: Pack, campaign?: CampaignIndex): StepMap {
       entry.verbs.add(effect.verb);
       if (effect.quantity.trim() && t.kind === 'resource') {
         const quantity = signed(effect.verb, effect.quantity);
-        if (t.id === SHOWN_QUANTITY) entry.quantities.push(quantity);
+        if (mapOf(t.id) === 'quantity') entry.quantities.push(quantity);
         else if (!row.notes?.get(id)?.split(', ').includes(quantity)) note = quantity;
       }
       if (note) (row.notes ??= new Map()).set(id, [row.notes?.get(id), note].filter(Boolean).join(', '));

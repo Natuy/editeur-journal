@@ -124,7 +124,7 @@ export function Tree() {
         <small>{numberLabel(pack, campaign)}</small>
         {pack.title || 'Sans titre'}
       </button>
-      <button type="button" class={`tree-data${dataPanel && !selected && !page ? ' current' : ''}`} onClick={actions.showData}>
+      <button type="button" class={`tree-data${dataPanel === true && !selected && !page ? ' current' : ''}`} onClick={actions.showData}>
         Données du pack
         <small>
           {pack.data.landmarks.length} repères · {pack.data.quests.length} quêtes
@@ -209,6 +209,10 @@ export function Tree() {
       <FlapButton sheet={pack.questFlap} label="Rabat quêtes" />
       <section class="tree-common" aria-label="Commun à tous les packs">
         <h3 class="tree-group-head">Commun à tous les packs</h3>
+        <button type="button" class={`tree-data${dataPanel === 'player' && !selected && !page ? ' current' : ''}`} onClick={actions.showPlayer}>
+          Éléments du joueur
+          <small>{pack.data.player.length} éléments</small>
+        </button>
         <FlapButton sheet={pack.characterFlap} label="Rabat personnage" />
         <div class="tree-sheet">
           <div class="tree-sheet-head">

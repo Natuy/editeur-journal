@@ -124,7 +124,7 @@ function days23(): Sheet {
       intent('3–4', text('Coup de gourdin : tu perds 2 PV.'), 2),
       intent('5–6', text('Elle recule et ne fait rien.')),
     ],
-    combat: { stat: 'Force', threshold: 7, damage: 2, variant: null, preparation: null },
+    combat: { stat: 'game:force', threshold: 7, damage: 2, variant: null, preparation: null },
   });
   sheet.faces[0].blocks = [
     dayHeader(2, "L'approche", '', '◌'),
@@ -199,7 +199,7 @@ function day4(): Sheet {
       intent('3–5', text('Coup de coutelas : tu perds 2 PV.'), 2),
       intent('6', text("Il se sert d'un otage comme bouclier : barre 1 otage s'il n'est pas déjà sauvé.")),
     ],
-    combat: { stat: 'Force', threshold: 7, damage: 2, variant: null, preparation: null },
+    combat: { stat: 'game:force', threshold: 7, damage: 2, variant: null, preparation: null },
   });
   sheet.faces[0].blocks = [
     dayHeader(4, 'Le camp', '', '✕'),
@@ -248,7 +248,7 @@ function day5(): Sheet {
       intent('4–5', text('Coup double : tu perds 3 PV.'), 3),
       intent('6', text('Si elle a 6 PV ou moins, elle saute dans la Brume : le combat s\'arrête, elle est en fuite. Sinon, elle recule.')),
     ],
-    combat: { stat: 'Force', threshold: 8, damage: 2, variant: null, preparation: null },
+    combat: { stat: 'game:force', threshold: 8, damage: 2, variant: null, preparation: null },
   });
   sheet.faces[0].blocks = [
     dayHeader(5, '', '', '✕'),
@@ -444,7 +444,6 @@ export function gueNoirPack(): Pack {
       list(
         text('Mado verse 3 or par otage ramené.'),
         text('La prime du Guet donne 10 or si au moins 3 otages sont rentrés.'),
-        text('+1 à la caractéristique de ton choix si la Pie est vaincue ou ralliée.'),
         text('Coche tes échos au dos de cette chemise, puis ouvre la feuille Retour à Salicorne.'),
       ),
     ], [gives('gn-otages', 'echo'), gives('gn-pie', 'echo'), gold('gives', '3 à 22')]),

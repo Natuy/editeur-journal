@@ -1,26 +1,33 @@
 /**
  * The game in the editor: loaded from the browser's storage at start, saved
- * whenever the character flap or the creation sheet held by the current pack changes (edit, undo,
+ * whenever the character flap, the creation sheet or the player elements held by the current pack change (edit, undo,
  * redo), exported and imported as its own file.
  */
-import { defaultCharacterFlap, defaultCreationSheet, getGame, parseGame, publishEchoes, serializeGame, setGame, type Game } from '../model/game';
+import { defaultCharacterFlap, defaultCreationSheet, GAME_NOTE, getGame, isOldGame, parseGame, publishEchoes, serializeGame, setGame, type Game } from '../model/game';
 import { apply, insertBlockAt, notify, selectBlock, showView } from './actions';
 import { addToLibrary, blockItem, defeatItem, instantiate, instantiateDefeat, type LibraryItem } from '../model/library';
 import * as ops from '../model/pack';
+import { refreshPlayer, withoutMissing } from '../model/player';
 import type { InsertPosition } from '../model/pack';
+import { sharePlayer } from './campaign';
 import { download } from './files';
 import { getState, pack, setState, subscribe } from './store';
 
 const KEY = 'editeur-journal/game';
 
-/** Loads the saved game, if any. Call before restoring or opening a pack. */
-export function loadSavedGame(): void {
+/** Loads the saved game, if any. Call before restoring or opening a pack. Returns what its migration tells the author. */
+export function loadSavedGame(): string {
   try {
     const json = localStorage.getItem(KEY);
     if (json) setGame(parseGame(json));
+    if (json && isOldGame(json)) {
+      localStorage.setItem(KEY, serializeGame(getGame()));
+      return GAME_NOTE;
+    }
   } catch {
     // A damaged saved game is ignored: the default one is used.
   }
+  return '';
 }
 
 function store(game: Game): void {
@@ -29,7 +36,7 @@ function store(game: Game): void {
   try {
     localStorage.setItem(KEY, serializeGame(game));
   } catch {
-    notify("Le fichier du jeu (rabat personnage, feuille de création) n'a pas pu être enregistré dans le navigateur.", 'error');
+    notify("Le fichier du jeu (fiche du joueur, rabat personnage, feuille de création) n'a pas pu être enregistré dans le navigateur.", 'error');
   }
 }
 
@@ -40,30 +47,37 @@ export function adoptGame(game: Game): void {
 
 /** Saves the common sheets each time the pack's copy of them changes. */
 export function startGameSave(): void {
-  let last = { flap: pack().characterFlap, creation: pack().creationSheet };
+  let last = { flap: pack().characterFlap, creation: pack().creationSheet, elements: pack().data.player };
   subscribe(() => {
-    const { characterFlap: flap, creationSheet: creation } = getState().history.present;
-    if (flap === last.flap && creation === last.creation) return;
-    last = { flap, creation };
+    const { characterFlap: flap, creationSheet: creation, data } = getState().history.present;
+    const elements = data.player;
+    if (flap === last.flap && creation === last.creation && elements === last.elements) return;
+    last = { flap, creation, elements };
+    // An absent element belongs to another game.
+    const player = elements.filter((e) => !e.absent);
     const game = getGame();
-    if (JSON.stringify([flap, creation]) !== JSON.stringify([game.characterFlap, game.creationSheet]))
-      store({ ...game, characterFlap: structuredClone(flap), creationSheet: structuredClone(creation) });
+    if (JSON.stringify([flap, creation, player]) === JSON.stringify([game.characterFlap, game.creationSheet, game.player])) return;
+    store({ ...game, player: structuredClone(player), characterFlap: structuredClone(flap), creationSheet: structuredClone(creation) });
+    const { campaign } = getState();
+    if (campaign && JSON.stringify(player) !== JSON.stringify(game.player)) setState({ campaign: sharePlayer(campaign) });
   });
 }
 
 export function exportGame(): void {
   download(new Blob([serializeGame(getGame())], { type: 'application/json' }), 'jeu.json');
-  notify('Fichier du jeu exporté (rabat personnage, feuille de création et échos publiés).');
+  notify('Fichier du jeu exporté (éléments du joueur, rabat personnage, feuille de création et échos publiés).');
 }
 
 export async function importGame(list: FileList | null): Promise<void> {
   const file = list?.[0];
   if (!file) return;
   try {
-    const game = parseGame(await file.text());
+    const json = await file.text();
+    const game = parseGame(json);
     store(game);
-    apply({ ...pack(), characterFlap: structuredClone(game.characterFlap), creationSheet: structuredClone(game.creationSheet) });
-    notify('Fichier du jeu importé.');
+    const p = pack();
+    apply({ ...p, data: { ...p.data, player: refreshPlayer(game.player, p) }, characterFlap: structuredClone(game.characterFlap), creationSheet: structuredClone(game.creationSheet) });
+    notify(`Fichier du jeu importé.${isOldGame(json) ? ` ${GAME_NOTE}` : ''}`);
   } catch (e) {
     notify(e instanceof Error ? e.message : String(e), 'error');
   }
@@ -90,6 +104,8 @@ export function publishedEchoes(): Game['echoes'] {
 export function resetCharacterFlap(): void {
   const old = pack().characterFlap;
   const flap = defaultCharacterFlap();
+  // Without what the sheet of this game does not have: its own elements are put back from the panel.
+  flap.faces[0].blocks = withoutMissing(flap.faces[0].blocks, pack().data);
   // Same sheet and face ids: the view and the overflow measure stay on it.
   flap.id = old.id;
   flap.faces[0].id = old.faces[0].id;

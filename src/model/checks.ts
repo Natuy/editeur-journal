@@ -7,10 +7,11 @@ import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
 import { effectFlow, enemyOf, listTests, lowAfter, type FlowItem } from './balance';
 import { blockCrossRefs, echoReads, otherPack, parseCrossKey, type CampaignIndex } from './campaign';
-import { DATA_SECTIONS, effectTargetName, findResource, GAME_RESOURCES, refName } from './data';
+import { DATA_SECTIONS, effectTargetName, findResource, playerResources, refName } from './data';
 import { allStrings, brokenRefs, refIndex, refNumbers } from './refs';
 import { declaredEffects, richTexts } from './effects';
 import { allSheets, faceName, sheetLabel, stepNumbers, sheetLocation, lastDay } from './pack';
+import { elementName, findElement, shownElements } from './player';
 import { faceDirectory, lockNoticeText, ownEffects, parseTarget } from './hub';
 import type { Block, Effect, Inline, Pack, RichText, Sheet } from './types';
 
@@ -112,7 +113,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     if (block.type === 'defeatBox' && !data.defeats.some((d) => d.id === block.params.defeat)) err("L'encart de défaite ne vise aucun encart des données du pack.");
     if (block.type === 'dayHeader' && p.environment && !data.environments.some((e) => e.id === p.environment))
       err("L'en-tête de jour vise un environnement supprimé.");
-    if (block.type === 'track' && block.params.track && !data.tracks.some((t) => t.id === block.params.track)) err('La piste vise une piste supprimée.');
+    if (block.type === 'track' && block.params.track && !data.tracks.some((t) => t.id === block.params.track) && findElement(data, block.params.track)?.kind !== 'boxes') err('La piste vise une piste supprimée.');
     if (block.type === 'counter' && block.params.resource && !block.params.resource.startsWith('@') && !findResource(data, block.params.resource))
       err('Le compteur vise une ressource supprimée.');
     for (const effect of declaredEffects(block)) {
@@ -452,7 +453,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   // Worst path: only certain gains count; a possible spending happens only
   // when the player has what it takes (« si tu as… »), a certain one always.
   // On a Choix, only when no option can be paid for.
-  for (const resource of [...GAME_RESOURCES, ...data.resources]) {
+  for (const resource of [...playerResources(data), ...data.resources]) {
     let low = resource.start;
     for (const { item, place } of flow) {
       const next = lowAfter(low, item, resource.id);
@@ -464,6 +465,30 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
       }
       low = next;
     }
+  }
+
+  // ---- Un élément du joueur est introuvable, ne sert pas aux tests, ou manque sur la fiche ----
+  const shown = shownElements(pack.characterFlap.faces.flatMap((f) => f.blocks));
+  const reported = new Set<string>();
+  const needs = (id: string, place: Place, how: 'test' | 'attack' | 'effect') => {
+    const { sheet, faceIndex, top, block } = place;
+    const element = findElement(data, id);
+    const what = how === 'test' ? 'Une balise de test' : how === 'attack' ? "L'attaque du combat" : 'Un effet';
+    if (!element) {
+      if (how !== 'effect') add('error', `${what} vise un élément supprimé de la fiche du joueur.`, sheet, faceIndex, top, block);
+      return;
+    }
+    if (how !== 'effect' && !element.test) add('error', `${what} vise « ${element.name} », qui ne sert pas aux tests (panneau « Éléments du joueur »).`, sheet, faceIndex, top, block);
+    if (reported.has(id)) return;
+    if (element.absent) add('warning', `« ${element.name} » n'est pas dans la fiche du joueur ouverte : ouvre la campagne de ce pack, ou ajoute-le dans « Éléments du joueur ».`, sheet, faceIndex, top, block);
+    else if (!shown.has(id)) add('warning', `« ${element.name} » sert ici, mais le rabat personnage ne l'affiche pas : le joueur ne peut pas le noter.`, sheet, faceIndex, top, block);
+    if (element.absent || !shown.has(id)) reported.add(id);
+  };
+  for (const place of places) {
+    const { block } = place;
+    for (const rt of richTexts({ ...block, children: undefined } as Block)) for (const item of rt) if (item.type === 'test') needs(item.stat, place, 'test');
+    if (block.type === 'enemy' && block.params.combat) needs(block.params.combat.stat, place, 'attack');
+    for (const e of declaredEffects(block)) if (e.target.kind === 'resource' && !e.target.pack && findElement(data, e.target.id)) needs(e.target.id, place, 'effect');
   }
 
   // ---- Combats et tests déclarés comme effets ----
@@ -481,7 +506,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     if (place)
       add(
         'warning',
-        `Le test ${test.stat} ND ${test.nd} n'a pas de conséquence déclarée : ajoute dans les effets de l'étape ce qu'il donne en cas de réussite ou coûte en cas d'échec.`,
+        `Le test ${elementName(test.stat, data)} ND ${test.nd} n'a pas de conséquence déclarée : ajoute dans les effets de l'étape ce qu'il donne en cas de réussite ou coûte en cas d'échec.`,
         place.sheet,
         place.faceIndex,
         place.top,

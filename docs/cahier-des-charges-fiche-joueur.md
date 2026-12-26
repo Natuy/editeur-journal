@@ -2,7 +2,7 @@
 
 Version du 26 décembre 2026. Ce document complète les deux premiers cahiers des charges ; il précise le lot 12 (Univers) du cahier hub et expéditions.
 
-Aujourd’hui, la fiche du joueur est celle d’un héros seul. Ses caractéristiques, ses PV et ses ressources sont fixés dans le code, et l’auteur ne peut choisir que parmi eux. Demain, chaque campagne a sa propre fiche : un héros, un vaisseau et son équipage, une troupe répartie en postes, un groupe d’aventuriers, ou autre chose.
+Avant ce lot, la fiche du joueur était celle d’un héros seul : ses caractéristiques, ses PV et ses ressources étaient fixés dans le code. Désormais, chaque campagne a sa propre fiche : un héros, un vaisseau et son équipage, une troupe répartie en postes, un groupe d’aventuriers, ou autre chose.
 
 ## Décidé et proposé
 
@@ -11,8 +11,8 @@ Aujourd’hui, la fiche du joueur est celle d’un héros seul. Ses caractérist
 - L’auteur compose la fiche avec des **éléments du joueur** (jauges, valeurs, blocs de cases…). Il n’y a pas de formes de fiche toutes faites.
 - Tout élément déclaré peut être sélectionné dans les composants de jeu.
 - Dans Creuxval, Force, Agilité et Esprit deviennent des blocs de quatre cases, la première seule cochée, au lieu d’un chiffre.
-
-**Proposé :** le reste de ce document, à confirmer avant de coder. Les points à trancher sont dans « Questions ouvertes ».
+- Un gain au-delà des quatre cases est **perdu**, et la campagne donne moins de gains : les récompenses des deux expéditions n’en donnent plus.
+- Le lot 12a est développé. Ce qui suit sur les groupes et les emplacements (lot 12b) reste proposé. Les points à trancher sont dans « Questions ouvertes ».
 
 ## Principes
 
@@ -25,17 +25,18 @@ Aujourd’hui, la fiche du joueur est celle d’un héros seul. Ses caractérist
 
 | Type | Réglages | Affichage sur la fiche | Exemples |
 | --- | --- | --- | --- |
-| Valeur | Départ, minimum, maximum facultatif, objet ou non | Compteur | Or, Rations, Pilotage |
+| Valeur | Départ, maximum facultatif, objet ou non | Compteur | Or, Rations, Pilotage |
 | Jauge | Départ, maximum, règle à 0, règle au-delà du maximum | Compteur, avec la barre de la Jauge si l’auteur la place | PV, Fatigue, Coque, Moral |
 | Bloc de cases | Nombre de cases, cases cochées au départ, ce qui compte (cases cochées ou cases libres) | Libellé et cases | Force, Archers, Munitions |
 | Case | Cochée ou non au départ, rappel, objet ou non | Case à cocher | Pioche, Blessé, Radar réparé |
 | Emplacement | Ce qu’on y inscrit : un exemplaire d’un groupe, ou un nom libre | Libellé et ligne à remplir | « Poste de tir : Oslo » |
-| Texte | Exemple, nombre de lignes | Zone de texte libre | Notes, nom du vaisseau |
 | Groupe | Éléments de chaque exemplaire, exemplaires nommés, exemplaires vides | Une fiche par exemplaire | Équipage : Mara, Oslo, une recrue |
 
-Chaque élément a aussi un **nom**, un **nom au pluriel** facultatif (pour lire et écrire « 2 rations »), et une **rubrique** facultative, qui range les listes de choix.
+Chaque élément a aussi un **nom**, et la façon dont les textes l’écrivent : singulier, pluriel, autres formes (« ration, rations »). Sans elle, l’éditeur part du nom.
 
-Un groupe contient des valeurs, des jauges, des blocs de cases, des cases et des textes, mais pas d’autre groupe. Les exemplaires ont tous les mêmes éléments ; seules leurs valeurs de départ changent.
+Un texte libre (notes, nom du vaisseau) n’est pas un élément : la Zone de texte libre se place déjà sur le rabat, et aucun test ni effet ne la vise.
+
+Un groupe contient des valeurs, des jauges, des blocs de cases et des cases, mais pas d’autre groupe. Les exemplaires ont tous les mêmes éléments ; seules leurs valeurs de départ changent.
 
 ### Bloc de cases
 
@@ -69,12 +70,12 @@ Une valeur, une jauge ou un bloc de cases peut servir aux tests, si l’auteur c
 | --- | --- |
 | Balise de test | Un élément qui sert aux tests, et le ND |
 | Bloc ennemi, onglet « Effets » | L’élément qui attaque, et celui qui perd ce que l’ennemi inflige |
-| Effets des étapes et des options | N’importe quel élément sauf les textes : donner, consommer, requérir ; cocher ou décocher une case |
+| Effets des étapes et des options | N’importe quel élément : donner, consommer, requérir ; cocher ou décocher une case |
 | Conditions d’effet | Réussite ou échec du test d’un élément |
 | Liste de nuit, Boutique | Les éléments lus dans le texte (« +2 fatigue », « 6 or ») |
 | Rabat personnage et feuille de création | L’élément qu’un composant affiche |
 
-Les menus, la recherche et l’autocomplétion proposent les éléments déclarés, rangés par rubrique. La lecture des effets dans le texte reconnaît leurs noms.
+Les menus, la recherche et l’autocomplétion proposent les éléments déclarés, dans l’ordre du panneau. La lecture des effets dans le texte reconnaît leurs noms.
 
 ### Viser un exemplaire d’un groupe
 
@@ -102,12 +103,12 @@ Le catalogue passe ainsi à 52 composants.
 
 - **Panneau « Éléments du joueur » :** au niveau du jeu, à côté du rabat personnage. Il se présente comme les données du pack : ajouter, renommer, ordonner, supprimer.
 - **Placer sur la fiche :** un élément s’ajoute au rabat d’un clic, avec le composant qui lui convient.
-- **Supprimer un élément utilisé :** l’éditeur liste d’abord les endroits qui y renvoient, dans tous les packs de la campagne. Les renvois restent, signalés comme introuvables.
+- **Supprimer un élément utilisé :** l’éditeur dit d’abord combien de fois chaque pack de la campagne y renvoie. Les renvois restent, signalés comme introuvables ; les composants du rabat qui l’affichent sont retirés avec lui.
 - **Pack ouvert sans sa campagne :** les éléments absents de la fiche ouverte gardent leur nom et sont signalés, sans bloquer l’édition.
 
 ## Outils
 
-- **Contrôles :** élément introuvable, élément utilisé mais jamais affiché sur la fiche, élément affiché mais jamais utilisé, test d’un élément qui ne sert pas aux tests, emplacement sans groupe.
+- **Contrôles :** élément introuvable, élément utilisé mais jamais affiché sur la fiche, test d’un élément qui ne sert pas aux tests, emplacement sans groupe (12b). Un élément que rien n’utilise n’est pas une erreur, car un autre pack de la campagne peut s’en servir : le panneau le dit, sans avertissement.
 - **Carte des étapes :** les éléments remplacent les colonnes et l’ordre fixés dans le code. L’auteur choisit ceux dont la quantité s’affiche (la fatigue, pour Creuxval).
 - **Équilibrage :** la chance d’un test est donnée pour les bonus que l’élément peut atteindre. Les jauges appliquent leurs règles déclarées. Pour un choix libre (« un membre au choix »), le calcul suppose que le joueur prend le meilleur bonus, et le résultat est marqué approximatif.
 - **Mode test et export web :** le lanceur de dés propose les éléments qui servent aux tests. Leur bonus suit la fiche.
@@ -135,16 +136,18 @@ Esprit    ■□□□
 
 Conséquences de ce changement :
 
-- **Maximum de 4 :** la campagne actuelle permet d’aller au-delà. La fin de Creuxval, l’étude ou la caserne de Salicorne, puis les récompenses des deux expéditions peuvent chacune donner +1 à la même caractéristique, soit 7 au plus. Avec quatre cases, un point donné « à la caractéristique de ton choix » va dans une autre caractéristique ; l’étude et la caserne ne servent plus à une caractéristique pleine.
-- **Chances de réussite :** à 4, un test ND 7 réussit à 97 %, ND 8 à 92 %, ND 9 à 83 %. L’équilibrage montre donc aussi la valeur 4 (il s’arrête à 3 aujourd’hui).
-- **Textes à revoir :** la feuille de création (« Ajoute 1 point libre ») doit parler de cases à cocher.
-- **Prototypes :** `creuxval.html` et `campagne.html` affichent des chiffres. Ils changent dans la même PR que l’éditeur.
+- **Moins de gains :** la campagne permettait d’aller jusqu’à 7. Les récompenses du Gué-Noir et des Varlet ne donnent plus de point. Restent la fin de Creuxval, puis l’étude ou la caserne de Salicorne : une caractéristique où tout est mis atteint 4 à la fin de Creuxval, et le point de Salicorne y serait perdu.
+- **Gain perdu :** la feuille de création le dit au joueur.
+- **Chances de réussite :** à 4, un test ND 7 réussit à 97 %, ND 8 à 92 %, ND 9 à 83 %. L’équilibrage montre donc aussi la valeur 4.
+- **Textes revus :** la feuille de création et la fin de Creuxval parlent de cases à cocher. La pioche est déjà cochée sur la fiche.
+- **Prototypes :** `creuxval.html` et `campagne.html` montrent les mêmes cases.
 
 ## Fichiers et migration
 
 - Le fichier du jeu reçoit la liste des éléments, et une nouvelle version. Un ancien `jeu.json` reçoit la liste de Creuxval.
 - Les éléments de Creuxval gardent leurs identifiants actuels : les effets des packs existants restent valables.
-- Les Balises de test, les conditions et les combats désignent aujourd’hui la caractéristique par son nom. Ils la désigneront par son identifiant : le fichier de pack change de version aussi.
+- Les Balises de test, les conditions et les combats désignaient la caractéristique par son nom. Ils la désignent par son identifiant : le fichier de pack passe au format 7.
+- Un pack garde dans son fichier les éléments qu’il utilise, s’ils ne sont pas ceux de Creuxval : ouvert sans son jeu, il les nomme encore.
 - Sur un rabat enregistré, les compteurs de Force, Agilité et Esprit deviennent des blocs de quatre cases, et l’éditeur le dit à l’auteur. Le reste du rabat ne change pas.
 - Les pages des packs existants s’ouvrent, s’affichent et s’exportent comme aujourd’hui. Seuls changent le rabat personnage et la feuille de création.
 
@@ -162,14 +165,14 @@ Le lot 12 est découpé en trois. Chacun se termine par un essai concret.
 
 | Lot | Contenu | Terminé quand | Dépend de |
 | --- | --- | --- | --- |
-| 12a · Éléments simples | Valeurs, jauges, blocs de cases, cases et textes ; panneau de déclaration ; sélection dans les composants, les effets et les outils ; migration ; caractéristiques de Creuxval en cases, prototypes compris | Les pages des quatre packs d’exemple sont inchangées, les caractéristiques sont en cases sur le rabat, et un court pack de troupe passe les contrôles et se joue en mode test | Essai papier du Jour 1 de Creuxval |
+| 12a · Éléments simples | Valeurs, jauges, blocs de cases et cases ; panneau de déclaration ; sélection dans les composants, les effets et les outils ; migration ; caractéristiques de Creuxval en cases, prototypes compris | Les pages des quatre packs d’exemple sont inchangées, les caractéristiques sont en cases sur le rabat, et un court pack de troupe passe les contrôles et se joue en mode test | Essai papier du Jour 1 de Creuxval |
 | 12b · Groupes et emplacements | Groupes, emplacements, Fiche de groupe, choix de l’exemplaire visé, équilibrage approximatif | Un court pack de vaisseau et un court pack d’aventuriers passent les contrôles et se jouent en mode test | Lot 12a, essai papier d’une fiche de vaisseau |
 | 12c · Reste de l’univers | Nom de l’univers, mots imprimés, apparence, lignes de nuit de départ, choix de l’univers à la création d’un pack | Le pack de vaisseau a ses propres mots et son apparence, sans rien changer aux quatre packs d’exemple | Lot 12a |
 
 ## Questions ouvertes
 
-- [ ] Creuxval : que devient un gain quand les quatre cases sont pleines ? Proposition : il est perdu, sauf si le joueur peut choisir une autre caractéristique.
-- [ ] Creuxval : faut-il baisser les gains de la campagne, ou relever des ND, pour que 4 reste rare ?
+- [x] Creuxval : que devient un gain quand les quatre cases sont pleines ? Il est perdu.
+- [x] Creuxval : faut-il baisser les gains de la campagne ? Oui : les deux expéditions n’en donnent plus.
 - [ ] Un pack peut-il ajouter ses propres éléments à la fiche (un vaisseau le temps d’une aventure) ? Proposition : pas au départ ; ses ressources et ses pistes restent sur le rabat quêtes.
 - [ ] Combien d’exemplaires un groupe peut-il avoir ? Le rabat a deux colonnes de 66 mm en A4 et de 56 mm en A5. Proposition : aucune limite, le contrôle de débordement avertit.
 - [ ] Un exemplaire peut-il mourir ? Proposition : une case déclarée par l’auteur (« Mort »), sans règle particulière dans l’éditeur.

@@ -199,7 +199,7 @@ describe('format 5 → 6', () => {
 
   it('turns the hub states into echoes, without their start outcome', () => {
     const { pack, migratedFrom, notes } = parse(hubFile());
-    expect(FILE_VERSION).toBe(6);
+    expect(FILE_VERSION).toBe(7);
     expect(migratedFrom).toBe(5);
     expect(pack.data.echoes).toEqual([
       { id: 's1', subject: 'Convois', outcomes: ['sécurisés'] },

@@ -251,7 +251,7 @@ function ChoiceEffects({ block, pack }: { block: BlockOf<'choice'>; pack: Pack }
           />
           <TextLink holder={block} option={i} pack={pack} />
           {enemies.map((e) => (
-            <FightLinkSelect key={e.id} choice={block} index={i} enemy={e.id} label={`« ${enemyOf(e, pack.data).name} »`} />
+            <FightLinkSelect pack={pack} key={e.id} choice={block} index={i} enemy={e.id} label={`« ${enemyOf(e, pack.data).name} »`} />
           ))}
           {stepEffects.length > 0 && (
             <select
@@ -283,7 +283,7 @@ const choicesOf = (block: Block): BlockOf<'choice'>[] => (block.children ?? []).
 
 export function EffectsEditor({ block, pack }: { block: Block; pack: Pack }) {
   if (block.type === 'choice') return <ChoiceEffects block={block} pack={pack} />;
-  const checks = readChecks(block);
+  const checks = readChecks(block, pack.data);
   return (
     <div class="effects">
       {block.type === 'enemy' && <CombatEditor block={block} pack={pack} />}

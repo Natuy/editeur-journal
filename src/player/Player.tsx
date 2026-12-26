@@ -20,7 +20,8 @@ import { campaignIndex, crossKey, parseCrossKey, shortTitleOf } from '../model/c
 import { echoKey, faceDirectory } from '../model/hub';
 import { packFormat, readingSheets, sheetEvent, sheetLabel, sheetLocation } from '../model/pack';
 import { refNumbers } from '../model/refs';
-import type { Location, Pack, Sheet } from '../model/types';
+import { startValue, testable, testBonus } from '../model/player';
+import type { Location, Pack, PackData, Sheet } from '../model/types';
 import { numberLabel, packSheetOf, RenderContext, type PlayState, type PlayValue, type RenderContextValue, type ResolvedAsset } from '../render/context';
 import { Face } from '../render/Face';
 
@@ -122,21 +123,17 @@ function Flap(props: { sheet: Sheet; label: string; widthMm: number; wide: boole
   );
 }
 
-const STATS = [
-  { id: 'game:force', name: 'Force' },
-  { id: 'game:agilite', name: 'Agilité' },
-  { id: 'game:esprit', name: 'Esprit' },
-];
-
 /** Dice roller: 1d6 or 2d6, plus a characteristic and a modifier, against a difficulty. */
-function Dice({ play, children }: { play: PlayState; children?: ComponentChildren }) {
+function Dice({ play, data, children }: { play: PlayState; data: PackData; children?: ComponentChildren }) {
+  const elements = testable(data);
   const [stat, setStat] = useState('');
   const [mod, setMod] = useState(0);
   const [nd, setNd] = useState('');
   const [result, setResult] = useState<{ dice: number[]; total: number; verdict?: string } | null>(null);
   const roll = (n: number) => {
     const dice = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * 6));
-    const value = stat ? Number(play.get(`res:${stat}`) ?? 1) : 0;
+    const element = elements.find((e) => e.id === stat);
+    const value = element ? testBonus(element, Number(play.get(`res:${stat}`) ?? startValue(element))) : 0;
     const total = dice.reduce((a, b) => a + b, 0) + value + mod;
     const target = Number(nd);
     setResult({ dice, total, verdict: nd && Number.isFinite(target) ? (total >= target ? 'réussite' : 'échec') : undefined });
@@ -145,10 +142,10 @@ function Dice({ play, children }: { play: PlayState; children?: ComponentChildre
     <div class="player-dice" role="group" aria-label="Dés">
       {children}
       <label>
-        Carac.
+        Bonus
         <select value={stat} onChange={(e) => setStat(e.currentTarget.value)}>
-          <option value="">Aucune</option>
-          {STATS.map((s) => (
+          <option value="">Aucun</option>
+          {elements.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>
@@ -487,7 +484,7 @@ export function Player({
           </div>
           <Flap sheet={pack.questFlap} label="Rabat quêtes" widthMm={faceSizeMm(format, 'quest').widthMm} wide={wide === 'quest'} onWide={() => toggleWide('quest')} />
         </div>
-        <Dice play={shared}>
+        <Dice play={shared} data={pack.data}>
           <nav class="player-jump" aria-label="Aller aux rabats ou aux pages">
             <button type="button" onClick={() => jump('Rabat personnage')}>
               Personnage

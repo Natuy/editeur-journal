@@ -264,6 +264,20 @@
   border-radius: 2.25pt;
   background: var(--paper);
 }
+/* Row of boxes of the character sheet: its name, then its boxes, on one line. */
+.track-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6pt;
+  min-height: 33.75pt;
+  padding: 3pt 0;
+  border-bottom: 0.75pt dashed var(--line);
+}
+.track-row .track {
+  margin: 0;
+}
 .track--numbered .track-box {
   display: grid;
   place-items: center;
@@ -1036,6 +1050,7 @@ button.mini-button {
 [role='checkbox'] {
   cursor: pointer;
 }
+.is-ticked,
 .check-box[aria-checked='true'],
 .choice-box[aria-checked='true'],
 .night-box[aria-checked='true'],
@@ -1044,6 +1059,7 @@ button.mini-button {
   place-items: center;
   background: var(--ink);
 }
+.is-ticked::after,
 .check-box[aria-checked='true']::after,
 .choice-box[aria-checked='true']::after,
 .night-box[aria-checked='true']::after,

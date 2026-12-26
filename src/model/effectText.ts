@@ -7,13 +7,14 @@
  */
 import { otherPack, type CampaignIndex } from './campaign';
 import { conditionChoices, conditionValue } from './balance';
-import { findResource, GAME_RESOURCES, refName } from './data';
+import { findResource, refName } from './data';
 import { declaredEffects, richTexts } from './effects';
 import { createBlock, findBlock, insertBlock, updateParams } from './pack';
 import { getPath, patchAt } from './paths';
+import { findElement, isBurden, writtenForms } from './player';
 import { crossEchoRef, crossKeyword, echoRef, keyword, normalize, toPlain } from './richtext';
-import { stepUnits } from './stepmap';
-import type { Block, Effect, EffectCondition, EffectVerb, Inline, Pack, RichText } from './types';
+import { ofName, stepUnits } from './stepmap';
+import type { Block, Effect, EffectCondition, EffectVerb, Inline, Pack, PlayerElement, RichText } from './types';
 
 /** Where a quantity is written: a run of a text of a block. */
 export interface QuantityPlace {
@@ -64,24 +65,19 @@ function optionSource(block: Block, option: number): Source[] {
 
 // ---- Names of the resources and tracks, as written ----
 
-const GAME_NAMES: Record<string, string> = {
-  'game:pv': 'PV(?! ?max)',
-  'game:or': "(?:pièces? d'or|or)",
-  'game:rations': 'rations?',
-  'game:fatigue': 'fatigue',
-  'game:torches': 'torches?',
-  'game:charges': 'charges?(?: de (?:la |ta )?torche)?',
-  'game:bandages': 'bandages?',
-  'game:pioche': 'pioches?',
-  'game:corde': 'cordes?',
-};
-
 /** A name typed by the author, singular or plural: « Éclats de cristal » also reads « éclat de cristal ». */
 const namePattern = (name: string) =>
   flat(name)
     .trim()
     .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     .replace(/s?(?= |$)/g, 's?');
+
+/** Every form a player element is written in; « PV » is not read in « PV max ». */
+function elementPattern(e: PlayerElement, player: PlayerElement[]): string {
+  const forms = [...new Set([e.name, ...writtenForms(e)].map((w) => flat(w).trim()))].sort((a, b) => b.length - a.length);
+  const longer = player.filter((o) => o !== e).flatMap((o) => forms.filter((f) => flat(o.name).toLowerCase().startsWith(`${f.toLowerCase()} `)).map((f) => flat(o.name).slice(f.length)));
+  return `(?:${forms.map(namePattern).join('|')})${longer.length ? `(?!${longer.map(namePattern).join('|')})` : ''}`;
+}
 
 /** Same length as the source: positions in it stay valid. */
 const flat = (value: string) => value.replace(/[\u00a0\u202f]/g, ' ').replace(/’/g, "'");
@@ -90,6 +86,8 @@ interface Named {
   kind: 'resource' | 'track';
   id: string;
   pattern: string;
+  /** Player element, for the turns of phrase its kind calls for. */
+  element?: PlayerElement;
 }
 
 function namedElements(pack: Pack): Named[] {
@@ -98,9 +96,12 @@ function namedElements(pack: Pack): Named[] {
   // « 1 case d'Éveil » for « Éveil de l'aïeul », when no other track starts the same.
   const short = (name: string) => flat(name).trim().split(/ (?:de |du |des |d')/)[0].toLowerCase();
   const shortened = tracks.filter((t) => short(t.name).length > 3 && tracks.filter((o) => short(o.name) === short(t.name)).length === 1);
+  const { player } = pack.data;
   const out: Named[] = [
     ...resources.filter((r) => r.name.trim()).map((r) => ({ kind: 'resource' as const, id: r.id, pattern: namePattern(r.name) })),
-    ...GAME_RESOURCES.flatMap((r) => (GAME_NAMES[r.id] ? [{ kind: 'resource' as const, id: r.id, pattern: GAME_NAMES[r.id] }] : [])),
+    ...player.filter((e) => e.name.trim()).map((e) => ({ kind: 'resource' as const, id: e.id, pattern: elementPattern(e, player), element: e })),
+    // « coche 1 case de Force », « barre 2 cases d'Archers ».
+    ...player.filter((e) => e.kind === 'boxes' && e.name.trim()).map((e) => ({ kind: 'track' as const, id: e.id, pattern: elementPattern(e, player), element: e })),
     ...tracks.filter((t) => t.name.trim()).map((t) => ({ kind: 'track' as const, id: t.id, pattern: namePattern(t.name) })),
     ...shortened.map((t) => ({ kind: 'track' as const, id: t.id, pattern: namePattern(short(t.name)) })),
     // « 1 case du compte à rebours »: only when the pack has one.
@@ -237,7 +238,10 @@ function readSource(source: Source, named: Named[], enemy: string | undefined, s
       const at = digits ? place(from, from + count.length) : undefined;
       if (g.track) {
         const track = find(tracks, g.trackName);
-        if (track) add({ kind: 'track', id: track.id }, /^coche/i.test(g.trackVerb) ? 'gives' : 'consumes', quantity, at);
+        if (!track) continue;
+        // Ticking takes away from a row that counts its free boxes, or that is struck out.
+        const ticks = track.element?.counts === 'free' ? !/^(?:coche|barre)/i.test(g.trackVerb) : /^coche/i.test(g.trackVerb);
+        add({ kind: track.element ? 'resource' : 'track', id: track.id }, ticks ? 'gives' : 'consumes', quantity, at);
         continue;
       }
       const name = find(names, g.name);
@@ -249,12 +253,12 @@ function readSource(source: Source, named: Named[], enemy: string | undefined, s
       if (g.sign) does = g.sign === '+' ? 'gives' : 'consumes';
       else if (linked) {
         does = verb!.does;
-        // The fatigue is a cost: « coûte 1 de fatigue » adds some, « récupère 2 de fatigue » takes some away.
-        if (name.id === 'game:fatigue' && /^(coût|récup)/.test(verb!.word)) does = does === 'gives' ? 'consumes' : 'gives';
+        // A gauge that hurts when full is a cost: « coûte 1 de fatigue » adds some, « récupère 2 de fatigue » takes some away.
+        if (isBurden(name.element) && /^(coût|récup)/.test(verb!.word)) does = does === 'gives' ? 'consumes' : 'gives';
         verb = { ...verb!, end, used: true };
         // An offer is not yet a gain.
         if (verb.word.startsWith('offr')) hedged = true;
-      } else if (name.id === 'game:or') {
+      } else if (name.element?.money) {
         // A bare price: « Achète-lui la carte : 3 or », « il te la vend pour 3 or »; after « Réussite : », a gain.
         if (/: ?$/.test(before) && state.sticky && state.condition?.kind === 'testSuccess') does = 'gives';
         else if (source.path.startsWith('options.') ? /(?:^|: ?)$/.test(before) : false) does = 'consumes';
@@ -270,7 +274,8 @@ function readSource(source: Source, named: Named[], enemy: string | undefined, s
 }
 
 function targetOf(item: Inline): Effect['target'] | undefined {
-  if (item.type === 'keyword' && item.ref && item.ref.kind !== 'quest') return { kind: item.ref.kind, id: item.ref.id, ...(item.ref.pack ? { pack: item.ref.pack } : {}) };
+  if (item.type === 'keyword' && item.ref?.kind === 'element') return { kind: 'resource', id: item.ref.id };
+  if (item.type === 'keyword' && item.ref && item.ref.kind !== 'quest' && item.ref.kind !== 'element') return { kind: item.ref.kind, id: item.ref.id, ...(item.ref.pack ? { pack: item.ref.pack } : {}) };
   if (item.type === 'echoRef' && item.ref) return { kind: 'echo', id: item.ref, outcome: item.outcome, ...(item.packId ? { pack: item.packId } : {}) };
   return undefined;
 }
@@ -389,18 +394,6 @@ export function compareEffects(pack: Pack, block: Block, option?: number, campai
 
 // ---- Writing ----
 
-const UNITS: Record<string, [string, string]> = {
-  'game:pv': ['PV', 'PV'],
-  'game:or': ['or', 'or'],
-  'game:rations': ['ration', 'rations'],
-  'game:fatigue': ['fatigue', 'fatigue'],
-  'game:torches': ['torche', 'torches'],
-  'game:charges': ['charge de torche', 'charges de torche'],
-  'game:bandages': ['bandage', 'bandages'],
-  'game:pioche': ['pioche', 'pioches'],
-  'game:corde': ['corde', 'cordes'],
-};
-
 /** An effect in words, without its condition: « gagne 3 or », « coche Ami d'Aubin »; undefined when it cannot be said. */
 export function effectPhrase(pack: Pack, effect: Effect, campaign?: CampaignIndex): RichText | undefined {
   const { target, verb } = effect;
@@ -409,19 +402,30 @@ export function effectPhrase(pack: Pack, effect: Effect, campaign?: CampaignInde
   const quantity = amountOf(effect.quantity);
   const say = (...parts: (string | Inline)[]): RichText => normalize(parts.map((p): Inline => (typeof p === 'string' ? { type: 'text', text: p } : p)));
   if (target.kind === 'resource' || target.kind === 'track') {
+    const element = target.kind === 'resource' && !target.pack ? findElement(pack.data, target.id) : undefined;
+    if (element?.kind === 'check' && !element.object && verb !== 'givesMaybeRemoves') return say(verb === 'gives' ? 'coche ' : 'décoche ', keyword(element.name, { kind: 'element', id: element.id }));
     if (!quantity || target.pack || verb === 'givesMaybeRemoves') return undefined;
     if (target.kind === 'track') {
       const track = pack.data.tracks.find((t) => t.id === target.id);
       return track && say(`${verb === 'gives' ? 'coche' : 'efface'} ${quantity} case${quantity === '1' ? '' : 's'} de « ${track.name} »`);
     }
+    if (element?.kind === 'boxes') {
+      const box = `${quantity} case${quantity === '1' ? '' : 's'} ${ofName(element.name)}`;
+      if (element.counts === 'free') return say(`${verb === 'gives' ? 'efface' : 'barre'} ${box}`);
+      return say(`${verb === 'gives' ? 'coche' : 'efface'} ${box}`);
+    }
+    if (element) {
+      const [one, many] = writtenForms(element);
+      const unit = quantity === '1' ? one : many;
+      if (isBurden(element)) return say(`${verb === 'gives' ? '+' : '−'}${quantity} ${unit}`);
+      const vital = element.atZero === 'defeat';
+      const word = verb === 'gives' ? (vital ? 'récupère' : 'gagne') : vital ? 'perds' : element.money ? 'paie' : element.id === 'game:charges' ? 'barre' : 'retire';
+      return say(`${word} ${quantity} ${unit}`);
+    }
     const resource = findResource(pack.data, target.id);
-    if (!resource || ['game:pvmax', 'game:force', 'game:agilite', 'game:esprit'].includes(target.id)) return undefined;
+    if (!resource) return undefined;
     const lower = resource.name.charAt(0).toLowerCase() + resource.name.slice(1);
-    const [one, many] = UNITS[target.id] ?? [lower.replace(/s(?= |$)/, ''), lower];
-    const unit = quantity === '1' ? one : many;
-    if (target.id === 'game:fatigue') return say(`${verb === 'gives' ? '+' : '−'}${quantity} ${unit}`);
-    const word = verb === 'gives' ? (target.id === 'game:pv' ? 'récupère' : 'gagne') : target.id === 'game:pv' ? 'perds' : target.id === 'game:or' ? 'paie' : target.id === 'game:charges' ? 'barre' : 'retire';
-    return say(`${word} ${quantity} ${unit}`);
+    return say(`${verb === 'gives' ? 'gagne' : 'retire'} ${quantity} ${quantity === '1' ? lower.replace(/s(?= |$)/, '') : lower}`);
   }
   const word = verb === 'consumes' ? 'décoche ' : 'coche ';
   const other = target.pack ? otherPack(campaign, target.pack) : undefined;

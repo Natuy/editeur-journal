@@ -3,8 +3,9 @@
  * combats (read from the components, not declared), and what its options do.
  * The effects read in the words themselves are in effectText.ts.
  */
+import { elementName } from './player';
 import { toPlain } from './richtext';
-import type { Block, BlockOf, Effect, Inline, RichText } from './types';
+import type { Block, BlockOf, Effect, Inline, PackData, RichText } from './types';
 
 const INLINE_TYPES = new Set(['text', 'keyword', 'test', 'env', 'defeat', 'symbol', 'stepRef', 'dayRef', 'echoRef']);
 
@@ -60,9 +61,9 @@ export function optionName(block: BlockOf<'choice'>, index: number): string {
 }
 
 /** Tests and combats of a block, read from its Balises de test and Blocs ennemis. */
-export function readChecks(block: Block): string[] {
+export function readChecks(block: Block, data: PackData): string[] {
   const out: string[] = [];
-  for (const rt of richTexts(block)) for (const item of rt) if (item.type === 'test') out.push(`Test ${item.stat} ND ${item.nd}`);
+  for (const rt of richTexts(block)) for (const item of rt) if (item.type === 'test') out.push(`Test ${elementName(item.stat, data)} ND ${item.nd}`);
   const visit = (b: Block) => {
     if (b.type === 'enemy') out.push(`Combat : ${b.params.name}`);
     b.children?.forEach(visit);

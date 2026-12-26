@@ -31,11 +31,11 @@ describe('Creuxval', () => {
 
   it('lists every test in reading order with its declared consequences', () => {
     const tests = listTests(pack);
-    expect(tests[0]).toMatchObject({ stat: 'Force', nd: 8, group: 'Jour 1' });
+    expect(tests[0]).toMatchObject({ stat: 'game:force', nd: 8, group: 'Jour 1' });
     // Ami d'Aubin and Carte de la mine, declared on the option of the Choix that holds the test.
     expect(tests[0].success!.map((e) => e.target.id)).toEqual(['lm001', 'lm002']);
     expect(tests[0].failure).toEqual([expect.objectContaining({ verb: 'consumes', target: { kind: 'resource', id: 'game:pv' }, quantity: '1' })]);
-    expect(tests.at(-1)).toMatchObject({ stat: 'Agilité', nd: 8, group: 'Encarts de défaite' });
+    expect(tests.at(-1)).toMatchObject({ stat: 'game:agilite', nd: 8, group: 'Encarts de défaite' });
     expect(tests.at(-1)!.success).toBeUndefined();
     expect(tests.length).toBe(8);
     // Every test of a step has its consequences declared.
@@ -44,7 +44,7 @@ describe('Creuxval', () => {
 
   it('uses the declared fights of the Rampeur and the Ver-Chantre', () => {
     const [rampeur, ver] = listEnemies(pack).map((e) => e.enemy);
-    expect(rampeur).toMatchObject({ name: 'Rampeur', hp: 8, attack: { stat: 'Force', threshold: 7, damage: 2 }, preparation: { label: "Si tu n'as pas Nid alerté", boxes: 2 }, undeclared: [] });
+    expect(rampeur).toMatchObject({ name: 'Rampeur', hp: 8, attack: { stat: 'game:force', threshold: 7, damage: 2 }, preparation: { label: "Si tu n'as pas Nid alerté", boxes: 2 }, undeclared: [] });
     expect(rampeur.intents.map((i) => [i.from, i.to, i.damage])).toEqual([[1, 2, 0], [3, 4, 2], [5, 6, 3]]);
     expect(ver).toMatchObject({ hp: 18, attack: { threshold: 8, damage: 2 }, variant: { label: 'Point faible', threshold: 7, bonusDamage: 1 }, rage: { hpAtMost: 8, bonusDamage: 1 }, undeclared: [] });
     expect(ver.intents.find((i) => i.from === 1)).toMatchObject({ damage: 1, nextAttack: -1 });
@@ -104,7 +104,7 @@ describe('declaring a fight', () => {
       intents: [{ range: 'Colère', text: rich('Il se fâche.') }],
       combat: null,
     }) as BlockOf<'enemy'>;
-    const proposal = proposeCombat(golem);
+    const proposal = proposeCombat(golem, examplePack().data);
     expect(proposal.combat).toBeNull();
     expect(proposal.unread.length).toBe(2);
     expect(simulateCombat(enemyOf(golem, examplePack().data), base)).toBeUndefined();
@@ -121,8 +121,8 @@ describe('declaring a fight', () => {
 
   it('declares the fight of a new Bloc ennemi from its default text', () => {
     const block = createBlock('enemy') as BlockOf<'enemy'>;
-    expect(proposeCombat(block).combat).toEqual(block.params.combat);
-    expect(proposeCombat(block).intents).toEqual(block.params.intents);
+    expect(proposeCombat(block, examplePack().data).combat).toEqual(block.params.combat);
+    expect(proposeCombat(block, examplePack().data).intents).toEqual(block.params.intents);
   });
 });
 
@@ -139,7 +139,7 @@ describe('approximate declarations', () => {
 
   it('carries the warning into the figures that use them', () => {
     const tests = listTests(pack);
-    expect(tests.find((t) => t.stat === 'Esprit' && t.nd === 9 && t.where.startsWith('§16'))!.success!.some((e) => e.approximate)).toBe(true);
+    expect(tests.find((t) => t.stat === 'game:esprit' && t.nd === 9 && t.where.startsWith('§16'))!.success!.some((e) => e.approximate)).toBe(true);
     expect(listEnemies(pack)[1].enemy.approximate).toBe(true);
     expect(listEnemies(pack)[0].enemy.approximate).toBe(false);
     const curve = resourceCurve(pack);

@@ -52,7 +52,7 @@ const SALE = 'va-sale';
 const TORCH: NightRow[] = [{ action: 'Torche', status: 'optional', effect: '−3 fatigue', quest: false }];
 const NIGHT = 'Coche ce que tu fais cette nuit';
 const SALE_INTENTS = () => [intent('1–2', text('Il reste figé.')), intent('3–4', text('Griffe : tu perds 2 PV.'), 2), intent('5–6', text('Souffle de sel : +2 fatigue.'))];
-const fight = (threshold: number) => ({ stat: 'Force', threshold, damage: 2, variant: null, preparation: null });
+const fight = (threshold: number) => ({ stat: 'game:force', threshold, damage: 2, variant: null, preparation: null });
 const echo = (id: string, outcome: string): Effect => ({ verb: 'gives', target: { kind: 'echo', id, outcome }, quantity: '', certainty: 'possible' });
 const eveil = (quantity: string) => gives(EVEIL, 'track', quantity);
 
@@ -412,7 +412,6 @@ export function varletPack(): Pack {
     step('Récompenses', [
       list(
         text("Ysolde paie 15 or si Bastien est sauvé, 8 or sinon, moins l'avance déjà versée."),
-        text("+1 à la caractéristique de ton choix si l'aïeul est détruit ou rendormi."),
         text('Coche tes échos au dos de cette chemise, puis ouvre la feuille Retour à Salicorne.'),
       ),
     ], [gives('va-bastien', 'echo'), gives('va-crypte', 'echo'), gold('gives', '8 à 15')]),

@@ -3,7 +3,7 @@
  * a self-contained pack file (pack.json with its images as data URLs), and
  * the game's character flap, which pack files leave out.
  */
-import type { Sheet } from '../model/types';
+import type { PlayerElement, Sheet } from '../model/types';
 
 export interface Embedded {
   /** One pack: its self-contained pack file. */
@@ -16,6 +16,8 @@ export interface Embedded {
   characterFlap: Sheet;
   /** The game's creation sheet; absent from exports made when each pack had its own. */
   creationSheet?: Sheet;
+  /** The game's player elements; absent from exports made before they could be declared. */
+  player?: PlayerElement[];
 }
 
 /** JSON safe inside a <script> element. */

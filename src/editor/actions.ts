@@ -3,6 +3,7 @@
  * checks the placement rules, records the undo step and marks the pack dirty.
  */
 import { followCombat } from '../model/balance';
+import { adaptToPlayer, playerElement, PLAYER_KIND_LABELS, freeName, withoutMissing } from '../model/player';
 import { declareEnemy } from '../model/enemies';
 import { TEMPLATES, type FormatId } from '../config/formats';
 import type { SheetChoice } from '../model/sheetChoices';
@@ -14,7 +15,8 @@ import { correctQuantity, writeEffects, type QuantityPlace } from '../model/effe
 import { newId } from '../model/ids';
 import { linkBlock, linkData, refIndex } from '../model/refs';
 import { setText, type TextEntry, type TextValue } from '../model/texts';
-import type { Block, BlockType, DataRef, Effect, FightLink, Pack, PackData, PackType, ReplacementCondition, SheetRole, TemplateId } from '../model/types';
+import type { Block, BlockType, DataRef, Effect, FightLink, Pack, PackData, PackType, PlayerElement, PlayerElementKind, ReplacementCondition, SheetRole, TemplateId } from '../model/types';
+import type { DataKind } from '../model/data';
 import { revokeAll, type AssetMap } from './assets';
 import { campaignIndexOf, getState, pack, PANEL_WIDTH, saveLayout, setState, type Pane, type ViewRef } from './store';
 
@@ -136,6 +138,11 @@ export function showPack(): void {
   setState({ view: undefined, selectedBlockId: undefined, inspectSheetId: undefined, dataPanel: false, page: undefined, pane: 'panel' });
 }
 
+/** The « Éléments du joueur » panel, next to the character flap it describes. */
+export function showPlayer(): void {
+  setState({ selectedBlockId: undefined, dataPanel: 'player', page: undefined, pane: 'panel', view: { sheetId: pack().characterFlap.id, view: 0 }, activeFaceId: pack().characterFlap.faces[0].id });
+}
+
 export function showData(): void {
   // The data panel lives in the parameter column, hidden on the generated pages: back to the faces.
   setState({ selectedBlockId: undefined, dataPanel: true, page: undefined, pane: 'panel' });
@@ -247,13 +254,16 @@ export function insert(type: BlockType, into = false): void {
     notify(`Impossible de placer « ${CATALOG[type].label} » ici.`, 'error');
     return;
   }
-  const block = ops.createBlock(type);
+  const block = newBlock(type);
   if (apply(ops.insertBlock(pack(), block, at))) selectBlock(block.id);
 }
 
+/** A new component, its sample texts and its fight made for the character sheet of this game. */
+const newBlock = (type: BlockType): Block => adaptToPlayer([ops.createBlock(type)], pack().data)[0];
+
 /** Inserts a new block at an explicit position (drop from the palette), if allowed there. */
 export function insertAt(type: BlockType, at: ops.InsertPosition): boolean {
-  const block = ops.createBlock(type);
+  const block = newBlock(type);
   if (!insertBlockAt(block, at)) return false;
   selectBlock(block.id);
   return true;
@@ -339,7 +349,7 @@ export function updateBlock(id: string, patch: Record<string, unknown>, field: s
   const before = ops.findBlock(pack(), id)?.block;
   const after = ops.findBlock(next, id)?.block;
   if (before?.type === 'enemy' && after?.type === 'enemy') {
-    const follow = followCombat(before, after);
+    const follow = followCombat(before, after, pack().data);
     if (Object.keys(follow).length) next = ops.updateParams(next, id, follow);
   }
   apply(next, `${id}:${field}`);
@@ -487,7 +497,48 @@ export function validAt(type: BlockType, at: ops.InsertPosition): boolean {
 
 // ---- Pack data and effects ----
 
-export function updateData<K extends keyof PackData>(kind: K, items: PackData[K], field: string): void {
+/** Changes the player elements: they belong to the game, and are saved in its file. */
+export function updatePlayer(player: PlayerElement[], field: string): void {
+  const p = pack();
+  apply({ ...p, data: { ...p.data, player } }, `player:${field}`);
+}
+
+/** Removes an element, with the flap components that show it and the rules of the others that point to it. */
+export function removePlayerElement(id: string): void {
+  const p = pack();
+  const player = p.data.player
+    .filter((e) => e.id !== id)
+    .map((e) => (e.maxOf === id || e.overflow === id ? { ...e, maxOf: e.maxOf === id ? '' : e.maxOf, overflow: e.overflow === id ? '' : e.overflow } : e));
+  const data = { ...p.data, player };
+  const characterFlap = { ...p.characterFlap, faces: p.characterFlap.faces.map((f) => ({ ...f, blocks: withoutMissing(f.blocks, data) })) };
+  apply({ ...p, data, characterFlap });
+}
+
+export function addPlayerElement(kind: PlayerElementKind): string {
+  const { player } = pack().data;
+  const names: Record<PlayerElementKind, string> = { value: 'Nouvelle valeur', gauge: 'Nouvelle jauge', boxes: 'Nouveau bloc de cases', check: 'Nouvelle case' };
+  const element = playerElement(kind, freeName(player, names[kind]), kind === 'gauge' ? { max: 10, start: 10 } : {});
+  updatePlayer([...player, element], 'add');
+  notify(`${PLAYER_KIND_LABELS[kind]} ajoutée à la fiche : donne-lui un nom.`.replace('Bloc de cases ajoutée', 'Bloc de cases ajouté'));
+  return element.id;
+}
+
+/** Puts the component that shows an element at the end of the character flap. */
+export function placeElement(id: string): void {
+  const p = pack();
+  const element = p.data.player.find((e) => e.id === id);
+  if (!element) return;
+  const at = { faceId: p.characterFlap.faces[0].id, index: p.characterFlap.faces[0].blocks.length };
+  const block =
+    element.kind === 'boxes'
+      ? ops.createBlock('track', { track: id, label: '' })
+      : element.kind === 'check'
+        ? ops.createBlock('checkbox', { ref: { kind: 'element', id }, label: '' })
+        : ops.createBlock('counter', { resource: id, label: '', max: element.kind === 'gauge' && !element.maxOf ? element.max : null });
+  if (apply(ops.insertBlock(p, block, at))) notify(`« ${element.name} » placé à la fin du rabat personnage : fais-le glisser où tu veux.`);
+}
+
+export function updateData<K extends DataKind>(kind: K, items: PackData[K], field: string): void {
   if (kind === 'expeditions') {
     // An expedition keeps the title of its pack, shown when that pack is absent.
     const index = campaignIndexOf();

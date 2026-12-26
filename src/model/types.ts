@@ -9,8 +9,8 @@
 
 export type Mark = 'bold' | 'italic';
 
-/** What a Mot-clé or a Case à cocher points to in the pack data. */
-export type DataRefKind = 'landmark' | 'quest' | 'questStep';
+/** What a Mot-clé or a Case à cocher points to in the pack data; `element`: a box of the character sheet. */
+export type DataRefKind = 'landmark' | 'quest' | 'questStep' | 'element';
 export interface DataRef {
   kind: DataRefKind;
   id: string;
@@ -31,6 +31,7 @@ export type Inline =
    * pack's short title in `origin`, shown when the pack is absent.
    */
   | { type: 'keyword'; label: string; ref?: DataRef; origin?: string }
+  /** Balise de test: `stat` is the id of the player element that gives the bonus. */
   | { type: 'test'; stat: string; nd: number }
   /** Badge d'environnement. */
   | { type: 'env'; ref: string }
@@ -147,8 +148,10 @@ export interface StateEffect {
  * text stays free, this is what the checks and the balance page use.
  */
 export interface EnemyCombat {
-  /** Characteristic of the player's attack (2d6 + it). */
+  /** Player element of the attack (its id): 2d6 + its bonus. */
   stat: string;
+  /** Player element that loses what the enemy inflicts (its id); absent: the first gauge that means defeat at 0. */
+  life?: string;
   /** Total the attack must reach. */
   threshold: number;
   /** Damage of a hit. */
@@ -284,7 +287,7 @@ export interface BlockParams {
   /** Pochette: the stored sheet's name and text, then the text on the pocket. */
   pocket: { sheetName: string; sheetText: string; title: string; text: string };
   /** Zone de texte libre: empty frame; the example text is shown greyed. */
-  freeText: { placeholder: string; lines: number };
+  freeText: { placeholder: string; lines: number; };
 
   // ---- Hub (lot 8) ----
   /** En-tête de lieu: « Lieu N · première visite » on the recto, « visites courantes » on the verso. '' : the location of the sheet. */
@@ -491,7 +494,58 @@ export interface LinkedExpedition {
   reward: string;
 }
 
+export type PlayerElementKind = 'value' | 'gauge' | 'boxes' | 'check';
+
+/** From this value on, the element gives this bonus. */
+export interface BonusTier {
+  from: number;
+  bonus: number;
+}
+
+/**
+ * Élément du joueur: one thing the character sheet of the campaign keeps.
+ * Its settings are flat; which ones count depends on its kind (see
+ * PLAYER_FIELDS).
+ */
+export interface PlayerElement {
+  id: string;
+  kind: PlayerElementKind;
+  name: string;
+  /** How the texts write it: « ration, rations », then its other names. Empty: from its name. */
+  words: string;
+  /** Value at the start; for a row of boxes, the boxes ticked at the start; for a box, 0 or 1. */
+  start: number;
+  /** Highest value, for a value or a gauge. */
+  max: number | null;
+  /** Gauge: the element that gives its maximum (« PV max »), in place of `max`. */
+  maxOf: string;
+  /** Gauge: what 0 means. */
+  atZero: 'none' | 'defeat';
+  /** Gauge: the element that loses each point above the maximum; empty: the excess is lost. */
+  overflow: string;
+  /** Row of boxes. */
+  boxes: number;
+  /** Row of boxes: its value is the number of ticked boxes (a skill), or of free ones (soldiers left). */
+  counts: 'ticked' | 'free';
+  /** May be named by a test or an attack. */
+  test: boolean;
+  /** Bonus given to the tests by tiers; empty: the value itself. */
+  tiers: BonusTier[];
+  /** An object rather than a resource: listed with the objects on the step map. */
+  object: boolean;
+  /** Prices are paid with it. */
+  money: boolean;
+  /** Box: reminder printed under its name. */
+  reminder: string;
+  /** On the step map: its quantities, a mark, or nothing. */
+  map: 'quantity' | 'mark' | 'none';
+  /** Used by this pack, but not declared by the open game. */
+  absent?: boolean;
+}
+
 export interface PackData {
+  /** The character sheet's elements: a copy of the game's, not saved with the pack (its file keeps those it uses). */
+  player: PlayerElement[];
   landmarks: Landmark[];
   quests: Quest[];
   tracks: TrackData[];

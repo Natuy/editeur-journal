@@ -21,15 +21,18 @@
  *   an effect « Si victoire » or « Si défaite » follows the fight played;
  * - a fight is played round by round with the current PV; a lost fight, or
  *   PV at 0, is a defeat: the player goes on with half their PV max;
- * - fatigue above 10 costs PV; PV never go above PV max.
+ * - each player element follows its rules: a gauge or a row of boxes stops at
+ *   its maximum (its excess costs another element, if it says so: fatigue
+ *   above 10 costs PV).
  */
 import { enemyOf, nightRowEffects, playFight, random, testChance, amounts, type EnemyReading } from './balance';
-import { GAME_RESOURCES } from './data';
+import { playerResources } from './data';
 import { shopEffects } from './hub';
 import { lastDay, sheetEvent, sheetLocation } from './pack';
+import { findElement, isBurden, maxValue, testBonus } from './player';
 import { toPlain } from './richtext';
 import { groupOf } from './stepmap';
-import type { Block, Effect, EffectCondition, FightLink, NightRow, Pack, Sheet } from './types';
+import type { Block, Effect, EffectCondition, FightLink, NightRow, Pack, PackData, Sheet } from './types';
 
 // ---- What a pack makes the player do ----
 
@@ -141,31 +144,39 @@ function hubPlan(pack: Pack): HubPlan {
 
 // ---- One play ----
 
-const STAT_IDS: Record<string, string> = { Force: 'game:force', Agilité: 'game:agilite', Esprit: 'game:esprit' };
 export const DEFEATS = 'sim:defeats';
 
 class Play {
   values = new Map<string, number>();
-  constructor(private rnd: () => number) {
-    for (const r of GAME_RESOURCES) this.values.set(r.id, r.start);
+  constructor(
+    private rnd: () => number,
+    /** The character sheet, common to every pack played. */
+    private sheet: Pick<PackData, 'player'>,
+  ) {
+    for (const r of playerResources(sheet)) this.values.set(r.id, r.start);
     this.values.set(DEFEATS, 0);
   }
   get(key: string): number {
     return this.values.get(key) ?? 0;
   }
   private set(key: string, value: number): void {
-    if (key === 'game:pv') {
-      const max = this.get('game:pvmax');
-      if (value <= 0) {
-        this.values.set(DEFEATS, this.get(DEFEATS) + 1);
-        value = Math.ceil(max / 2);
-      }
-      value = Math.min(max, value);
-    } else if (key === 'game:fatigue' && value > 10) {
-      this.set('game:pv', this.get('game:pv') - (value - 10));
-      value = 10;
+    const element = findElement(this.sheet, key);
+    const max = element && maxValue(element, (id) => this.get(id));
+    if (element?.kind === 'gauge' && element.atZero === 'defeat' && value <= 0) {
+      this.values.set(DEFEATS, this.get(DEFEATS) + 1);
+      value = Math.ceil((max ?? element.start) / 2);
+    }
+    if (max !== undefined && value > max) {
+      // Two gauges that would spill into each other: the excess is lost.
+      if (element?.kind === 'gauge' && element.overflow && findElement(this.sheet, element.overflow)?.overflow !== key) this.set(element.overflow, this.get(element.overflow) - (value - max));
+      value = max;
     }
     this.values.set(key, Math.max(0, value));
+  }
+  /** Bonus of a test on an element, at its current value. */
+  private bonus(id: string): number {
+    const element = findElement(this.sheet, id);
+    return element ? testBonus(element, this.get(id)) : 1;
   }
   /** The pack's own resources start when the pack is opened. */
   open(pack: Pack): void {
@@ -180,7 +191,7 @@ class Play {
     const key = `${c.stat}|${c.nd}`;
     let passed = rolls.get(key);
     if (passed === undefined) {
-      passed = this.rnd() < testChance(this.get(STAT_IDS[c.stat] ?? '') || 1, c.nd);
+      passed = this.rnd() < testChance(this.bonus(c.stat), c.nd);
       rolls.set(key, passed);
     }
     return c.kind === 'testSuccess' ? passed : !passed;
@@ -203,13 +214,17 @@ class Play {
       } else if (e.verb === 'gives' || this.rnd() < 0.5) this.set(key, this.get(key) + n);
     }
   }
+  /** Losing PV or taking fatigue is not a price: it never closes an option. */
+  private notAPrice(id: string): boolean {
+    const element = findElement(this.sheet, id);
+    return isBurden(element) || element?.atZero === 'defeat';
+  }
   /** One option at random, among those the player can pay for (any, when they can pay for none). */
   choose(pack: Pack, options: SimOption[]): SimOption | undefined {
     const payable = options.filter(({ effects }) => {
       const left = new Map<string, number>();
       return effects.every((e) => {
-        // Losing PV or fatigue is not a price: it never closes an option.
-        if (e.target.kind !== 'resource' || e.verb === 'requires' || e.certainty !== 'always' || e.target.id === 'game:pv' || e.target.id === 'game:fatigue') return true;
+        if (e.target.kind !== 'resource' || e.verb === 'requires' || e.certainty !== 'always' || this.notAPrice(e.target.id)) return true;
         const key = keyOf(pack, e.target.id, e.target.pack);
         const q = amounts(e.quantity);
         const value = (left.get(key) ?? this.get(key)) + (e.verb === 'consumes' ? -Math.max(...q) : Math.min(...q));
@@ -220,9 +235,9 @@ class Play {
     return this.pick(payable.length ? payable : options);
   }
   fight(enemy: EnemyReading): boolean {
-    const stat = this.get(STAT_IDS[enemy.attack!.stat] ?? 'game:force') || 1;
-    const result = playFight(enemy, { pv: this.get('game:pv'), stat, rollModifier: 0, damageBonus: 0, variant: false, preparation: false }, this.rnd);
-    this.set('game:pv', result.won ? result.pv : 0);
+    if (!enemy.life) return true;
+    const result = playFight(enemy, { pv: this.get(enemy.life), stat: this.bonus(enemy.attack!.stat), rollModifier: 0, damageBonus: 0, variant: false, preparation: false }, this.rnd);
+    this.set(enemy.life, result.won ? result.pv : 0);
     return result.won;
   }
   night(pack: Pack, event: Extract<SimEvent, { kind: 'night' }>): void {
@@ -338,10 +353,10 @@ class Recorder {
 /** Names of the resources the packs touch, game resources first; the defeats last. */
 function resourceNames(packs: Pack[]): { names: Map<string, string>; touched: Set<string> } {
   const names = new Map<string, string>();
-  for (const r of GAME_RESOURCES) names.set(r.id, r.name);
+  for (const r of playerResources(packs[0].data)) names.set(r.id, r.name);
   for (const p of packs) for (const r of p.data.resources) names.set(keyOf(p, r.id), r.name);
   names.set(DEFEATS, 'Défaites');
-  const touched = new Set<string>([DEFEATS, 'game:pv']);
+  const touched = new Set<string>([DEFEATS, ...packs[0].data.player.filter((e) => e.atZero === 'defeat').map((e) => e.id)]);
   for (const p of packs)
     for (const sheet of [...p.sheets, p.folder])
       for (const face of sheet.faces)
@@ -379,7 +394,7 @@ export function simulateHub(pack: Pack, runs = 1000, seed = 1): Simulation {
   const rnd = random(seed);
   const rec = new Recorder();
   for (let i = 0; i < runs; i++) {
-    const play = new Play(rnd);
+    const play = new Play(rnd, pack.data);
     rec.start();
     playHub(play, pack, plan, (day) => rec.record(`Jour ${day}`, play));
   }
@@ -413,7 +428,7 @@ export function simulateCampaign(hub: Pack, expeditions: Pack[], runs = 1000, se
     const rnd = random(seed);
     const rec = new Recorder();
     for (let i = 0; i < runs; i++) {
-      const play = new Play(rnd);
+      const play = new Play(rnd, hub.data);
       rec.start();
       playHub(play, hub, plan);
       rec.record(short(hub), play);

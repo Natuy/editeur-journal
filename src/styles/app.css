@@ -784,7 +784,7 @@ button.primary {
 .data-section .list-field {
   border-top: 0;
 }
-.data-section .list-field > legend {
+.data-section:not(.player-element) .list-field > legend {
   display: none;
 }
 .list-item--inline {
