@@ -14,7 +14,9 @@ Depuis le lot 12, un auteur peut créer un univers avec sa fiche, ses mots, ses 
 4. Enrichir l’apparence : polices, cadres et cases, logo.
 5. Gérer ses univers sur une page à eux.
 
-**Proposé :** tout le détail ci-dessous, à confirmer. Les points à trancher sont dans « Questions ouvertes ».
+Les quatre questions posées sont tranchées : voir « Questions tranchées ».
+
+**Proposé :** le reste du détail ci-dessous, à confirmer au fil des lots.
 
 **Écarté pour l’instant :** les mots de l’univers dans tous les outils de l’éditeur, la vérification de toute la campagne après un changement, et la protection des packs déjà publiés.
 
@@ -75,7 +77,7 @@ La page témoin n’appartient à aucun pack. Elle n’est ni enregistrée, ni i
 
 | Réglage | Choix |
 | --- | --- |
-| Police | Alegreya et Barlow, plus deux à trois autres fournies avec l’éditeur |
+| Police | Alegreya et Barlow, plus une à l’ancienne, une machine à écrire et une ronde |
 | Cadres | Arrondis (Creuxval), droits, ou à coins coupés |
 | Cases à cocher | Carrées arrondies (Creuxval), carrées, ou rondes |
 | Logo | Une image facultative, à une place fixe de la couverture, au-dessus du numéro du pack |
@@ -112,9 +114,11 @@ La date de sauvegarde reste dans le navigateur : elle dépend de la machine et n
 | 13b · Page des univers | Liste, dates de sauvegarde, tout exporter, import sans écrasement | Deux univers sont exportés puis retrouvés à l’identique dans un navigateur neuf | Lot 12 |
 | 13c · Apparence | Polices, cadres, cases, logo | Le pack de vaisseau a sa police, ses cadres et son logo, à l’écran, en PDF et en version web, sans rien changer aux quatre packs d’exemple | Lot 13a (la page témoin sert à régler l’apparence) |
 
-## Questions ouvertes
+## Questions tranchées
 
-- [ ] La fiche vide garde-t-elle l’explication du jet sur la feuille de création ? Proposition : oui, car le jet ne change pas d’un univers à l’autre.
-- [ ] Quelles polices ajouter ? Proposition : une à l’ancienne, une machine à écrire et une ronde, choisies sur des pages imprimées.
-- [ ] Le logo va-t-il aussi sur la feuille de création ? Proposition : pas au départ, seulement sur les couvertures.
-- [ ] Faut-il pouvoir enregistrer un univers seul en ligne, sans campagne ? Proposition : non ; il part en ligne avec sa campagne, et la page des univers rappelle ceux qui n’ont pas de sauvegarde.
+Décidé le 27 décembre 2026 :
+
+- [x] La fiche vide garde-t-elle l’explication du jet sur la feuille de création ? Oui, car le jet ne change pas d’un univers à l’autre.
+- [x] Quelles polices ajouter ? Une à l’ancienne, une machine à écrire et une ronde. Le choix exact se fait au lot 13c, sur des pages imprimées.
+- [x] Le logo va-t-il aussi sur la feuille de création ? Pas au départ : seulement sur les couvertures.
+- [x] Faut-il pouvoir enregistrer un univers seul en ligne, sans campagne ? Non : il part en ligne avec sa campagne, et la page des univers rappelle ceux qui n’ont pas de sauvegarde.
