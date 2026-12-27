@@ -1,6 +1,7 @@
 /** Choice of a player element; for one of a group, a second menu says which copy it is about. */
 import { aimAt, aimChoices, baseId, elementName, menuName, whoOf } from '../../model/player';
 import type { PackData, PlayerElement } from '../../model/types';
+import { showPlayer } from '../actions';
 
 export function WhoSelect({ data, use, value, onChange }: { data: PackData; use: 'test' | 'effect' | 'life'; value: string; onChange: (id: string) => void }) {
   const who = whoOf(value);
@@ -15,6 +16,18 @@ export function WhoSelect({ data, use, value, onChange }: { data: PackData; use:
         </option>
       ))}
     </select>
+  );
+}
+
+/** Where an element must be chosen and the sheet has none that fits: the way to declare one. */
+export function DeclareElement({ children }: { children: string }) {
+  return (
+    <p class="muted small">
+      {children}{' '}
+      <button type="button" class="link" onClick={showPlayer}>
+        Ouvrir « Éléments du joueur »
+      </button>
+    </p>
   );
 }
 

@@ -2293,6 +2293,74 @@ button.primary {
 .word-group .muted {
   margin: -0.4rem 0 0.6rem;
 }
+/* The sample page stays in sight while the settings under it are changed. */
+.universe-sample {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ui-panel);
+}
+.universe-sample-pages {
+  max-height: var(--sample-h);
+  overflow: hidden auto;
+}
+/* The foot of the page is empty: left out, so that the cover comes sooner. */
+.universe-sample .universe-sample-page {
+  height: calc(var(--face-h) * var(--zoom) * 0.7);
+}
+.panel[aria-label='Univers'] {
+  --sample-h: 38vh;
+}
+.app--compact .panel[aria-label='Univers'] {
+  --sample-h: 26vh;
+}
+.universe-sample ~ .data-section {
+  scroll-margin-top: calc(var(--sample-h) + 3rem);
+}
+.universe-sample .face-frame {
+  overflow: hidden;
+  margin-bottom: 0.6rem;
+}
+.leftovers ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leftovers li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0;
+  border-top: 1px solid var(--ui-line);
+}
+.leftovers li > .small {
+  flex: none;
+}
+.panel .leftover {
+  flex: 1;
+  min-width: 0;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.leftover span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.leftover small {
+  color: var(--ui-mute);
+}
+.panel .leftover:hover {
+  background: none;
+}
+.leftover:hover span {
+  text-decoration: underline;
+}
 .universe-list {
   margin: 0;
   padding: 0;

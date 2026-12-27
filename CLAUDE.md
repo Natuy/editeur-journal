@@ -7,7 +7,7 @@ Ce dépôt contient l'éditeur qui permet aux auteurs de créer des **packs** d'
 - `docs/cahier-des-charges.md` : catalogue des 41 composants, cahier des charges, décisions, questions ouvertes et lots. **À lire avant toute tâche.** En cas de doute, ce document l'emporte sur ce fichier.
 - `docs/cahier-des-charges-hub-expeditions.md` : évolutions hub, expéditions et campagne (lots 6 à 11, catalogue porté à 50 composants). Complète le premier cahier des charges sans rien en retirer.
 - `docs/cahier-des-charges-fiche-joueur.md` : éléments du joueur déclarés par l'auteur (lot 12), pour que chaque campagne ait sa propre fiche. Le lot est dans l'éditeur en entier : éléments simples (12a), groupes et emplacements (12b), reste de l'univers (12c). Catalogue porté à 52 composants.
-- `docs/cahier-des-charges-univers.md` : création et gestion des univers (lot 13) : fiche vide, textes à adapter, page témoin, apparence, page des univers. Pas encore dans l'éditeur.
+- `docs/cahier-des-charges-univers.md` : création et gestion des univers (lot 13) : fiche vide, textes à adapter, page témoin, apparence, page des univers. Dans l'éditeur : le lot 13a (fiche vide, textes à adapter, page témoin) ; 13b et 13c restent à faire.
 - `docs/prototype/creuxval.html` : prototype jouable du pack 1, « Le chant sous Creuxval ». C'est la **référence visuelle** : polices, couleurs et styles des composants en sont repris. C'est aussi le **test de réception** : chaque lot se termine quand l'éditeur reproduit une partie plus grande de ce pack à l'identique.
 - `docs/prototype/campagne.html` : prototype jouable de la campagne (Creuxval, le hub de Salicorne, les expéditions du Gué-Noir et des Varlet). Référence visuelle et test de réception des lots 6 à 10.
 

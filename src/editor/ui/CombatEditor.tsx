@@ -9,7 +9,7 @@ import type { ComponentChildren } from 'preact';
 import { combatFollowsText, enemyOf, optionsBefore, parseRange, proposeCombat } from '../../model/balance';
 import { optionName } from '../../model/effects';
 import { elementChoices, elementName, groupLife, lifeOf, testable } from '../../model/player';
-import { ElementSelect } from './ElementSelect';
+import { DeclareElement, ElementSelect } from './ElementSelect';
 import type { BlockOf, EnemyCombat, FightLink, IntentEffect, Pack, ResultRow } from '../../model/types';
 import { toPlain } from '../../model/richtext';
 import * as actions from '../actions';
@@ -144,6 +144,7 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
         </p>
       )}
       <CombatWhen block={block} pack={pack} />
+      {!stats.length && <DeclareElement>La fiche du joueur n'a encore rien qui serve à attaquer.</DeclareElement>}
       {!combat ? (
         <p>
           <button type="button" class="small" disabled={!stats.length} onClick={() => setCombat({ stat: stats[0].id, ...(life || !hurt ? {} : { life: hurt.id }), threshold: 7, damage: 2, variant: null, preparation: null }, 'add')}>
@@ -176,6 +177,8 @@ export function CombatEditor({ block, pack }: { block: BlockOf<'enemy'>; pack: P
               none={life ? `${life.name} (défaite à 0)` : "rien : aucune jauge n'a « Défaite à 0 »"}
             />
           </Row>
+
+          {!lives.length && <DeclareElement>La fiche du joueur n'a encore rien que les coups puissent faire perdre.</DeclareElement>}
 
           <h4>Variante</h4>
           <Row>

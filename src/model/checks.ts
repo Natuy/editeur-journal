@@ -489,7 +489,7 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
     const element = findElement(data, id);
     const what = how === 'test' ? 'Une balise de test' : how === 'attack' ? "L'attaque du combat" : 'Un effet';
     if (!element) {
-      if (how !== 'effect') add('error', `${what} vise un élément supprimé de la fiche du joueur.`, sheet, faceIndex, top, block);
+      if (how !== 'effect') add('error', id ? `${what} vise un élément supprimé de la fiche du joueur.` : `${what} ne dit pas quel élément du joueur elle utilise : choisis-le (panneau « Éléments du joueur » pour en déclarer un).`, sheet, faceIndex, top, block);
       return;
     }
     if (how !== 'effect' && !element.test) add('error', `${what} vise « ${element.name} », qui ne sert pas aux tests (panneau « Éléments du joueur »).`, sheet, faceIndex, top, block);

@@ -5,7 +5,7 @@
  * of the faces and the night rows a new pack starts with. Those of
  * Creuxval are the defaults: a pack that names no universe belongs to it.
  */
-import type { Look, NightRow, PackData, Universe, Words } from './types';
+import type { Look, NightRow, PackData, Universe, UniverseOrigin, Words } from './types';
 
 /** Id of the first universe: that of every pack and game made before universes. */
 export const CREUXVAL = 'creuxval';
@@ -140,7 +140,8 @@ const COLOR = /^#[0-9a-f]{6}$/i;
 export function completeUniverse(saved: unknown): Universe {
   const base = defaultUniverse();
   if (!saved || typeof saved !== 'object') return base;
-  const u = saved as { id?: unknown; name?: unknown; words?: Record<string, unknown>; look?: { colors?: Record<string, unknown>; font?: unknown }; nightRows?: unknown };
+  const u = saved as { id?: unknown; name?: unknown; words?: Record<string, unknown>; look?: { colors?: Record<string, unknown>; font?: unknown }; nightRows?: unknown; origin?: unknown; kept?: unknown };
+  const origin = readOrigin(u.origin);
   const pick = <T extends object>(defaults: T, values: Record<string, unknown> | undefined, valid: (v: string) => boolean): T =>
     Object.fromEntries(Object.entries(defaults).map(([k, d]) => [k, typeof values?.[k] === 'string' && valid(values[k] as string) ? values[k] : d])) as T;
   return {
@@ -149,6 +150,20 @@ export function completeUniverse(saved: unknown): Universe {
     words: pick(base.words, u.words, () => true),
     look: { colors: pick(base.look.colors, u.look?.colors, (v) => COLOR.test(v)), font: isFont(u.look?.font) ? u.look!.font : base.look.font },
     nightRows: Array.isArray(u.nightRows) ? (u.nightRows as NightRow[]) : base.nightRows,
+    ...(origin ? { origin } : {}),
+    ...(Array.isArray(u.kept) ? { kept: u.kept.filter((k): k is string => typeof k === 'string') } : {}),
+  };
+}
+
+function readOrigin(saved: unknown): UniverseOrigin | undefined {
+  const o = saved as Partial<Extract<UniverseOrigin, { kind: 'copy' }>> | { kind: 'blank' } | null | undefined;
+  if (o?.kind === 'blank') return { kind: 'blank' };
+  if (o?.kind !== 'copy') return undefined;
+  return {
+    kind: 'copy',
+    name: typeof o.name === 'string' ? o.name : '',
+    texts: Array.isArray(o.texts) ? o.texts.filter((t) => typeof t === 'string') : [],
+    elements: Array.isArray(o.elements) ? o.elements.filter((e) => typeof e?.name === 'string').map((e) => ({ name: e.name, words: typeof e.words === 'string' ? e.words : '', test: !!e.test })) : [],
   };
 }
 

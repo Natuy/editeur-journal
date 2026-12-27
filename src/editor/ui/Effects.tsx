@@ -11,7 +11,7 @@ import { EFFECT_VERBS, type Block, type BlockOf, type Effect, type EffectTargetK
 import * as actions from '../actions';
 import { campaignIndexOf, useStore } from '../store';
 import { CombatEditor, FightLinkSelect } from './CombatEditor';
-import { WhoSelect } from './ElementSelect';
+import { DeclareElement, WhoSelect } from './ElementSelect';
 
 /** An element of a group is listed once, « au choix »: a second menu says who. */
 const listedKey = (t: Effect['target']) => targetKey(whoOf(t.id) ? { ...t, id: aimAt(t.id, 'any') } : t);
@@ -121,6 +121,7 @@ function EffectList(props: { effects: Effect[]; blockId: string; pack: Pack; set
         Ajouter un effet
       </button>
       {targets.length === 0 && <p class="muted small">Déclare d'abord des éléments dans « Données du pack ».</p>}
+      {!pack.data.player.some((e) => !e.absent) && <DeclareElement>La fiche du joueur est vide : aucun effet ne peut encore la changer.</DeclareElement>}
     </>
   );
 }

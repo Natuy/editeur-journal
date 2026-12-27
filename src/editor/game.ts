@@ -3,7 +3,7 @@
  * whenever the character flap, the creation sheet or the player elements held by the current pack change (edit, undo,
  * redo), exported and imported as its own file.
  */
-import { defaultCharacterFlap, defaultCreationSheet, GAME_NOTE, gameOf, getGame, isOldGame, parseGame, publishEchoes, serializeGame, setGame, type Game } from '../model/game';
+import { blankCharacterFlap, blankCreationSheet, defaultCharacterFlap, defaultCreationSheet, GAME_NOTE, gameOf, getGame, isOldGame, parseGame, publishEchoes, serializeGame, setGame, type Game } from '../model/game';
 import { apply, insertBlockAt, notify, selectBlock, showView } from './actions';
 import { addToLibrary, blockItem, defeatItem, instantiate, instantiateDefeat, type LibraryItem } from '../model/library';
 import * as ops from '../model/pack';
@@ -100,10 +100,13 @@ export function publishedEchoes(): Game['echoes'] {
   return getGame().echoes.filter((e) => e.pack !== title);
 }
 
+/** A universe that started empty goes back to its empty sheets, not to those of Creuxval. */
+const startedBlank = () => pack().data.universe.origin?.kind === 'blank';
+
 /** Puts back the default character flap (undoable; saved in the game like any edit). */
 export function resetCharacterFlap(): void {
   const old = pack().characterFlap;
-  const flap = defaultCharacterFlap();
+  const flap = startedBlank() ? blankCharacterFlap() : defaultCharacterFlap();
   // Without what the sheet of this game does not have: its own elements are put back from the panel.
   flap.faces[0].blocks = withoutMissing(flap.faces[0].blocks, pack().data);
   // Same sheet and face ids: the view and the overflow measure stay on it.
@@ -116,7 +119,7 @@ export function resetCharacterFlap(): void {
 /** Puts back the default creation sheet (undoable). */
 export function resetCreationSheet(): void {
   const old = pack().creationSheet;
-  const sheet = { ...defaultCreationSheet(), id: old.id };
+  const sheet = { ...(startedBlank() ? blankCreationSheet() : defaultCreationSheet()), id: old.id };
   sheet.faces.forEach((f, i) => (f.id = old.faces[i]?.id ?? f.id));
   apply({ ...pack(), creationSheet: sheet }, 'game:reset-creation');
   notify('Feuille de création rétablie.');

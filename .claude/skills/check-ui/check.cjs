@@ -125,7 +125,7 @@ async function walk(browser, formatName) {
   const listen = (p) => {
     p.on('pageerror', (e) => report('error', `erreur JavaScript : ${e.message}`));
     p.on('console', (m) => m.type() === 'error' && report('error', `console : ${m.text()}`));
-    p.on('dialog', (d) => void d.accept());
+    p.on('dialog', (d) => void d.accept(d.type() === 'prompt' ? 'Copie' : undefined));
   };
   const page = await context.newPage();
   listen(page);
@@ -253,6 +253,12 @@ async function walk(browser, formatName) {
       await page.locator('.panel summary', { hasText: 'Mots imprimés' }).click();
       await page.locator('.panel summary', { hasText: 'Nuit' }).click();
       await screen('univers, mots et nuit');
+      // A copy has texts to adapt; the undo brings the universe of the example back.
+      await page.locator('.panel button', { hasText: 'Copier en un nouvel univers' }).click();
+      await page.locator('.leftovers summary').click();
+      await page.locator('.leftovers summary').scrollIntoViewIfNeeded();
+      await screen('univers, à adapter');
+      await page.locator('.toolbar button[title^="Annuler"]').click();
     });
     await step('fiche du pack', async () => {
       await pane('Pack');

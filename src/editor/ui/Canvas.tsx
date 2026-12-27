@@ -56,7 +56,7 @@ export function useRenderContext(selectedId?: string): RenderContextValue {
 }
 
 /** Width of an element's content box, px, kept up to date. */
-function useWidth(ref: { current: HTMLElement | null }): number {
+export function useWidth(ref: { current: HTMLElement | null }): number {
   const [width, setWidth] = useState(0);
   useEffect(() => {
     const el = ref.current;

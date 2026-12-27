@@ -381,20 +381,23 @@ export function freeName(taken: { name: string }[], name: string): string {
 /**
  * A component or a skeleton written for Creuxval's sheet, made for the sheet
  * of this pack: its tests and its attack point to elements that exist, its
- * costs too. What has no equivalent is left out of the declarations, and
- * the check « élément supprimé » leads to the tests that must be rewritten.
+ * costs too. What has no equivalent is left out of the declarations. On a
+ * sheet where nothing can be tested, a test points to nothing (« Test ? »):
+ * the checks ask the author to choose.
  */
-export function adaptToPlayer(blocks: Block[], data: Holder): Block[] {
+export function adaptToPlayer(blocks: Block[], holder: Holder): Block[] {
+  // What the pack still uses of another sheet is not offered to a new component.
+  const data: Holder = { player: holder.player.filter((e) => !e.absent) };
   const has = (id: string) => !!findElement(data, id);
   const stats = testable(data);
   const life = lifeOf(data) ?? elementChoices(data).find((e) => e.aim && e.kind === 'gauge');
   const burden = data.player.find(isBurden);
   const order = Object.values(LEGACY_STATS);
-  const statOf = (id: string) => (has(id) || !stats.length ? id : stats[Math.max(0, order.indexOf(id)) % stats.length].id);
+  const statOf = (id: string) => (has(id) ? id : !stats.length ? '' : stats[Math.max(0, order.indexOf(id)) % stats.length].id);
   const unit = (e: PlayerElement) => writtenForms(e)[1] ?? e.name;
   const say = (value: string): string => {
     let out = value;
-    for (const [name, id] of Object.entries(LEGACY_STATS)) if (!has(id) && stats.length) out = out.replace(`2d6 + ${name} `, `2d6 + ${elementName(statOf(id), data)} `);
+    for (const [name, id] of Object.entries(LEGACY_STATS)) if (!has(id)) out = out.replace(`2d6 + ${name} `, stats.length ? `2d6 + ${elementName(statOf(id), data)} ` : '2d6 ');
     if (!has('game:pv') && life) out = out.replace(/([Pp]erds \d+) PV/g, `$1 ${unit(life)}`);
     if (!has('game:fatigue') && burden) out = out.replace(/(\+\d+) fatigue/g, `$1 ${unit(burden)}`);
     else if (!has('game:fatigue') && life) out = out.replace(/([Pp])rends \+(\d+) fatigue/g, `$1erds $2 ${unit(life)}`).replace(/\+(\d+) fatigue/g, `perds $1 ${unit(life)}`);

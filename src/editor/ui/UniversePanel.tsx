@@ -5,7 +5,7 @@
  */
 import { useRef } from 'preact/hooks';
 import { NIGHT_ROW_FIELDS } from '../../model/catalog';
-import { getGame, knownGames, newGame } from '../../model/game';
+import { blankGame, getGame, knownGames, newGame } from '../../model/game';
 import type { Look, Pack, Universe, Words } from '../../model/types';
 import { COLOR_GROUPS, CREUXVAL, DEFAULT_COLORS, DEFAULT_WORDS, FONTS, poorContrasts, WORD_GROUPS, type FontId } from '../../model/universe';
 import * as actions from '../actions';
@@ -13,6 +13,8 @@ import { exportGame, importGame } from '../game';
 import { useStore } from '../store';
 import { enterUniverse, removeUniverse } from '../universe';
 import { ListField, TextField } from './Fields';
+import { Leftovers } from './Leftovers';
+import { UniverseSample } from './UniverseSample';
 
 type Change = (patch: Partial<Universe>, field: string) => void;
 
@@ -69,7 +71,7 @@ function LookFields({ look, onChange }: { look: Look; onChange: Change }) {
 
 function WordFields({ words, onChange }: { words: Words; onChange: Change }) {
   return (
-    <details class="data-section">
+    <details class="data-section" id="universe-words">
       <summary>Mots imprimés</summary>
       <p class="muted small">
         Ceux que l'éditeur écrit tout seul sur les pages. Un mot laissé vide reprend celui d'origine. Les textes que tu as écrits ne changent pas.
@@ -109,6 +111,10 @@ export function UniversePanel({ pack }: { pack: Pack }) {
     const name = prompt(`Nom du nouvel univers (une copie de « ${universe.name} ») :`, '')?.trim();
     if (name) enterUniverse(newGame(name));
   };
+  const startBlank = () => {
+    const name = prompt(`Nom du nouvel univers, vide. ${what} y passe et quitte la fiche du joueur de « ${universe.name} » :`, '')?.trim();
+    if (name) enterUniverse(blankGame(name));
+  };
 
   return (
     <section class="panel" aria-label="Univers">
@@ -147,10 +153,12 @@ export function UniversePanel({ pack }: { pack: Pack }) {
       )}
       {!foreign && (
         <>
+          <UniverseSample data={pack.data} />
           <TextField label="Nom de l'univers" value={universe.name} onChange={(v) => change({ name: v }, 'name')} />
+          <Leftovers pack={pack} />
           <LookFields look={universe.look} onChange={change} />
           <WordFields words={universe.words} onChange={change} />
-          <details class="data-section">
+          <details class="data-section" id="universe-night">
             <summary>
               Nuit d'un nouveau pack <small>{universe.nightRows.length} lignes</small>
             </summary>
@@ -172,9 +180,14 @@ export function UniversePanel({ pack }: { pack: Pack }) {
       )}
       <div class="panel-actions">
         {!foreign && (
-          <button type="button" class="small" title="Copier cet univers sous un autre nom, et y passer" onClick={copy}>
-            Copier en un nouvel univers…
-          </button>
+          <>
+            <button type="button" class="small" title="Copier cet univers sous un autre nom, et y passer" onClick={copy}>
+              Copier en un nouvel univers…
+            </button>
+            <button type="button" class="small" title="Créer un univers sans élément du joueur, et y passer" onClick={startBlank}>
+              Nouvel univers vide…
+            </button>
+          </>
         )}
         <button type="button" class="small" onClick={exportGame}>
           Exporter le fichier du jeu

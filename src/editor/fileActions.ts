@@ -2,7 +2,7 @@
 import { webExporter } from '../export/web';
 import { refreshCrossRefs } from '../model/campaign';
 import { FILE_VERSION, keepCitedOutcomes } from '../model/file';
-import { getGame, newGame } from '../model/game';
+import { blankGame, getGame, newGame } from '../model/game';
 import { CREUXVAL } from '../model/universe';
 import { createPack, PACK_TYPE_LABELS } from '../model/pack';
 import type { PackType } from '../model/types';
@@ -47,16 +47,18 @@ export function openCampaign(c: files.LoadedCampaign, folder?: FileSystemDirecto
   if (migrated) setState({ dirty: true });
 }
 
-/** A new pack in a universe (the current one by default); `newUniverse`: one to create first, as a copy of it. */
-export function newPack(type: PackType = 'linear', universeId?: string, newUniverse?: string): void {
+/** A new pack in a universe (the current one by default); `newUniverse`: the name of one to create first, as a copy of it or empty. */
+export function newPack(type: PackType = 'linear', universeId?: string, newUniverse?: string, blank = false): void {
   if (!confirmDiscard()) return;
   if (universeId) useUniverse(universeId);
-  if (newUniverse) store(newGame(newUniverse));
+  if (newUniverse) store(blank ? blankGame(newUniverse) : newGame(newUniverse));
   loadPack(createPack(type), new Map());
   const { name } = getGame().universe;
   notify(
     newUniverse
-      ? `Univers « ${name} » créé, avec un premier pack. Change son nom, ses mots et ses couleurs dans « Univers », en bas de l'arborescence.`
+      ? blank
+        ? `Univers « ${name} » créé vide, avec un premier pack. Commence par déclarer ses « Éléments du joueur », en bas de l'arborescence.`
+        : `Univers « ${name} » créé, avec un premier pack. « Univers », en bas de l'arborescence, liste ce qui reste à adapter.`
       : `Nouveau pack créé dans l'univers « ${name} » : ${PACK_TYPE_LABELS[type].toLowerCase()}.`,
   );
 }

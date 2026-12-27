@@ -8,6 +8,7 @@
  * storage in the editor). This module holds the current game, read by the
  * pack model when a pack is created or opened.
  */
+import { originOf } from './adapt';
 import { createBlock, createSheet, newId } from './pack';
 import { rich, text, toPlain } from './richtext';
 import type { LibraryItem } from './library';
@@ -158,6 +159,23 @@ export function defaultCreationSheet(): Sheet {
   return sheet;
 }
 
+/** Character flap of an empty universe: room for notes, until the author declares elements. */
+export function blankCharacterFlap(): Sheet {
+  const sheet = createSheet('characterFlap', 'characterFlap');
+  sheet.faces[0].blocks = [createBlock('sectionTitle', { text: 'Notes' }), createBlock('freeText', { placeholder: 'Souvenirs utiles…', lines: 6 })];
+  return sheet;
+}
+
+/** Creation sheet of an empty universe: how a roll works, the same in every universe. */
+export function blankCreationSheet(): Sheet {
+  const sheet = createSheet('single', 'creation');
+  sheet.faces[0].blocks = [
+    createBlock('pageTitle', { text: 'Avant de partir' }),
+    createBlock('rulesBox', { rules: [{ term: text('Le jet'), text: text('lance 2d6 et ajoute le bonus demandé. Tu réussis si le total atteint le seuil indiqué.') }] }),
+  ];
+  return sheet;
+}
+
 export function defaultGame(): Game {
   return { universe: defaultUniverse(), player: defaultPlayer(), characterFlap: defaultCharacterFlap(), creationSheet: defaultCreationSheet(), echoes: [], library: [] };
 }
@@ -203,7 +221,20 @@ export function knownGames(): Game[] {
 /** A universe that starts as a copy of another: its own id, and no published echo yet. */
 export function newGame(name: string, from: Game = getGame()): Game {
   const copy = structuredClone(from);
-  return { ...copy, universe: { ...copy.universe, id: newId(), name }, echoes: [] };
+  const { kept: _kept, ...universe } = copy.universe;
+  return { ...copy, universe: { ...universe, id: newId(), name, origin: originOf(from) }, echoes: [] };
+}
+
+/** An empty universe: no element, no night; only its words and look are those of Creuxval. */
+export function blankGame(name: string): Game {
+  return {
+    universe: { ...defaultUniverse(), id: newId(), name, nightRows: [], origin: { kind: 'blank' } },
+    player: [],
+    characterFlap: blankCharacterFlap(),
+    creationSheet: blankCreationSheet(),
+    echoes: [],
+    library: [],
+  };
 }
 
 /** A copy of the game's character flap, to hold in a pack being edited. */

@@ -616,7 +616,16 @@ export interface Universe {
   look: Look;
   /** Night rows a new pack starts with. */
   nightRows: NightRow[];
+  /** How it was made: from nothing, or from another universe. Unknown for those made before lot 13. */
+  origin?: UniverseOrigin;
+  /** « Garder tel quel »: what the author set aside in the list « À adapter » (see adapt.ts). */
+  kept?: string[];
 }
+
+export type UniverseOrigin =
+  | { kind: 'blank' }
+  /** `texts`: those of the common sheets and of the night, as they were copied; `elements`: how its sheet was named. */
+  | { kind: 'copy'; name: string; texts: string[]; elements: Pick<PlayerElement, 'name' | 'words' | 'test'>[] };
 
 export interface PackData {
   /** The universe: a copy of the game's; its file keeps only what tells it from Creuxval's. */
