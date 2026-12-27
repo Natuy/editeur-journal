@@ -3,15 +3,17 @@
  * whenever the character flap, the creation sheet or the player elements held by the current pack change (edit, undo,
  * redo), exported and imported as its own file.
  */
-import { blankCharacterFlap, blankCreationSheet, defaultCharacterFlap, defaultCreationSheet, GAME_NOTE, gameOf, getGame, isOldGame, parseGame, publishEchoes, serializeGame, setGame, type Game } from '../model/game';
+import { blankCharacterFlap, blankCreationSheet, defaultCharacterFlap, defaultCreationSheet, GAME_FILE_NAME, GAME_NOTE, gameOf, getGame, isOldGame, knownGames, parseGame, parseGames, publishEchoes, serializeGame, serializeGames, setGame, type Game } from '../model/game';
 import { apply, insertBlockAt, notify, selectBlock, showView } from './actions';
 import { addToLibrary, blockItem, defeatItem, instantiate, instantiateDefeat, type LibraryItem } from '../model/library';
 import * as ops from '../model/pack';
 import { withoutMissing } from '../model/player';
 import type { InsertPosition } from '../model/pack';
+import { CREUXVAL } from '../model/universe';
 import { sharePlayer } from './campaign';
 import { download } from './files';
-import { enterUniverse, keep, KEY, loadUniverses, store } from './universe';
+import { enterUniverse, KEY, loadUniverses, receiveUniverse, store } from './universe';
+import { noteCopy } from './universeSaves';
 import { getState, pack, setState, subscribe } from './store';
 
 /** Loads the saved game, if any, and the other universes this browser keeps. Call before restoring or opening a pack. Returns what its migration tells the author. */
@@ -28,11 +30,6 @@ export function loadSavedGame(): string {
     // A damaged saved game is ignored: the default one is used.
   }
   return '';
-}
-
-/** Takes the game file of an opened campaign as the current game. Call before showing its packs. */
-export function adoptGame(game: Game): void {
-  store(game);
 }
 
 /** Saves the common sheets each time the pack's copy of them changes. */
@@ -56,27 +53,72 @@ export function startGameSave(): void {
   });
 }
 
-export function exportGame(): void {
-  download(new Blob([serializeGame(getGame())], { type: 'application/json' }), 'jeu.json');
-  notify('Fichier du jeu exporté (univers, éléments du joueur, rabat personnage, feuille de création et échos publiés).');
+/** « jeu-le-convoi.json »; « jeu.json » for Creuxval, as before universes. */
+function gameFileName(game: Game): string {
+  const slug = game.universe.name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\w]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase();
+  return game.universe.id === CREUXVAL || !slug ? GAME_FILE_NAME : `jeu-${slug}.json`;
 }
 
-export async function importGame(list: FileList | null): Promise<void> {
+export function exportGame(game: Game = getGame()): void {
+  const name = gameFileName(game);
+  download(new Blob([serializeGame(game)], { type: 'application/json' }), name);
+  noteCopy(game, { where: 'file', label: name });
+  notify(`Fichier du jeu de « ${game.universe.name} » exporté (univers, éléments du joueur, rabat personnage, feuille de création et échos publiés).`);
+}
+
+const ALL_FILE_NAME = 'mes-univers.json';
+
+/** Every universe of the browser in one file. */
+export function exportAllGames(): void {
+  const games = knownGames();
+  download(new Blob([serializeGames(games)], { type: 'application/json' }), ALL_FILE_NAME);
+  for (const g of games) noteCopy(g, { where: 'file', label: ALL_FILE_NAME });
+  notify(`${games.length} univers exportés dans un seul fichier, « ${ALL_FILE_NAME} ». Les packs n'y sont pas.`);
+}
+
+/** Imports a game file, or that of « Tout exporter »: a version the browser already has is replaced only if the author says so. */
+export async function importGame(list: FileList | File[] | null): Promise<void> {
   const file = list?.[0];
   if (!file) return;
   try {
     const json = await file.text();
-    const game = parseGame(json);
+    const games = parseGames(json);
     const note = isOldGame(json) ? ` ${GAME_NOTE}` : '';
-    const { id, name } = game.universe;
-    const own = pack().data.universe;
-    const { campaign } = getState();
-    if (id !== own.id && !confirm(`Ce fichier est celui de l'univers « ${name} ».\n\nOK : ${campaign ? 'la campagne ouverte' : 'le pack ouvert'} quitte « ${own.name} » pour « ${name} ».\nAnnuler : « ${name} » est seulement ajouté aux univers de l'éditeur.`)) {
-      keep(game);
-      notify(`Univers « ${name} » ajouté : tu peux y créer un pack.${note}`);
+    const read = (game: Game) => noteCopy(game, { where: 'file', label: file.name, read: true });
+    if (games.length !== 1) {
+      let kept = 0;
+      for (const game of games) {
+        const received = await receiveUniverse(game);
+        if (received && received.answer !== 'mine') kept++;
+        if (received && received.answer !== 'mine' && received.answer !== 'both') read(game);
+      }
+      notify(`${kept} univers importé${kept > 1 ? 's' : ''} sur ${games.length}.`);
       return;
     }
-    enterUniverse(game);
+    const received = await receiveUniverse(games[0]);
+    if (!received) return;
+    const { game, answer } = received;
+    const { id, name } = game.universe;
+    if (answer === 'mine') {
+      notify(`Ta version de « ${name} » est gardée : rien n'a été importé.`);
+      return;
+    }
+    if (answer !== 'both') read(game);
+    const own = pack().data.universe;
+    const { campaign } = getState();
+    if (id !== own.id) {
+      const enter = answer !== 'both' && confirm(`Univers « ${name} » ajouté.\n\nOK : ${campaign ? 'la campagne ouverte' : 'le pack ouvert'} quitte « ${own.name} » pour « ${name} ».\nAnnuler : rien ne change dans ${campaign ? 'la campagne ouverte' : 'le pack ouvert'}.`);
+      if (!enter) {
+        notify(`Univers « ${name} » ajouté : tu peux y créer un pack.${note}`);
+        return;
+      }
+      enterUniverse(game);
+    }
     notify(`Fichier du jeu importé.${note}`);
   } catch (e) {
     notify(e instanceof Error ? e.message : String(e), 'error');

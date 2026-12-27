@@ -2,7 +2,8 @@
  * Online storage: a GitHub repository of the author, read and written from
  * the browser through GitHub's REST API. The repository holds the same
  * folders as the author's machine: one per pack (pack.json + images/), or
- * one per campaign (jeu.json + one sub-folder per pack).
+ * one per campaign (jeu.json + one sub-folder per pack), or one per universe
+ * saved by itself (jeu.json alone).
  *
  * A save is a single commit, so a cut in the middle never leaves a pack half
  * saved, and it is refused when the folder changed online since it was read.
@@ -10,6 +11,7 @@
  * This module knows neither the editor state nor its interface.
  */
 import { PACK_FILE_NAME } from '../model/file';
+import { GAME_FILE_NAME } from '../model/game';
 
 const API = 'https://api.github.com';
 const SETTINGS_KEY = 'editeur-journal/github';
@@ -170,13 +172,13 @@ export async function readSnapshot(s: GitHubSettings): Promise<Snapshot> {
 
 /** What can be opened in the repository. */
 export interface OnlineProject {
-  kind: 'pack' | 'campaign';
+  kind: 'pack' | 'campaign' | 'universe';
   dir: string;
   /** Campaign only: the sub-folder of every pack. */
   packs: string[];
 }
 
-/** A folder with a pack.json is a pack; a folder whose sub-folders have one is a campaign. */
+/** A folder with a pack.json is a pack; a folder whose sub-folders have one is a campaign; one with a game file and no pack is a universe. */
 export function listProjects(snapshot: Pick<Snapshot, 'files'>): OnlineProject[] {
   const dirs = [...snapshot.files.keys()].filter((p) => p.endsWith(`/${PACK_FILE_NAME}`)).map((p) => p.slice(0, -PACK_FILE_NAME.length - 1));
   const projects = new Map<string, OnlineProject>();
@@ -193,6 +195,10 @@ export function listProjects(snapshot: Pick<Snapshot, 'files'>): OnlineProject[]
     if (known?.kind === 'pack') continue; // as on disk, the folder's own pack.json comes first
     if (known) known.packs.push(dir.slice(cut + 1));
     else projects.set(parent, { kind: 'campaign', dir: parent, packs: [dir.slice(cut + 1)] });
+  }
+  for (const path of snapshot.files.keys()) {
+    const dir = path.slice(0, -GAME_FILE_NAME.length - 1);
+    if (path === `${dir}/${GAME_FILE_NAME}` && !projects.has(dir)) projects.set(dir, { kind: 'universe', dir, packs: [] });
   }
   return [...projects.values()].sort((a, b) => a.dir.localeCompare(b.dir, 'fr'));
 }

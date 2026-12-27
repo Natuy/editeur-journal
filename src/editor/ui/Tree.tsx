@@ -133,7 +133,7 @@ export function Tree() {
       <details class="tree-tools" open={toolsOpen} onToggle={(e) => actions.setToolsOpen((e.currentTarget as HTMLDetailsElement).open)}>
         <summary>
           Outils
-          {page && page !== 'play' && <small> · {TOOLS.find((t) => t.page === page)?.label}</small>}
+          {page && page !== 'play' && page !== 'universes' && <small> · {TOOLS.find((t) => t.page === page)?.label}</small>}
         </summary>
         <div class="tree-pages">
           {TOOLS.map((t) => (
@@ -209,7 +209,7 @@ export function Tree() {
       <FlapButton sheet={pack.questFlap} label="Rabat quêtes" />
       <section class="tree-common" aria-label="Commun à tous les packs">
         <h3 class="tree-group-head">Commun à tous les packs</h3>
-        <button type="button" class={`tree-data${dataPanel === 'universe' && !selected && !page ? ' current' : ''}`} onClick={actions.showUniverse}>
+        <button type="button" class={`tree-data${(dataPanel === 'universe' && !selected && !page) || page === 'universes' ? ' current' : ''}`} onClick={actions.showUniverse}>
           Univers
           <small>{pack.data.universe.name}</small>
         </button>

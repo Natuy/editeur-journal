@@ -7,11 +7,11 @@ import { useRef } from 'preact/hooks';
 import { NIGHT_ROW_FIELDS } from '../../model/catalog';
 import { blankGame, getGame, knownGames, newGame } from '../../model/game';
 import type { Look, Pack, Universe, Words } from '../../model/types';
-import { COLOR_GROUPS, CREUXVAL, DEFAULT_COLORS, DEFAULT_WORDS, FONTS, poorContrasts, WORD_GROUPS, type FontId } from '../../model/universe';
+import { COLOR_GROUPS, DEFAULT_COLORS, DEFAULT_WORDS, FONTS, poorContrasts, WORD_GROUPS, type FontId } from '../../model/universe';
 import * as actions from '../actions';
 import { exportGame, importGame } from '../game';
 import { useStore } from '../store';
-import { enterUniverse, removeUniverse } from '../universe';
+import { enterUniverse } from '../universe';
 import { ListField, TextField } from './Fields';
 import { Leftovers } from './Leftovers';
 import { UniverseSample } from './UniverseSample';
@@ -100,7 +100,6 @@ export function UniversePanel({ pack }: { pack: Pack }) {
   const foreign = universe.id !== getGame().universe.id;
   const what = campaign ? 'Cette campagne' : 'Ce pack';
   const change: Change = (patch, field) => actions.updateUniverse(patch, field);
-  const others = games.filter((g) => g.universe.id !== getGame().universe.id && g.universe.id !== CREUXVAL);
 
   const go = (id: string) => {
     const game = games.find((g) => g.universe.id === id);
@@ -179,6 +178,9 @@ export function UniversePanel({ pack }: { pack: Pack }) {
         </>
       )}
       <div class="panel-actions">
+        <button type="button" class="small" title="Tous ceux de ce navigateur, et leurs sauvegardes" onClick={() => actions.showPage('universes')}>
+          Mes univers
+        </button>
         {!foreign && (
           <>
             <button type="button" class="small" title="Copier cet univers sous un autre nom, et y passer" onClick={copy}>
@@ -189,7 +191,7 @@ export function UniversePanel({ pack }: { pack: Pack }) {
             </button>
           </>
         )}
-        <button type="button" class="small" onClick={exportGame}>
+        <button type="button" class="small" onClick={() => exportGame()}>
           Exporter le fichier du jeu
         </button>
         <button type="button" class="small" onClick={() => gameInput.current?.click()}>
@@ -206,27 +208,6 @@ export function UniversePanel({ pack }: { pack: Pack }) {
           }}
         />
       </div>
-      {others.length > 0 && (
-        <>
-          <h3>Autres univers de ce navigateur</h3>
-          <ul class="universe-list">
-            {others.map((g) => (
-              <li key={g.universe.id}>
-                {g.universe.name || 'Sans nom'}
-                <button
-                  type="button"
-                  class="small"
-                  onClick={() => {
-                    if (confirm(`Oublier l'univers « ${g.universe.name} » dans ce navigateur ? Sa fiche du joueur, ses mots et ses couleurs seront perdus si tu n'as pas son fichier du jeu (jeu.json).`)) removeUniverse(g.universe.id);
-                  }}
-                >
-                  Oublier
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </section>
   );
 }

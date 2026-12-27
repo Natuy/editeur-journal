@@ -193,7 +193,11 @@ export function Toolbar() {
             Importer un fichier…
           </Item>
           <hr />
-          <Item onClick={() => void online.openOnline()} title="Ouvrir un pack ou une campagne de ton dépôt GitHub">
+          <Item onClick={() => actions.showPage('universes')} title="Tous les univers de ce navigateur : les copier, les exporter, voir lesquels sont sauvegardés">
+            Mes univers
+          </Item>
+          <hr />
+          <Item onClick={() => void online.openOnline()} title="Ouvrir un pack, une campagne ou un univers de ton dépôt GitHub">
             Ouvrir en ligne (GitHub)…
           </Item>
           <hr />

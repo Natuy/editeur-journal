@@ -10,6 +10,7 @@ import { AddSheetDialogs } from './AddSheet';
 import { Canvas } from './Canvas';
 import { Inspector } from './Inspector';
 import { OnlineDialogs } from './Online';
+import { UniverseDialog } from './UniverseDialog';
 import { PackRender } from './PackRender';
 import { Palette } from './Palette';
 import { Toolbar } from './Toolbar';
@@ -94,7 +95,7 @@ function PaneTabs() {
   const page = useStore((s) => s.page);
   const tabs: { pane: Pane; label: string }[] = [
     { pane: 'tree', label: 'Pack' },
-    { pane: 'faces', label: TOOLS.find((t) => t.page === page)?.label ?? 'Faces' },
+    { pane: 'faces', label: page === 'universes' ? 'Mes univers' : (TOOLS.find((t) => t.page === page)?.label ?? 'Faces') },
     { pane: 'panel', label: 'Paramètres' },
   ];
   return (
@@ -166,6 +167,7 @@ export function App() {
         )}
         <Notice />
         <OnlineDialogs />
+        <UniverseDialog />
       <AddSheetDialogs />
       </div>
       <PackRender />

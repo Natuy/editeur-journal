@@ -2361,15 +2361,73 @@ button.primary {
 .leftover:hover span {
   text-decoration: underline;
 }
-.universe-list {
-  margin: 0;
+.universe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.universe-actions :is(button, select) {
+  min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ui-ink);
+}
+.universe-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
+  gap: 0.8rem;
+  margin: 1rem 0 0;
   padding: 0;
   list-style: none;
 }
-.universe-list li {
+.universe-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 0.5rem;
-  padding: 0.2rem 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+}
+.universe-card :is(h3, p) {
+  margin: 0;
+}
+.universe-card h3 small {
+  color: var(--ui-mute);
+  font-weight: 400;
+}
+.universe-card .universe-actions {
+  margin-top: auto;
+}
+.universe-swatches {
+  display: flex;
+  overflow: hidden;
+  height: 1.6rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+}
+.universe-swatches span {
+  flex: 1;
+}
+.universe-warning {
+  color: var(--ui-bad-ink);
+  font-weight: 700;
+}
+.dialog-choices {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+.dialog-choices button {
+  padding: 0.5rem 0.8rem;
+  text-align: start;
+}
+.dialog-choices small {
+  display: block;
+  color: var(--ui-mute);
+}
+.dialog h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
 }

@@ -19,7 +19,7 @@ import { setText, type TextEntry, type TextValue } from '../model/texts';
 import type { Block, BlockType, DataRef, Effect, FightLink, Pack, PackData, PackType, PlayerElement, PlayerElementKind, ReplacementCondition, SheetRole, TemplateId, Universe } from '../model/types';
 import type { DataKind } from '../model/data';
 import { revokeAll, type AssetMap } from './assets';
-import { campaignIndexOf, getState, pack, PANEL_WIDTH, saveLayout, setState, type Pane, type ViewRef } from './store';
+import { campaignIndexOf, getState, pack, PANEL_WIDTH, saveLayout, setState, type EditorState, type Pane, type ViewRef } from './store';
 
 let noticeId = 0;
 export function notify(text: string, kind: 'info' | 'error' = 'info'): void {
@@ -132,7 +132,7 @@ export function showFace(sheetId: string, faceIndex: number): void {
 }
 
 /** Carte des étapes, Contrôles or the test mode, in the centre. */
-export function showPage(page: 'map' | 'checks' | 'play' | 'landmarks' | 'text' | 'balance'): void {
+export function showPage(page: NonNullable<EditorState['page']>): void {
   setState({ page, selectedBlockId: undefined, inlineEdit: undefined, pane: 'faces' });
 }
 

@@ -268,7 +268,7 @@ function CharacterFlapPanel() {
         <button type="button" class="small" onClick={actions.showPlayer}>
           Éléments du joueur
         </button>
-        <button type="button" class="small" onClick={exportGame}>
+        <button type="button" class="small" onClick={() => exportGame()}>
           Exporter le fichier du jeu
         </button>
         <button type="button" class="small" onClick={() => gameInput.current?.click()}>

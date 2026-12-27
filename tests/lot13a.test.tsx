@@ -42,7 +42,8 @@ describe('An empty universe', () => {
     const game = blankGame('Le Convoi');
     expect([game.player, game.universe.nightRows, game.echoes, game.library]).toEqual([[], [], [], []]);
     expect(game.universe.words).toEqual(DEFAULT_WORDS);
-    expect(JSON.stringify([game.characterFlap, game.creationSheet])).not.toMatch(/game:|PV|torche|Force|fatigue/i);
+    // Without the ids, drawn at random: « …pv… » may turn up in one.
+    expect(JSON.stringify([game.characterFlap, game.creationSheet], (k, v) => (k === 'id' ? undefined : v))).not.toMatch(/game:|PV|torche|Force|fatigue/i);
     expect(JSON.stringify(game.creationSheet)).toContain('2d6');
     expect(parseGame(serializeGame(game))).toEqual(game);
   });
@@ -77,7 +78,7 @@ describe('An empty universe', () => {
     expect(current().data.player).toEqual([]);
     resetCharacterFlap();
     resetCreationSheet();
-    expect(JSON.stringify([current().characterFlap, current().creationSheet])).not.toMatch(/Points de vie|Fatigue|trait/);
+    expect(JSON.stringify([current().characterFlap, current().creationSheet], (k, v) => (k === 'id' ? undefined : v))).not.toMatch(/Points de vie|Fatigue|trait/);
   });
 
   it('once filled in, gives a short pack without any error', () => {
