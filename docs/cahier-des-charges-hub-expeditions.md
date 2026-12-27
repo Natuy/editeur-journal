@@ -215,6 +215,7 @@ Les lots 6 à 10 sont décrits tels qu’ils ont été définis ; le lot 11 en r
 | 10 · Outils de campagne | Nouveaux contrôles, carte des étapes d’un hub, graphe de campagne, équilibrage hub et campagne, mode test de campagne, export web de campagne | L’export web de la campagne se joue comme le prototype, et ses contrôles ne signalent aucune erreur | Lots 8 et 9 |
 | 11 · Échos et remplacements | États du hub fondus dans les échos, feuille de remplacement, retrait de l’Encart de lieu modifié et de l’ordre libre, migration, contrôles et mode test ; Salicorne, le Gué-Noir et les Varlet réécrits selon ces règles | Les trois packs sont reproduits à l’identique, un ancien pack s’ouvre sans perte, et les contrôles de la campagne ne signalent aucune erreur | Lot 10 |
 | 12 · Univers | Éléments du joueur, groupes et emplacements, puis reste de l’univers (nom, mots, apparence, lignes de nuit, choix de l’univers à la création d’un pack) | Découpé en 12a, 12b et 12c : voir `cahier-des-charges-fiche-joueur.md` | Essai papier du Jour 1 de Creuxval |
+| 13 · Créer et gérer ses univers | Fiche vide, textes à adapter, page témoin, apparence enrichie, page des univers | Découpé en 13a, 13b et 13c : voir `cahier-des-charges-univers.md` | Lot 12 |
 
 ## Questions ouvertes
 
