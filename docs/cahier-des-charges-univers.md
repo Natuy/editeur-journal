@@ -80,12 +80,12 @@ La page témoin n’appartient à aucun pack. Elle n’est ni enregistrée, ni i
 | Police | Alegreya et Barlow, plus une à l’ancienne, une machine à écrire et une ronde |
 | Cadres | Arrondis (Creuxval), droits, ou à coins coupés |
 | Cases à cocher | Carrées arrondies (Creuxval), carrées, ou rondes |
-| Logo | Une image facultative, à une place fixe de la couverture, au-dessus du numéro du pack |
+| Logo | Une image facultative, à une place fixe : sur la couverture, au-dessus du numéro du pack ; sur la feuille de création, en haut du recto, au-dessus du titre |
 
 - Les polices sont fournies avec l’éditeur, pour qu’une page se mesure pareil sur toutes les machines. Leur licence doit permettre l’impression et la vente. L’export web n’embarque que celles qui servent.
 - Les cadres et les cases gardent la même taille : changer leur forme ne doit rien faire déborder.
 - Les formes qui ont un sens dans le jeu ne changent pas : symboles d’encart, pastille d’étape, cases d’un compte à rebours.
-- Le logo est enregistré dans le fichier du jeu et suit l’univers en ligne, en campagne et dans l’export web. L’éditeur contrôle sa résolution, comme pour les illustrations. Sans logo, la couverture ne réserve aucune place.
+- Le logo est enregistré dans le fichier du jeu et suit l’univers en ligne, en campagne et dans l’export web. L’éditeur contrôle sa résolution, comme pour les illustrations. Sans logo, aucune place n’est réservée. Sur la feuille de création, il prend de la hauteur : le contrôle de débordement en tient compte.
 
 **Écart avec le premier cahier des charges.** Il dit que l’affichage d’un composant ne varie jamais. Il reste vrai à l’intérieur d’un univers : un composant s’affiche partout pareil, et l’auteur ne peut pas en changer un seul.
 
@@ -98,9 +98,13 @@ Une page *Univers* remplace la liste en bas du panneau. Elle montre chaque unive
 - **sa dernière sauvegarde hors du navigateur** : fichier exporté, dossier ou GitHub, avec la date ;
 - un avertissement s’il a changé depuis, ou s’il n’a jamais été sauvegardé.
 
-Pour chacun : créer un pack, copier, exporter, oublier. Pour tous : **tout exporter** en un seul fichier, et le réimporter.
+Pour chacun : créer un pack, copier, exporter, enregistrer en ligne, oublier. Pour tous : **tout exporter** en un seul fichier, et le réimporter.
 
 À l’import, si un univers existe déjà et diffère, l’éditeur demande : garder le sien, le remplacer, ou garder les deux. Il ne remplace jamais sans demander.
+
+**Enregistrer un univers seul en ligne.** Depuis cette page, un univers s’enregistre dans le dépôt GitHub de l’auteur sans campagne ni pack. Il y a son propre dossier, qui ne contient que son fichier du jeu (`jeu.json`, logo compris). *Ouvrir en ligne* le montre à part des packs et des campagnes ; l’ouvrir l’ajoute aux univers du navigateur, avec la même question qu’à l’import s’il existe déjà. Un conflit se signale comme pour un pack.
+
+Une campagne continue d’enregistrer son propre `jeu.json`. Le même univers peut donc exister en deux endroits en ligne. Proposition : la campagne ouverte utilise le sien, et l’éditeur prévient si les deux diffèrent. Il ne met jamais à jour l’un d’après l’autre sans demander.
 
 « Oublier » n’efface que la copie du navigateur. La confirmation dit si une sauvegarde à jour existe. L’univers ouvert ne peut pas être oublié.
 
@@ -111,7 +115,7 @@ La date de sauvegarde reste dans le navigateur : elle dépend de la machine et n
 | Lot | Contenu | Terminé quand | Dépend de |
 | --- | --- | --- | --- |
 | 13a · Création guidée | Univers vide, liste « À adapter », page témoin | Un univers de vaisseau, créé vide puis rempli, donne un court pack sans erreur de contrôle ; le même, parti d’une copie, arrive à une liste vide | Lot 12 |
-| 13b · Page des univers | Liste, dates de sauvegarde, tout exporter, import sans écrasement | Deux univers sont exportés puis retrouvés à l’identique dans un navigateur neuf | Lot 12 |
+| 13b · Page des univers | Liste, dates de sauvegarde, tout exporter, import sans écrasement, univers seul en ligne | Deux univers sont exportés, puis retrouvés à l’identique dans un navigateur neuf ; un univers sans campagne est enregistré en ligne, puis rouvert à l’identique | Lot 12 |
 | 13c · Apparence | Polices, cadres, cases, logo | Le pack de vaisseau a sa police, ses cadres et son logo, à l’écran, en PDF et en version web, sans rien changer aux quatre packs d’exemple | Lot 13a (la page témoin sert à régler l’apparence) |
 
 ## Questions tranchées
@@ -120,5 +124,5 @@ Décidé le 27 décembre 2026 :
 
 - [x] La fiche vide garde-t-elle l’explication du jet sur la feuille de création ? Oui, car le jet ne change pas d’un univers à l’autre.
 - [x] Quelles polices ajouter ? Une à l’ancienne, une machine à écrire et une ronde. Le choix exact se fait au lot 13c, sur des pages imprimées.
-- [x] Le logo va-t-il aussi sur la feuille de création ? Pas au départ : seulement sur les couvertures.
-- [x] Faut-il pouvoir enregistrer un univers seul en ligne, sans campagne ? Non : il part en ligne avec sa campagne, et la page des univers rappelle ceux qui n’ont pas de sauvegarde.
+- [x] Le logo va-t-il aussi sur la feuille de création ? Oui, en haut du recto, en plus des couvertures.
+- [x] Faut-il pouvoir enregistrer un univers seul en ligne, sans campagne ? Oui, dans un dossier à lui, depuis la page des univers.
