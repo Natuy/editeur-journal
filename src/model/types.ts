@@ -602,10 +602,24 @@ export interface Words {
   enemyLife: string;
 }
 
-/** Look of the faces: colours (#rrggbb) and a pair of fonts, over the charter. */
+/** Logo of a universe: it lives in the game file, and goes where that goes. */
+export interface Logo {
+  /** Data URL (PNG, JPEG or SVG). */
+  image: string;
+  /** Size in pixels, or in the units of the drawing: its proportions are known before it loads. */
+  width: number;
+  height: number;
+}
+
+/** Look of the faces, over the charter: colours (#rrggbb), a pair of fonts, shapes. What is absent is as in Creuxval, so that its file stays the same. */
 export interface Look {
   colors: Record<'paper' | 'ink' | 'mute' | 'acc' | 'ore' | 'card' | 'line' | 'chem' | 'pocket' | 'cover' | 'coverInk' | 'coverMute' | 'coverAcc', string>;
-  font: 'alegreya' | 'barlow';
+  font: 'alegreya' | 'barlow' | 'old' | 'typewriter' | 'round';
+  /** Corners of the frames; absent: rounded. */
+  frames?: 'square' | 'cut';
+  /** Boxes to tick; absent: rounded squares. */
+  boxes?: 'square' | 'round';
+  logo?: Logo;
 }
 
 /** Univers: what the packs that share one character have in common, besides the character. */

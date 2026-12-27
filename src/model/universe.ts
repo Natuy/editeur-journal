@@ -5,7 +5,8 @@
  * of the faces and the night rows a new pack starts with. Those of
  * Creuxval are the defaults: a pack that names no universe belongs to it.
  */
-import type { Look, NightRow, PackData, Universe, UniverseOrigin, Words } from './types';
+import { LOGO } from '../config/formats';
+import type { Logo, Look, NightRow, PackData, Universe, UniverseOrigin, Words } from './types';
 
 /** Id of the first universe: that of every pack and game made before universes. */
 export const CREUXVAL = 'creuxval';
@@ -116,9 +117,17 @@ export const COLOR_GROUPS: { title: string; colors: { key: keyof Look['colors'];
 export const FONTS = {
   alegreya: { label: 'Alegreya (Creuxval)', text: 'Alegreya Sans', title: 'Alegreya SC' },
   barlow: { label: 'Barlow, plus technique', text: 'Barlow', title: 'Barlow Condensed' },
+  old: { label: 'Garamond, à l’ancienne', text: 'EB Garamond', title: 'IM Fell English SC' },
+  typewriter: { label: 'Courier, machine à écrire', text: 'Courier Prime', title: 'Special Elite' },
+  round: { label: 'Nunito, ronde', text: 'Nunito', title: 'Baloo 2' },
 } as const satisfies Record<string, { label: string; text: string; title: string }>;
 
 export type FontId = keyof typeof FONTS;
+
+/** Shapes offered; '' is that of Creuxval, left out of the file. */
+export const FRAMES: Record<'' | NonNullable<Look['frames']>, string> = { '': 'Arrondis (Creuxval)', square: 'Droits', cut: 'À coins coupés' };
+export const BOXES: Record<'' | NonNullable<Look['boxes']>, string> = { '': 'Carrées, à coins arrondis (Creuxval)', square: 'Carrées', round: 'Rondes' };
+
 const isFont = (v: unknown): v is FontId => typeof v === 'string' && Object.hasOwn(FONTS, v);
 
 /** Night rows of the prototype, common to every night. */
@@ -134,13 +143,28 @@ export function defaultUniverse(): Universe {
   return { id: CREUXVAL, name: 'Creuxval', words: { ...DEFAULT_WORDS }, look: { colors: { ...DEFAULT_COLORS }, font: 'alegreya' }, nightRows: defaultNightRows() };
 }
 
+/** The settings of a look that Creuxval does not have: only those that are set and readable. */
+function readExtras(saved: Record<string, unknown> | undefined): Pick<Look, 'frames' | 'boxes' | 'logo'> {
+  const { frames, boxes } = saved ?? {};
+  const logo = saved?.logo as Partial<Logo> | undefined;
+  const size = (v: unknown): v is number => typeof v === 'number' && v > 0 && Number.isFinite(v);
+  return {
+    ...(frames === 'square' || frames === 'cut' ? { frames } : {}),
+    ...(boxes === 'square' || boxes === 'round' ? { boxes } : {}),
+    // An image of the file itself, never an address to fetch.
+    ...(typeof logo?.image === 'string' && /^data:image\/(png|jpeg|svg\+xml)[;,]/.test(logo.image) && size(logo.width) && size(logo.height)
+      ? { logo: { image: logo.image, width: logo.width, height: logo.height } }
+      : {}),
+  };
+}
+
 const COLOR = /^#[0-9a-f]{6}$/i;
 
 /** A universe read from a file: what is missing or unreadable takes Creuxval's value. */
 export function completeUniverse(saved: unknown): Universe {
   const base = defaultUniverse();
   if (!saved || typeof saved !== 'object') return base;
-  const u = saved as { id?: unknown; name?: unknown; words?: Record<string, unknown>; look?: { colors?: Record<string, unknown>; font?: unknown }; nightRows?: unknown; origin?: unknown; kept?: unknown };
+  const u = saved as { id?: unknown; name?: unknown; words?: Record<string, unknown>; look?: { colors?: Record<string, unknown>; font?: unknown; [extra: string]: unknown }; nightRows?: unknown; origin?: unknown; kept?: unknown };
   const origin = readOrigin(u.origin);
   const pick = <T extends object>(defaults: T, values: Record<string, unknown> | undefined, valid: (v: string) => boolean): T =>
     Object.fromEntries(Object.entries(defaults).map(([k, d]) => [k, typeof values?.[k] === 'string' && valid(values[k] as string) ? values[k] : d])) as T;
@@ -148,7 +172,7 @@ export function completeUniverse(saved: unknown): Universe {
     id: typeof u.id === 'string' && u.id ? u.id : base.id,
     name: typeof u.name === 'string' ? u.name : base.name,
     words: pick(base.words, u.words, () => true),
-    look: { colors: pick(base.look.colors, u.look?.colors, (v) => COLOR.test(v)), font: isFont(u.look?.font) ? u.look!.font : base.look.font },
+    look: { colors: pick(base.look.colors, u.look?.colors, (v) => COLOR.test(v)), font: isFont(u.look?.font) ? u.look!.font : base.look.font, ...readExtras(u.look) },
     nightRows: Array.isArray(u.nightRows) ? (u.nightRows as NightRow[]) : base.nightRows,
     ...(origin ? { origin } : {}),
     ...(Array.isArray(u.kept) ? { kept: u.kept.filter((k): k is string => typeof k === 'string') } : {}),
@@ -178,7 +202,7 @@ const differing = <T extends object>(values: T, defaults: T): Partial<T> =>
 export function savedUniverse(u: Universe): object | undefined {
   const words = differing(u.words, DEFAULT_WORDS);
   const colors = differing(u.look.colors, DEFAULT_COLORS);
-  const look = { ...(Object.keys(colors).length ? { colors } : {}), ...(u.look.font !== 'alegreya' ? { font: u.look.font } : {}) };
+  const look = { ...(Object.keys(colors).length ? { colors } : {}), ...(u.look.font !== 'alegreya' ? { font: u.look.font } : {}), ...readExtras({ ...u.look }) };
   const own = { ...(Object.keys(words).length ? { words } : {}), ...(Object.keys(look).length ? { look } : {}) };
   if (u.id === CREUXVAL && !Object.keys(own).length) return undefined;
   return { id: u.id, name: u.name, ...own };
@@ -240,6 +264,9 @@ export function lookVars(data: Pick<PackData, 'universe'>): Record<string, strin
   }
   return Object.keys(vars).length ? vars : undefined;
 }
+
+/** Printed width of a logo, in a column wide enough. */
+export const logoWidthMm = ({ width, height }: Pick<Logo, 'width' | 'height'>): number => Math.min(LOGO.maxWidthMm, (LOGO.maxHeightMm * width) / height);
 
 /** Contrast ratio of two colours (WCAG): 1 to 21. */
 export function contrast(a: string, b: string): number {

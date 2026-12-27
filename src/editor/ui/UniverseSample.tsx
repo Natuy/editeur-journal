@@ -1,4 +1,4 @@
-/** Page témoin of the « Univers » panel: follows each change of word, colour or font. */
+/** Page témoin of the « Univers » panel: follows each change of word, colour, font, shape or logo. */
 import { useMemo, useRef } from 'preact/hooks';
 import { faceSizeMm, formatCssVars, FORMATS } from '../../config/formats';
 import { faceDirectory } from '../../model/hub';

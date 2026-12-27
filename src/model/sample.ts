@@ -52,6 +52,7 @@ export function samplePage(universe: Universe, elements: PlayerElement[]): Sampl
           }),
         ],
       } as Block,
+      createBlock('choice', { options: [{ label: '', text: text('Forcer la porte.') }, { label: '', text: text('Faire demi-tour.') }] }),
       createBlock('locationHeader', { location: LOCATION }),
     ],
     pack.data,

@@ -79,6 +79,9 @@ export const FACE_LAYOUT: FaceLayout = {
  */
 export const PRINT = { minDpi: 300 };
 
+/** The logo of a universe keeps its proportions in this room, whatever the format. */
+export const LOGO = { maxWidthMm: 80, maxHeightMm: 25 } as const;
+
 /** Templates (gabarits): which faces a sheet has, and which are seen together. */
 export interface Template {
   id: string;
@@ -195,6 +198,8 @@ export function formatCssVars(format: PageFormat, layout: FaceLayout = FACE_LAYO
     '--face-mb': `${m.bottom}mm`,
     '--face-ml': `${m.left}mm`,
     '--face-safety': `${layout.safetyMm}mm`,
+    '--logo-w': `${LOGO.maxWidthMm}mm`,
+    '--logo-h': `${LOGO.maxHeightMm}mm`,
     '--face-folio-bottom': `${layout.folioBottomMm}mm`,
   };
 }

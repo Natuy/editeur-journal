@@ -485,10 +485,11 @@ button.primary {
 .panel-head {
   margin-bottom: 0.6rem;
 }
-.panel h2[title] {
+/* Not the titles of the sample page, which are those of the faces. */
+.panel h2[title]:where(:not(.face *)) {
   cursor: help;
 }
-.panel h2 {
+.panel h2:where(:not(.face *)) {
   font: 700 1.25rem/1.1 'Alegreya SC', Georgia, serif;
   margin: 0 0 0.4rem;
 }
@@ -514,7 +515,7 @@ button.primary {
   margin: 0;
   padding: 0;
 }
-.panel h3 {
+.panel h3:where(:not(.face *)) {
   font-size: 0.95rem;
   margin: 1rem 0 0.3rem;
 }
@@ -2399,6 +2400,25 @@ button.primary {
 }
 .universe-card .universe-actions {
   margin-top: auto;
+}
+.logo-field img,
+.universe-logo {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: 5rem;
+  padding: 0.4rem;
+  border-radius: 6px;
+}
+.universe-logo {
+  align-self: flex-start;
+  max-height: 3.5rem;
+}
+/* Without corner-shape, cut frames are clipped (components.css): the outline of the selected block is drawn inside. */
+@supports not (corner-shape: bevel) {
+  .canvas .face[data-frames='cut'] [data-selected] {
+    outline-offset: -2px;
+  }
 }
 .universe-swatches {
   display: flex;

@@ -56,6 +56,7 @@ function Card({ game, open }: { game: Game; open: boolean }) {
       <h3>
         {label} {open && <small>ouvert</small>}
       </h3>
+      {look.logo && <img class="universe-logo" src={look.logo.image} alt="" style={{ background: look.colors.cover }} />}
       <div class="universe-swatches" aria-hidden="true">
         {SWATCHES.map((c) => (
           <span key={c} style={{ background: look.colors[c] }} />

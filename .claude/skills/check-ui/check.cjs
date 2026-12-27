@@ -260,6 +260,23 @@ async function walk(browser, formatName) {
       await screen('univers, à adapter');
       await page.locator('.toolbar button[title^="Annuler"]').click();
     });
+    await step('apparence', async () => {
+      await pane('Pack');
+      await page.locator('.tree-common .tree-data', { hasText: 'Univers' }).click();
+      const panel = page.locator('.panel');
+      await panel.getByLabel('Police').selectOption('typewriter');
+      await panel.getByLabel('Cadres').selectOption('cut');
+      await panel.getByLabel('Cases à cocher').selectOption('round');
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 90"><path d="M10 80 L150 10 L290 80 Z" fill="#ff9a7f"/></svg>';
+      await panel.getByLabel('Image du logo').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
+      await panel.locator('.logo-field img').waitFor();
+      await panel.locator('.logo-field').scrollIntoViewIfNeeded();
+      await screen('univers, apparence');
+      await panel.locator('button', { hasText: 'Retirer le logo' }).click();
+      await panel.getByLabel('Police').selectOption('alegreya');
+      await panel.getByLabel('Cadres').selectOption('');
+      await panel.getByLabel('Cases à cocher').selectOption('');
+    });
     await step('mes univers', async () => {
       await pane('Pack');
       await page.locator('.tree-common .tree-data', { hasText: 'Univers' }).click();
