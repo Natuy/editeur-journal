@@ -64,7 +64,8 @@ const NEW_UNIVERSE = 'new';
 function NewPackItems() {
   const [chosen, setChosen] = useState(getGame().universe.id);
   const [name, setName] = useState('');
-  const create = (type: PackType) => (chosen === NEW_UNIVERSE ? fileActions.newPack(type, undefined, name.trim() || 'Nouvel univers') : fileActions.newPack(type, chosen));
+  const [blank, setBlank] = useState(false);
+  const create = (type: PackType) => (chosen === NEW_UNIVERSE ? fileActions.newPack(type, undefined, name.trim() || 'Nouvel univers', blank) : fileActions.newPack(type, chosen));
   return (
     <>
       <p class="menu-heading" role="presentation">Nouveau pack</p>
@@ -81,7 +82,11 @@ function NewPackItems() {
         {chosen === NEW_UNIVERSE && (
           <>
             <input type="text" aria-label="Nom du nouvel univers" placeholder="Nom du nouvel univers" value={name} onInput={(e) => setName(e.currentTarget.value)} />
-            <p class="muted small">Il part d'une copie de « {getGame().universe.name} » : tu changes ensuite sa fiche, ses mots et ses couleurs.</p>
+            <select aria-label="Départ du nouvel univers" value={blank ? 'blank' : 'copy'} onChange={(e) => setBlank(e.currentTarget.value === 'blank')}>
+              <option value="copy">Copie de « {getGame().universe.name} »</option>
+              <option value="blank">Vide</option>
+            </select>
+            <p class="muted small">{blank ? 'Sans élément du joueur ni ligne de nuit : tu composes sa fiche.' : 'Tu changes ensuite sa fiche, ses mots et ses couleurs.'}</p>
           </>
         )}
       </div>
@@ -188,7 +193,11 @@ export function Toolbar() {
             Importer un fichier…
           </Item>
           <hr />
-          <Item onClick={() => void online.openOnline()} title="Ouvrir un pack ou une campagne de ton dépôt GitHub">
+          <Item onClick={() => actions.showPage('universes')} title="Tous les univers de ce navigateur : les copier, les exporter, voir lesquels sont sauvegardés">
+            Mes univers
+          </Item>
+          <hr />
+          <Item onClick={() => void online.openOnline()} title="Ouvrir un pack, une campagne ou un univers de ton dépôt GitHub">
             Ouvrir en ligne (GitHub)…
           </Item>
           <hr />

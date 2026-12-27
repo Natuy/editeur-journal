@@ -9,7 +9,7 @@
  * Online storage (github.ts) reads and writes the same folders.
  */
 import { PACK_FILE_NAME, parse, serialize, toFile, usedImages, type Migration, type ParsedPack } from '../model/file';
-import { GAME_NOTE, isOldGame, parseGame, serializeGame, type Game } from '../model/game';
+import { GAME_FILE_NAME, GAME_NOTE, isOldGame, parseGame, serializeGame, type Game } from '../model/game';
 import type { Pack } from '../model/types';
 import { blobToDataUrl, dataUrlToBlob, imageType, makeAsset, type Asset, type AssetMap } from './assets';
 
@@ -57,7 +57,6 @@ async function load(file: ParsedPack, readImage: (path: string) => Promise<Blob 
  *   ma-campagne/le-chant-sous-creuxval/pack.json
  *   ma-campagne/salicorne/pack.json
  */
-export const GAME_FILE_NAME = 'jeu.json';
 export const CAMPAIGN_FILE_KIND = 'editeur-journal/campaign';
 export const CAMPAIGN_FILE_VERSION = 1;
 

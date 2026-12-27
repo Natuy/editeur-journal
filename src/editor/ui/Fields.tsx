@@ -12,7 +12,7 @@ import { playerResources, refTargets } from '../../model/data';
 import { faceTargets } from '../../model/hub';
 import { findBlock, packFormat } from '../../model/pack';
 import { baseId, findElement, sheetElements, testable } from '../../model/player';
-import { ElementSelect } from './ElementSelect';
+import { DeclareElement, ElementSelect } from './ElementSelect';
 import { linkText, refIndex, refNumbers, showRefs } from '../../model/refs';
 import type { DataRef, Pack, RichText } from '../../model/types';
 import { ACCEPTED_IMAGES, assetPath, makeAsset } from '../assets';
@@ -211,6 +211,7 @@ export function RichTextField(props: { label?: string; value: RichText; onChange
         )}
         <div ref={host} />
       </div>
+      {form === 'test' && !stats.length && <DeclareElement>La fiche du joueur n'a encore rien qui serve aux tests.</DeclareElement>}
     </div>
   );
 }
@@ -431,7 +432,12 @@ function DataField(props: { field: Extract<Field, { kind: 'data' }>; value: unkn
         ))}
         {missing && <option value={current}>{parseCrossKey(current) ? "Élément d'un pack absent" : 'Élément supprimé'}</option>}
       </select>
-      {options.length === 0 && <p class="muted small">Rien de déclaré : ajoute-le dans « Données du pack ».</p>}
+      {options.length === 0 &&
+        (field.source.startsWith('player') ? (
+          <DeclareElement>Rien de tel sur la fiche du joueur.</DeclareElement>
+        ) : (
+          <p class="muted small">Rien de déclaré : ajoute-le dans « Données du pack ».</p>
+        ))}
     </div>
   );
 }

@@ -602,10 +602,24 @@ export interface Words {
   enemyLife: string;
 }
 
-/** Look of the faces: colours (#rrggbb) and a pair of fonts, over the charter. */
+/** Logo of a universe: it lives in the game file, and goes where that goes. */
+export interface Logo {
+  /** Data URL (PNG, JPEG or SVG). */
+  image: string;
+  /** Size in pixels, or in the units of the drawing: its proportions are known before it loads. */
+  width: number;
+  height: number;
+}
+
+/** Look of the faces, over the charter: colours (#rrggbb), a pair of fonts, shapes. What is absent is as in Creuxval, so that its file stays the same. */
 export interface Look {
   colors: Record<'paper' | 'ink' | 'mute' | 'acc' | 'ore' | 'card' | 'line' | 'chem' | 'pocket' | 'cover' | 'coverInk' | 'coverMute' | 'coverAcc', string>;
-  font: 'alegreya' | 'barlow';
+  font: 'alegreya' | 'barlow' | 'old' | 'typewriter' | 'round';
+  /** Corners of the frames; absent: rounded. */
+  frames?: 'square' | 'cut';
+  /** Boxes to tick; absent: rounded squares. */
+  boxes?: 'square' | 'round';
+  logo?: Logo;
 }
 
 /** Univers: what the packs that share one character have in common, besides the character. */
@@ -616,7 +630,16 @@ export interface Universe {
   look: Look;
   /** Night rows a new pack starts with. */
   nightRows: NightRow[];
+  /** How it was made: from nothing, or from another universe. Unknown for those made before lot 13. */
+  origin?: UniverseOrigin;
+  /** « Garder tel quel »: what the author set aside in the list « À adapter » (see adapt.ts). */
+  kept?: string[];
 }
+
+export type UniverseOrigin =
+  | { kind: 'blank' }
+  /** `texts`: those of the common sheets and of the night, as they were copied; `elements`: how its sheet was named. */
+  | { kind: 'copy'; name: string; texts: string[]; elements: Pick<PlayerElement, 'name' | 'words' | 'test'>[] };
 
 export interface PackData {
   /** The universe: a copy of the game's; its file keeps only what tells it from Creuxval's. */

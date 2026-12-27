@@ -2,7 +2,7 @@
 import { webExporter } from '../export/web';
 import { refreshCrossRefs } from '../model/campaign';
 import { FILE_VERSION, keepCitedOutcomes } from '../model/file';
-import { getGame, newGame } from '../model/game';
+import { blankGame, getGame, newGame } from '../model/game';
 import { CREUXVAL } from '../model/universe';
 import { createPack, PACK_TYPE_LABELS } from '../model/pack';
 import type { PackType } from '../model/types';
@@ -11,8 +11,8 @@ import { loadExampleCampaign } from '../samples/campaign';
 import { loadPack, notify } from './actions';
 import { loadCampaign, markCampaignSaved } from './campaign';
 import * as files from './files';
-import { adoptGame } from './game';
-import { store, useUniverse } from './universe';
+import { receiveCampaignGame, store, useUniverse } from './universe';
+import { noteCopy, type Copy } from './universeSaves';
 import { saveOnline } from './online';
 import { anyDirty, campaignEntries, campaignIndexOf, getState, pack, setState } from './store';
 
@@ -36,27 +36,33 @@ export function migrationNotice(packs: { migratedFrom?: number; notes?: string[]
   } à jour au format ${FILE_VERSION}${notes.length ? '' : `, sans rien changer à ${n > 1 ? 'leur' : 'son'} contenu`}. ${notes.map((x) => `${x} `).join('')}Enregistre pour garder le nouveau format.`;
 }
 
-export function openCampaign(c: files.LoadedCampaign, folder?: FileSystemDirectoryHandle, from = ''): void {
-  if (c.game) adoptGame(c.game);
+/** `source`: where its game file was read. Gives false when the author gives up, asked about its universe: nothing has changed. */
+export async function openCampaign(c: files.LoadedCampaign, source: Pick<Copy, 'where' | 'label'>, folder?: FileSystemDirectoryHandle, from = ''): Promise<boolean> {
+  const told = c.game ? await receiveCampaignGame(c.game, c.title) : '';
+  if (told === undefined) return false;
+  if (c.game) noteCopy(c.game, { ...source, read: true });
   else if (c.packs[0]) useUniverse(c.packs[0].pack.data.universe.id);
   const kept = keepCitedOutcomes(c.packs);
   loadCampaign(c.title, c.packs, folder);
   const migrated = migrationNotice([...c.packs, { notes: kept }]);
-  notify(`Campagne « ${c.title} » ouverte${from} : ${c.packs.length} pack${c.packs.length > 1 ? 's' : ''}.${migrated}${c.gameNote ? ` ${c.gameNote}` : ''}`);
+  notify(`Campagne « ${c.title} » ouverte${from} : ${c.packs.length} pack${c.packs.length > 1 ? 's' : ''}.${migrated}${c.gameNote ? ` ${c.gameNote}` : ''}${told}`);
   // A migrated pack is not yet saved in the new format.
   if (migrated) setState({ dirty: true });
+  return true;
 }
 
-/** A new pack in a universe (the current one by default); `newUniverse`: one to create first, as a copy of it. */
-export function newPack(type: PackType = 'linear', universeId?: string, newUniverse?: string): void {
+/** A new pack in a universe (the current one by default); `newUniverse`: the name of one to create first, as a copy of it or empty. */
+export function newPack(type: PackType = 'linear', universeId?: string, newUniverse?: string, blank = false): void {
   if (!confirmDiscard()) return;
   if (universeId) useUniverse(universeId);
-  if (newUniverse) store(newGame(newUniverse));
+  if (newUniverse) store(blank ? blankGame(newUniverse) : newGame(newUniverse));
   loadPack(createPack(type), new Map());
   const { name } = getGame().universe;
   notify(
     newUniverse
-      ? `Univers « ${name} » créé, avec un premier pack. Change son nom, ses mots et ses couleurs dans « Univers », en bas de l'arborescence.`
+      ? blank
+        ? `Univers « ${name} » créé vide, avec un premier pack. Commence par déclarer ses « Éléments du joueur », en bas de l'arborescence.`
+        : `Univers « ${name} » créé, avec un premier pack. « Univers », en bas de l'arborescence, liste ce qui reste à adapter.`
       : `Nouveau pack créé dans l'univers « ${name} » : ${PACK_TYPE_LABELS[type].toLowerCase()}.`,
   );
 }
@@ -82,7 +88,7 @@ export async function openFolder(): Promise<void> {
   try {
     const opened = await files.openFolder();
     if (opened.kind === 'campaign') {
-      openCampaign(opened, opened.folder, ` depuis le dossier « ${opened.folder.name} »`);
+      await openCampaign(opened, { where: 'folder', label: opened.folder.name }, opened.folder, ` depuis le dossier « ${opened.folder.name} »`);
       return;
     }
     loadPack(opened.pack, opened.assets, opened.folder);
@@ -126,8 +132,10 @@ export async function save(chooseAnother = false): Promise<void> {
       const folder = (chooseAnother ? undefined : campaign.folder) ?? (await files.chooseFolder());
       // Removed packs are erased only from the folder that holds them.
       const removed = campaign.folder && (await campaign.folder.isSameEntry(folder)) ? (campaign.removedDirs ?? []) : [];
-      await files.saveCampaignToFolder(folder, campaignToSave(), getGame(), removed);
+      const game = getGame();
+      await files.saveCampaignToFolder(folder, campaignToSave(), game, removed);
       markCampaignSaved(folder);
+      noteCopy(game, { where: 'folder', label: folder.name });
       setState({ remote: undefined });
       const erased = removed.length ? ` ${removed.length > 1 ? `Dossiers effacés : ${removed.map((d) => `« ${d} »`).join(', ')}` : `Dossier « ${removed[0]} » effacé`} (pack supprimé).` : '';
       notify(`Campagne enregistrée dans le dossier « ${folder.name} » (fichier du jeu et un sous-dossier par pack).${erased}`);
@@ -148,7 +156,7 @@ export async function importFiles(list: FileList | null): Promise<void> {
   try {
     const imported = await files.importAny(list);
     if (imported.kind === 'campaign') {
-      openCampaign(imported, undefined, ' par import');
+      await openCampaign(imported, { where: 'file', label: list[0].webkitRelativePath ? imported.title : list[0].name }, undefined, ' par import');
       return;
     }
     loadPack(imported.pack, imported.assets);
@@ -192,8 +200,10 @@ export async function exportCampaign(): Promise<void> {
   const campaign = getState().campaign;
   if (!campaign) return;
   try {
-    const blob = await files.exportCampaignFile(campaign.title, campaignToSave(), getGame());
+    const game = getGame();
+    const blob = await files.exportCampaignFile(campaign.title, campaignToSave(), game);
     files.download(blob, files.campaignExportName(campaign.title));
+    noteCopy(game, { where: 'file', label: files.campaignExportName(campaign.title) });
     if (!files.canUseFolders() && !getState().remote) markCampaignSaved();
     notify('Campagne exportée (un seul fichier : fichier du jeu et tous les packs, images comprises).');
   } catch (e) {

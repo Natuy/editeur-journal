@@ -485,10 +485,11 @@ button.primary {
 .panel-head {
   margin-bottom: 0.6rem;
 }
-.panel h2[title] {
+/* Not the titles of the sample page, which are those of the faces. */
+.panel h2[title]:where(:not(.face *)) {
   cursor: help;
 }
-.panel h2 {
+.panel h2:where(:not(.face *)) {
   font: 700 1.25rem/1.1 'Alegreya SC', Georgia, serif;
   margin: 0 0 0.4rem;
 }
@@ -514,7 +515,7 @@ button.primary {
   margin: 0;
   padding: 0;
 }
-.panel h3 {
+.panel h3:where(:not(.face *)) {
   font-size: 0.95rem;
   margin: 1rem 0 0.3rem;
 }
@@ -2293,15 +2294,160 @@ button.primary {
 .word-group .muted {
   margin: -0.4rem 0 0.6rem;
 }
-.universe-list {
+/* The sample page stays in sight while the settings under it are changed. */
+.universe-sample {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ui-panel);
+}
+.universe-sample-pages {
+  max-height: var(--sample-h);
+  overflow: hidden auto;
+}
+/* The foot of the page is empty: left out, so that the cover comes sooner. */
+.universe-sample .universe-sample-page {
+  height: calc(var(--face-h) * var(--zoom) * 0.7);
+}
+.panel[aria-label='Univers'] {
+  --sample-h: 38vh;
+}
+.app--compact .panel[aria-label='Univers'] {
+  --sample-h: 26vh;
+}
+.universe-sample ~ .data-section {
+  scroll-margin-top: calc(var(--sample-h) + 3rem);
+}
+.universe-sample .face-frame {
+  overflow: hidden;
+  margin-bottom: 0.6rem;
+}
+.leftovers ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.universe-list li {
+.leftovers li {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.4rem;
   padding: 0.2rem 0;
+  border-top: 1px solid var(--ui-line);
+}
+.leftovers li > .small {
+  flex: none;
+}
+.panel .leftover {
+  flex: 1;
+  min-width: 0;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.leftover span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.leftover small {
+  color: var(--ui-mute);
+}
+.panel .leftover:hover {
+  background: none;
+}
+.leftover:hover span {
+  text-decoration: underline;
+}
+.universe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.universe-actions :is(button, select) {
+  min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ui-ink);
+}
+.universe-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
+  gap: 0.8rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.universe-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+}
+.universe-card :is(h3, p) {
+  margin: 0;
+}
+.universe-card h3 small {
+  color: var(--ui-mute);
+  font-weight: 400;
+}
+.universe-card .universe-actions {
+  margin-top: auto;
+}
+.logo-field img,
+.universe-logo {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: 5rem;
+  padding: 0.4rem;
+  border-radius: 6px;
+}
+.universe-logo {
+  align-self: flex-start;
+  max-height: 3.5rem;
+}
+/* Without corner-shape, cut frames are clipped (components.css): the outline of the selected block is drawn inside. */
+@supports not (corner-shape: bevel) {
+  .canvas .face[data-frames='cut'] [data-selected] {
+    outline-offset: -2px;
+  }
+}
+.universe-swatches {
+  display: flex;
+  overflow: hidden;
+  height: 1.6rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+}
+.universe-swatches span {
+  flex: 1;
+}
+.universe-warning {
+  color: var(--ui-bad-ink);
+  font-weight: 700;
+}
+.dialog-choices {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+.dialog-choices button {
+  padding: 0.5rem 0.8rem;
+  text-align: start;
+}
+.dialog-choices small {
+  display: block;
+  color: var(--ui-mute);
+}
+.dialog h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
 }

@@ -19,6 +19,7 @@ import { PaletteBar } from './Palette';
 import { LandmarkPage } from './LandmarkGraph';
 import { TextPage } from './TextPage';
 import { BalancePage } from './BalancePage';
+import { UniversesPage } from './UniversesPage';
 import { draggedLibraryModel, draggedType, endDrag, movedBlock, startMove } from './drag';
 import { placeFromLibrary } from '../game';
 
@@ -56,7 +57,7 @@ export function useRenderContext(selectedId?: string): RenderContextValue {
 }
 
 /** Width of an element's content box, px, kept up to date. */
-function useWidth(ref: { current: HTMLElement | null }): number {
+export function useWidth(ref: { current: HTMLElement | null }): number {
   const [width, setWidth] = useState(0);
   useEffect(() => {
     const el = ref.current;
@@ -200,6 +201,7 @@ export function Canvas() {
   if (page === 'checks') return <ChecksPage />;
   if (page === 'text') return <TextPage />;
   if (page === 'balance') return <BalancePage />;
+  if (page === 'universes') return <UniversesPage />;
   if (page === 'play') return <PlayPage />;
 
   const sheet = view && allSheets(pack).find((s) => s.id === view.sheetId);

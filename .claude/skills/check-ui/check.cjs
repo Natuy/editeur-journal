@@ -125,7 +125,7 @@ async function walk(browser, formatName) {
   const listen = (p) => {
     p.on('pageerror', (e) => report('error', `erreur JavaScript : ${e.message}`));
     p.on('console', (m) => m.type() === 'error' && report('error', `console : ${m.text()}`));
-    p.on('dialog', (d) => void d.accept());
+    p.on('dialog', (d) => void d.accept(d.type() === 'prompt' ? 'Copie' : undefined));
   };
   const page = await context.newPage();
   listen(page);
@@ -253,6 +253,43 @@ async function walk(browser, formatName) {
       await page.locator('.panel summary', { hasText: 'Mots imprimés' }).click();
       await page.locator('.panel summary', { hasText: 'Nuit' }).click();
       await screen('univers, mots et nuit');
+      // A copy has texts to adapt; the undo brings the universe of the example back.
+      await page.locator('.panel button', { hasText: 'Copier en un nouvel univers' }).click();
+      await page.locator('.leftovers summary').click();
+      await page.locator('.leftovers summary').scrollIntoViewIfNeeded();
+      await screen('univers, à adapter');
+      await page.locator('.toolbar button[title^="Annuler"]').click();
+    });
+    await step('apparence', async () => {
+      await pane('Pack');
+      await page.locator('.tree-common .tree-data', { hasText: 'Univers' }).click();
+      const panel = page.locator('.panel');
+      await panel.getByLabel('Police').selectOption('typewriter');
+      await panel.getByLabel('Cadres').selectOption('cut');
+      await panel.getByLabel('Cases à cocher').selectOption('round');
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 90"><path d="M10 80 L150 10 L290 80 Z" fill="#ff9a7f"/></svg>';
+      await panel.getByLabel('Image du logo').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
+      await panel.locator('.logo-field img').waitFor();
+      await panel.locator('.logo-field').scrollIntoViewIfNeeded();
+      await screen('univers, apparence');
+      await panel.locator('button', { hasText: 'Retirer le logo' }).click();
+      await panel.getByLabel('Police').selectOption('alegreya');
+      await panel.getByLabel('Cadres').selectOption('');
+      await panel.getByLabel('Cases à cocher').selectOption('');
+    });
+    await step('mes univers', async () => {
+      await pane('Pack');
+      await page.locator('.tree-common .tree-data', { hasText: 'Univers' }).click();
+      await page.locator('.panel button', { hasText: 'Mes univers' }).click();
+      await screen('mes univers');
+      // Another version of the copy made above arrives: the editor asks which one to keep.
+      const card = page.locator('.universe-card', { has: page.locator('h3', { hasText: 'Copie' }) }).first();
+      const [file] = await Promise.all([page.waitForEvent('download'), card.locator('button', { hasText: 'Exporter' }).click()]);
+      const other = fs.readFileSync(await file.path(), 'utf8').replace('"day": "Jour"', '"day": "Cycle"');
+      await page.locator('.universes input[type="file"]').setInputFiles({ name: 'jeu.json', mimeType: 'application/json', buffer: Buffer.from(other) });
+      await page.locator('.dialog-choices').waitFor();
+      await screen('mes univers, deux versions');
+      await page.locator('.dialog-buttons button').click();
     });
     await step('fiche du pack', async () => {
       await pane('Pack');

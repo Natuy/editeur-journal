@@ -12,6 +12,7 @@ import type { AssetMap } from './assets';
 import { isCompact } from './compact';
 import type { RemoteLink } from './github';
 import type { OnlineDialog } from './online';
+import type { UniverseQuestion } from './universe';
 
 export interface ViewRef {
   sheetId: string;
@@ -71,7 +72,7 @@ export interface EditorState {
   /** Data panel shown: the pack's data, or the player elements. */
   dataPanel: boolean | 'player' | 'universe';
   /** Generated page shown in the centre in place of the faces. */
-  page?: 'map' | 'checks' | 'play' | 'landmarks' | 'text' | 'balance';
+  page?: 'map' | 'checks' | 'play' | 'landmarks' | 'text' | 'balance' | 'universes';
   /** Scale of the faces; « fit »: as large as the centre's width allows. */
   zoom: number | 'fit';
   /** « Ajouter une feuille » is open. */
@@ -96,6 +97,8 @@ export interface EditorState {
   remote?: RemoteLink;
   /** Step of the online storage shown in a dialog. */
   online?: OnlineDialog;
+  /** A universe arrives and another version of it is already here: what the author is asked. */
+  universeQuestion?: UniverseQuestion;
   /**
    * Increased when the pack changes from outside the fields (undo, redo,
    * opening a pack): fields then reload their value. Fields never reload on

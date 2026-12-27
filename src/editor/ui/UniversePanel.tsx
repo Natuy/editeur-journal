@@ -3,16 +3,21 @@
  * besides that character: a name, the words the editor prints by itself,
  * the look of the faces and the night rows of a new pack.
  */
-import { useRef } from 'preact/hooks';
+import { useId, useRef } from 'preact/hooks';
 import { NIGHT_ROW_FIELDS } from '../../model/catalog';
-import { getGame, knownGames, newGame } from '../../model/game';
+import { blankGame, getGame, knownGames, newGame } from '../../model/game';
 import type { Look, Pack, Universe, Words } from '../../model/types';
-import { COLOR_GROUPS, CREUXVAL, DEFAULT_COLORS, DEFAULT_WORDS, FONTS, poorContrasts, WORD_GROUPS, type FontId } from '../../model/universe';
+import { BOXES, COLOR_GROUPS, DEFAULT_COLORS, DEFAULT_WORDS, FONTS, FRAMES, logoWidthMm, poorContrasts, WORD_GROUPS, type FontId } from '../../model/universe';
+import { PRINT } from '../../config/formats';
 import * as actions from '../actions';
+import { ACCEPTED_IMAGES } from '../assets';
 import { exportGame, importGame } from '../game';
-import { useStore } from '../store';
-import { enterUniverse, removeUniverse } from '../universe';
+import { isVector, LOGO_ROOM, logoResolution, readLogo } from '../logo';
+import { pack as openPack, useStore } from '../store';
+import { enterUniverse } from '../universe';
 import { ListField, TextField } from './Fields';
+import { Leftovers } from './Leftovers';
+import { UniverseSample } from './UniverseSample';
 
 type Change = (patch: Partial<Universe>, field: string) => void;
 
@@ -32,11 +37,84 @@ function ColorField({ label, value, usual, onChange }: { label: string; value: s
   );
 }
 
+function ShapeField({ label, value, choices, onChange }: { label: string; value: string; choices: Record<string, string>; onChange: (v: string) => void }) {
+  const id = useId();
+  return (
+    <div class="field">
+      <label for={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.currentTarget.value)}>
+        {Object.entries(choices).map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+const mm = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+
+function LogoField({ look, onChange }: { look: Look; onChange: Change }) {
+  const file = useRef<HTMLInputElement>(null);
+  const { logo } = look;
+  const check = logo && logoResolution(logo);
+  const choose = async (f: File | undefined) => {
+    if (!f) return;
+    const { id } = openPack().data.universe;
+    try {
+      const read = await readLogo(f);
+      const now = openPack().data.universe;
+      // The author may have left this universe while the image was read.
+      if (now.id === id) onChange({ look: { ...now.look, logo: read } }, 'logo');
+    } catch (e) {
+      actions.notify(e instanceof Error ? e.message : String(e), 'error');
+    }
+  };
+  return (
+    <div class="field logo-field">
+      <span class="field-label">Logo</span>
+      {logo && <img src={logo.image} alt="Logo de l'univers" style={{ background: look.colors.cover }} />}
+      <p class="muted small">
+        Sur la couverture, au-dessus du numéro du pack, et en haut de la feuille de création, où il prend de la hauteur. {LOGO_ROOM}.
+      </p>
+      {logo && isVector(logo) && <p class="muted small">Image vectorielle : nette à toutes les tailles.</p>}
+      {logo && check && (
+        <p class={check.ok ? 'muted small' : 'warning small'} role={check.ok ? undefined : 'alert'}>
+          {logo.width} × {logo.height} px, imprimé sur {mm.format(logoWidthMm(logo))} mm de large : {mm.format(check.dpi)} ppp.
+          {check.ok ? ' Résolution suffisante pour l’impression.' : ` Trop petit pour l’impression (${PRINT.minDpi} ppp au moins) : il faudrait ${check.neededPx} px de large.`}
+        </p>
+      )}
+      <div class="panel-actions">
+        <button type="button" class="small" onClick={() => file.current?.click()}>
+          {logo ? 'Changer de logo…' : 'Choisir un logo…'}
+        </button>
+        {logo && (
+          <button type="button" class="small" onClick={() => onChange({ look: { ...look, logo: undefined } }, 'logo')}>
+            Retirer le logo
+          </button>
+        )}
+      </div>
+      <input
+        ref={file}
+        type="file"
+        accept={ACCEPTED_IMAGES}
+        aria-label="Image du logo"
+        hidden
+        onChange={(e) => {
+          void choose(e.currentTarget.files?.[0]);
+          e.currentTarget.value = '';
+        }}
+      />
+    </div>
+  );
+}
+
 function LookFields({ look, onChange }: { look: Look; onChange: Change }) {
   const poor = poorContrasts(look);
   return (
     <details class="data-section" open>
-      <summary>Couleurs et police</summary>
+      <summary>Apparence</summary>
       <div class="field">
         <label for="universe-font">Police</label>
         <select id="universe-font" value={look.font} onChange={(e) => onChange({ look: { ...look, font: e.currentTarget.value as FontId } }, 'font')}>
@@ -48,6 +126,9 @@ function LookFields({ look, onChange }: { look: Look; onChange: Change }) {
         </select>
         <p class="muted small">Une autre police ne prend pas la même place : regarde les débordements après l'avoir changée.</p>
       </div>
+      <ShapeField label="Cadres" value={look.frames ?? ''} choices={FRAMES} onChange={(v) => onChange({ look: { ...look, frames: (v || undefined) as Look['frames'] } }, 'frames')} />
+      <ShapeField label="Cases à cocher" value={look.boxes ?? ''} choices={BOXES} onChange={(v) => onChange({ look: { ...look, boxes: (v || undefined) as Look['boxes'] } }, 'boxes')} />
+      <LogoField look={look} onChange={onChange} />
       {COLOR_GROUPS.map((g) => (
         <fieldset class="color-group" key={g.title}>
           <legend>{g.title}</legend>
@@ -69,7 +150,7 @@ function LookFields({ look, onChange }: { look: Look; onChange: Change }) {
 
 function WordFields({ words, onChange }: { words: Words; onChange: Change }) {
   return (
-    <details class="data-section">
+    <details class="data-section" id="universe-words">
       <summary>Mots imprimés</summary>
       <p class="muted small">
         Ceux que l'éditeur écrit tout seul sur les pages. Un mot laissé vide reprend celui d'origine. Les textes que tu as écrits ne changent pas.
@@ -98,7 +179,6 @@ export function UniversePanel({ pack }: { pack: Pack }) {
   const foreign = universe.id !== getGame().universe.id;
   const what = campaign ? 'Cette campagne' : 'Ce pack';
   const change: Change = (patch, field) => actions.updateUniverse(patch, field);
-  const others = games.filter((g) => g.universe.id !== getGame().universe.id && g.universe.id !== CREUXVAL);
 
   const go = (id: string) => {
     const game = games.find((g) => g.universe.id === id);
@@ -108,6 +188,10 @@ export function UniversePanel({ pack }: { pack: Pack }) {
   const copy = () => {
     const name = prompt(`Nom du nouvel univers (une copie de « ${universe.name} ») :`, '')?.trim();
     if (name) enterUniverse(newGame(name));
+  };
+  const startBlank = () => {
+    const name = prompt(`Nom du nouvel univers, vide. ${what} y passe et quitte la fiche du joueur de « ${universe.name} » :`, '')?.trim();
+    if (name) enterUniverse(blankGame(name));
   };
 
   return (
@@ -147,10 +231,12 @@ export function UniversePanel({ pack }: { pack: Pack }) {
       )}
       {!foreign && (
         <>
+          <UniverseSample data={pack.data} />
           <TextField label="Nom de l'univers" value={universe.name} onChange={(v) => change({ name: v }, 'name')} />
+          <Leftovers pack={pack} />
           <LookFields look={universe.look} onChange={change} />
           <WordFields words={universe.words} onChange={change} />
-          <details class="data-section">
+          <details class="data-section" id="universe-night">
             <summary>
               Nuit d'un nouveau pack <small>{universe.nightRows.length} lignes</small>
             </summary>
@@ -171,12 +257,20 @@ export function UniversePanel({ pack }: { pack: Pack }) {
         </>
       )}
       <div class="panel-actions">
+        <button type="button" class="small" title="Tous ceux de ce navigateur, et leurs sauvegardes" onClick={() => actions.showPage('universes')}>
+          Mes univers
+        </button>
         {!foreign && (
-          <button type="button" class="small" title="Copier cet univers sous un autre nom, et y passer" onClick={copy}>
-            Copier en un nouvel univers…
-          </button>
+          <>
+            <button type="button" class="small" title="Copier cet univers sous un autre nom, et y passer" onClick={copy}>
+              Copier en un nouvel univers…
+            </button>
+            <button type="button" class="small" title="Créer un univers sans élément du joueur, et y passer" onClick={startBlank}>
+              Nouvel univers vide…
+            </button>
+          </>
         )}
-        <button type="button" class="small" onClick={exportGame}>
+        <button type="button" class="small" onClick={() => exportGame()}>
           Exporter le fichier du jeu
         </button>
         <button type="button" class="small" onClick={() => gameInput.current?.click()}>
@@ -193,27 +287,6 @@ export function UniversePanel({ pack }: { pack: Pack }) {
           }}
         />
       </div>
-      {others.length > 0 && (
-        <>
-          <h3>Autres univers de ce navigateur</h3>
-          <ul class="universe-list">
-            {others.map((g) => (
-              <li key={g.universe.id}>
-                {g.universe.name || 'Sans nom'}
-                <button
-                  type="button"
-                  class="small"
-                  onClick={() => {
-                    if (confirm(`Oublier l'univers « ${g.universe.name} » dans ce navigateur ? Sa fiche du joueur, ses mots et ses couleurs seront perdus si tu n'as pas son fichier du jeu (jeu.json).`)) removeUniverse(g.universe.id);
-                  }}
-                >
-                  Oublier
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </section>
   );
 }

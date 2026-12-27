@@ -8,6 +8,7 @@
  * storage in the editor). This module holds the current game, read by the
  * pack model when a pack is created or opened.
  */
+import { originOf } from './adapt';
 import { createBlock, createSheet, newId } from './pack';
 import { rich, text, toPlain } from './richtext';
 import type { LibraryItem } from './library';
@@ -36,7 +37,12 @@ export interface Game {
   library: LibraryItem[];
 }
 
+/** Name of the game file, in the folder of a campaign or of a universe saved alone. */
+export const GAME_FILE_NAME = 'jeu.json';
 export const GAME_FILE_KIND = 'editeur-journal/game';
+/** Several universes in one file: each as its own game file. */
+export const UNIVERSES_FILE_KIND = 'editeur-journal/universes';
+export const UNIVERSES_FILE_VERSION = 1;
 /**
  * 3: the player elements are declared (lot 12a); before, they were those of Creuxval.
  * 4: the game is a universe (lot 12c); before, it was Creuxval's.
@@ -158,6 +164,23 @@ export function defaultCreationSheet(): Sheet {
   return sheet;
 }
 
+/** Character flap of an empty universe: room for notes, until the author declares elements. */
+export function blankCharacterFlap(): Sheet {
+  const sheet = createSheet('characterFlap', 'characterFlap');
+  sheet.faces[0].blocks = [createBlock('sectionTitle', { text: 'Notes' }), createBlock('freeText', { placeholder: 'Souvenirs utiles…', lines: 6 })];
+  return sheet;
+}
+
+/** Creation sheet of an empty universe: how a roll works, the same in every universe. */
+export function blankCreationSheet(): Sheet {
+  const sheet = createSheet('single', 'creation');
+  sheet.faces[0].blocks = [
+    createBlock('pageTitle', { text: 'Avant de partir' }),
+    createBlock('rulesBox', { rules: [{ term: text('Le jet'), text: text('lance 2d6 et ajoute le bonus demandé. Tu réussis si le total atteint le seuil indiqué.') }] }),
+  ];
+  return sheet;
+}
+
 export function defaultGame(): Game {
   return { universe: defaultUniverse(), player: defaultPlayer(), characterFlap: defaultCharacterFlap(), creationSheet: defaultCreationSheet(), echoes: [], library: [] };
 }
@@ -203,7 +226,26 @@ export function knownGames(): Game[] {
 /** A universe that starts as a copy of another: its own id, and no published echo yet. */
 export function newGame(name: string, from: Game = getGame()): Game {
   const copy = structuredClone(from);
-  return { ...copy, universe: { ...copy.universe, id: newId(), name }, echoes: [] };
+  const { kept: _kept, ...universe } = copy.universe;
+  return { ...copy, universe: { ...universe, id: newId(), name, origin: originOf(from) }, echoes: [] };
+}
+
+/** The same universe under another id: what tells it from the one it comes from is its name only. */
+export function twinGame(game: Game, name: string): Game {
+  const copy = structuredClone(game);
+  return { ...copy, universe: { ...copy.universe, id: newId(), name } };
+}
+
+/** An empty universe: no element, no night; only its words and look are those of Creuxval. */
+export function blankGame(name: string): Game {
+  return {
+    universe: { ...defaultUniverse(), id: newId(), name, nightRows: [], origin: { kind: 'blank' } },
+    player: [],
+    characterFlap: blankCharacterFlap(),
+    creationSheet: blankCreationSheet(),
+    echoes: [],
+    library: [],
+  };
 }
 
 /** A copy of the game's character flap, to hold in a pack being edited. */
@@ -226,8 +268,15 @@ export function playerCopy(): PlayerElement[] {
   return structuredClone(getGame().player);
 }
 
+const gameFile = (game: Game) => ({ kind: GAME_FILE_KIND, version: GAME_FILE_VERSION, game });
+
 export function serializeGame(game: Game): string {
-  return JSON.stringify({ kind: GAME_FILE_KIND, version: GAME_FILE_VERSION, game }, null, 2) + '\n';
+  return JSON.stringify(gameFile(game), null, 2) + '\n';
+}
+
+/** Every universe in one file (« Tout exporter »). */
+export function serializeGames(games: Game[]): string {
+  return JSON.stringify({ kind: UNIVERSES_FILE_KIND, version: UNIVERSES_FILE_VERSION, universes: games.map(gameFile) }, null, 2) + '\n';
 }
 
 export class GameFileError extends Error {}
@@ -298,6 +347,20 @@ export function parseGame(json: string): Game {
     echoes: Array.isArray(data.game.echoes) ? data.game.echoes : [],
     library: Array.isArray(data.game.library) ? data.game.library : [],
   };
+}
+
+/** The universes of a file: a game file, or that of « Tout exporter ». None is given when one of them cannot be read. */
+export function parseGames(json: string): Game[] {
+  let data: { kind?: string; version?: number; universes?: unknown };
+  try {
+    data = JSON.parse(json);
+  } catch {
+    throw new GameFileError("Ce fichier n'est pas un JSON valide.");
+  }
+  if (data?.kind !== UNIVERSES_FILE_KIND) return [parseGame(json)];
+  if ((data.version ?? 1) > UNIVERSES_FILE_VERSION) throw new GameFileError("Ce fichier vient d'une version plus récente de l'éditeur.");
+  if (!Array.isArray(data.universes)) throw new GameFileError("Ce fichier ne contient pas d'univers.");
+  return data.universes.map((u) => parseGame(JSON.stringify(u)));
 }
 
 /** Adds or replaces the echoes of a pack in the library (matched by pack title). */

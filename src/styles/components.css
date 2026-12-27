@@ -32,6 +32,7 @@
  *   Groupe d'ennemis .enemy-note · Rappel d'ennemi déclaré .enemy-reminder · Pistes annexes .enemy-side
  *   Rabats .face--flap (rabat quêtes A5 paysage .face--quest, titre généré .flap-title) · Titre de rubrique .section-title
  *   Saut de colonne .column-break · Compteur .counter (.counter-value) · Case à cocher .check (.check-box)
+ *   Logo de l'univers .logo · Formes de l'univers .face[data-frames], .face[data-boxes]
  *   Inline: Balise de test .test-tag · Mot-clé .keyword
  *   Badge d'environnement .env-badge · Badge de défaite .defeat-badge
  *   Symbole d'encart .box-symbol · Renvoi d'étape .step-ref · Renvoi d'écho .echo-ref
@@ -71,6 +72,8 @@
   background: var(--paper);
   color: var(--ink);
   font: 12pt/1.55 var(--font-text), system-ui, sans-serif;
+  /* A weight the font does not have is not faked: it would print smudged. */
+  font-synthesis-weight: none;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -910,6 +913,148 @@ button.mini-button {
 }
 .group-copy > :last-child {
   border-bottom: 0;
+}
+
+/* ---- Apparence de l'univers (nothing here applies to Creuxval) ---- */
+.logo {
+  display: block;
+  width: min(100%, var(--logo-w), calc(var(--logo-h) * var(--logo-ratio)));
+  height: auto;
+  aspect-ratio: var(--logo-ratio);
+  margin: 0 0 9pt;
+}
+
+/*
+ * Frames. Only their corners change: no size, no border, no padding, so that
+ * nothing overflows. Badges, the pocket and the symbols keep their shape.
+ */
+.face[data-frames='square']
+  :is(
+    .enemy,
+    .defeat-box,
+    .consequences,
+    .rules-box,
+    .next-pack,
+    .card-choice > div,
+    .sort-columns > div,
+    .illustration,
+    .trait-box,
+    .help-box,
+    .help-button,
+    .mini-button,
+    .free-text,
+    .lock-notice,
+    .group-copy
+  ) {
+  border-radius: 0;
+}
+.face[data-frames='cut'] {
+  :is(.enemy, .defeat-box, .consequences, .rules-box, .next-pack, .card-choice > div, .sort-columns > div) {
+    --cut: 6.75pt;
+  }
+  :is(.illustration, .trait-box, .help-box, .help-button, .mini-button, .free-text, .lock-notice, .group-copy) {
+    --cut: 4.5pt;
+  }
+  :is(
+    .enemy,
+    .defeat-box,
+    .consequences,
+    .rules-box,
+    .next-pack,
+    .card-choice > div,
+    .sort-columns > div,
+    .illustration,
+    .trait-box,
+    .help-box,
+    .help-button,
+    .mini-button,
+    .free-text,
+    .lock-notice,
+    .group-copy
+  ) {
+    border-radius: var(--cut);
+    corner-shape: bevel;
+  }
+}
+/* Browsers without corner-shape: the corners are cut off, and their line drawn in the background. */
+@supports not (corner-shape: bevel) {
+  .face[data-frames='cut'] {
+    :is(.rules-box, .next-pack, .sort-columns > div, .illustration, .trait-box, .help-box) {
+      --edge: transparent;
+      --edge-w: 0pt;
+    }
+    :is(.enemy, .defeat-box) {
+      --edge: var(--ink);
+      --edge-w: 1.5pt;
+    }
+    .consequences {
+      --edge: var(--acc);
+      --edge-w: 1.5pt;
+    }
+    .card-choice > div {
+      --edge: var(--line);
+      --edge-w: 1.5pt;
+    }
+    :is(.free-text, .lock-notice, .help-button, .mini-button) {
+      --edge: var(--line);
+      --edge-w: 0.75pt;
+    }
+    .group-copy {
+      --edge: var(--mute);
+      --edge-w: 0.75pt;
+    }
+    :is(
+      .enemy,
+      .defeat-box,
+      .consequences,
+      .rules-box,
+      .next-pack,
+      .card-choice > div,
+      .sort-columns > div,
+      .illustration,
+      .trait-box,
+      .help-box,
+      .help-button,
+      .mini-button,
+      .free-text,
+      .lock-notice,
+      .group-copy
+    ) {
+      /* From the corner to the inner side of the slanted line. */
+      --reach: calc(var(--cut) * 0.7071 + var(--edge-w));
+      --box: calc(var(--cut) * 2);
+      border-radius: 0;
+      clip-path: polygon(
+        var(--cut) 0,
+        calc(100% - var(--cut)) 0,
+        100% var(--cut),
+        100% calc(100% - var(--cut)),
+        calc(100% - var(--cut)) 100%,
+        var(--cut) 100%,
+        0 calc(100% - var(--cut)),
+        0 var(--cut)
+      );
+      background-image:
+        linear-gradient(135deg, var(--edge) var(--reach), transparent 0), linear-gradient(225deg, var(--edge) var(--reach), transparent 0),
+        linear-gradient(315deg, var(--edge) var(--reach), transparent 0), linear-gradient(45deg, var(--edge) var(--reach), transparent 0);
+      background-position:
+        left top,
+        right top,
+        right bottom,
+        left bottom;
+      background-size: var(--box) var(--box);
+      background-repeat: no-repeat;
+      background-origin: border-box;
+    }
+  }
+}
+
+/* Boxes to tick. Those of a countdown keep their shape: it has a meaning in the game. */
+.face[data-boxes='square'] :is(.choice-box, .night-box, .check-box, .track:not(.track--countdown) > .track-box) {
+  border-radius: 0;
+}
+.face[data-boxes='round'] :is(.choice-box, .night-box, .check-box, .track:not(.track--countdown) > .track-box) {
+  border-radius: 50%;
 }
 
 /* ---- Carte des étapes (generated view, not printed) ---- */

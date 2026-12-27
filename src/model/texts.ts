@@ -42,7 +42,7 @@ export interface TextEntry {
 }
 
 /** Texts of a set of values, following their fields. */
-function fieldTexts(values: Record<string, unknown>, fields: Field[], prefix: string, labelPrefix: string, out: { path: string; label: string; value: TextValue }[]): void {
+export function fieldTexts(values: Record<string, unknown>, fields: Field[], prefix: string, labelPrefix: string, out: { path: string; label: string; value: TextValue }[]): void {
   for (const field of fields) {
     if (field.when && !field.when(values)) continue;
     const v = values[field.key];

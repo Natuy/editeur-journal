@@ -1,7 +1,7 @@
 /** The dialog of the online storage (online.ts): connection, list, folder name, conflict, progress. */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { readSettings } from '../github';
+import { readSettings, type OnlineProject } from '../github';
 import * as online from '../online';
 import type { OnlineDialog } from '../online';
 import { useStore } from '../store';
@@ -40,7 +40,7 @@ function Connect({ dialog }: { dialog: OnlineDialog & { kind: 'connect' } }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        void online.connect(repo, token, dialog.then);
+        void online.connect(repo, token, dialog.then, dialog.universe);
       }}
     >
       <p>Tes packs sont enregistrés dans un dépôt GitHub privé, à toi. À faire une fois par navigateur :</p>
@@ -77,7 +77,27 @@ function Connect({ dialog }: { dialog: OnlineDialog & { kind: 'connect' } }) {
   );
 }
 
+const kindLabel = (p: OnlineProject): string =>
+  p.kind === 'campaign' ? `Campagne · ${p.packs.length} pack${p.packs.length > 1 ? 's' : ''}` : p.kind === 'pack' ? 'Pack' : 'Univers, sans pack';
+
+function Projects({ projects }: { projects: OnlineProject[] }) {
+  return (
+    <ul class="dialog-list">
+      {projects.map((p) => (
+        <li key={p.dir}>
+          <button type="button" onClick={() => void online.openProject(p)}>
+            <b>{p.dir}</b>
+            <small>{kindLabel(p)}</small>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function List({ dialog }: { dialog: OnlineDialog & { kind: 'list' } }) {
+  const universes = dialog.projects.filter((p) => p.kind === 'universe');
+  const packs = dialog.projects.filter((p) => p.kind !== 'universe');
   return (
     <>
       <p class="dialog-hint">
@@ -86,18 +106,14 @@ function List({ dialog }: { dialog: OnlineDialog & { kind: 'list' } }) {
           Se déconnecter
         </button>
       </p>
-      {dialog.projects.length ? (
-        <ul class="dialog-list">
-          {dialog.projects.map((p) => (
-            <li key={p.dir}>
-              <button type="button" onClick={() => void online.openProject(p)}>
-                <b>{p.dir}</b>
-                <small>{p.kind === 'campaign' ? `Campagne · ${p.packs.length} pack${p.packs.length > 1 ? 's' : ''}` : 'Pack'}</small>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
+      {packs.length > 0 && <Projects projects={packs} />}
+      {universes.length > 0 && (
+        <>
+          <h3>Univers seuls</h3>
+          <Projects projects={universes} />
+        </>
+      )}
+      {!dialog.projects.length && (
         <p>Aucun pack dans ce dépôt pour l'instant. Ouvre un pack, puis choisis « Enregistrer en ligne » dans le menu Exporter.</p>
       )}
       <Buttons />
@@ -111,14 +127,16 @@ function Name({ dialog }: { dialog: OnlineDialog & { kind: 'name' } }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        void online.saveAs(name);
+        void online.saveAs(name, dialog.universe);
       }}
     >
       <label>
         Nom du nouveau dossier en ligne
         <input type="text" value={name} autocomplete="off" onInput={(e) => setName(e.currentTarget.value)} />
       </label>
-      <p class="dialog-hint">Ensuite, « Enregistrer » (Ctrl+S) enregistrera à cet endroit.</p>
+      <p class="dialog-hint">
+        {dialog.universe ? "Ce dossier ne contiendra que l'univers : sa fiche du joueur, ses mots, son apparence. Les packs s'enregistrent à part." : 'Ensuite, « Enregistrer » (Ctrl+S) enregistrera à cet endroit.'}
+      </p>
       <ErrorLine>{dialog.error}</ErrorLine>
       <Buttons>
         <button type="submit" class="dialog-main">
@@ -140,11 +158,11 @@ function Conflict({ dialog }: { dialog: OnlineDialog & { kind: 'conflict' } }) {
       </p>
       <Buttons>
         {!dialog.gone && (
-          <button type="button" onClick={() => void online.reloadOnline()}>
+          <button type="button" onClick={() => void (dialog.universe ? online.reloadUniverse(dialog.universe) : online.reloadOnline())}>
             Recharger la version en ligne
           </button>
         )}
-        <button type="button" class="dialog-main" onClick={() => online.askName(true)}>
+        <button type="button" class="dialog-main" onClick={() => online.askName(true, dialog.universe)}>
           Enregistrer ma version comme copie…
         </button>
       </Buttons>
