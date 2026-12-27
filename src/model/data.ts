@@ -7,9 +7,11 @@ import { otherPack, type CampaignIndex } from './campaign';
 import { DEFEAT_SYMBOLS, type DataRef, type Effect, type EffectTargetKind, type Location, type Pack, type PackData, type PackType, type PlayerElement } from './types';
 import { newId } from './ids';
 import { defaultPlayer, elementChoices, findElement, menuName, sheetElements, simpleElements, startValue, whoOf } from './player';
+import { defaultUniverse } from './universe';
 
 export function emptyData(): PackData {
   return {
+    universe: defaultUniverse(),
     player: defaultPlayer(),
     landmarks: [],
     quests: [],
@@ -25,8 +27,8 @@ export function emptyData(): PackData {
   };
 }
 
-/** Sections of the pack's own data: the player elements belong to the game. */
-export type DataKind = Exclude<keyof PackData, 'player'>;
+/** Sections of the pack's own data: the universe and the player elements belong to the game. */
+export type DataKind = Exclude<keyof PackData, 'player' | 'universe'>;
 
 export interface DataSection {
   kind: DataKind;

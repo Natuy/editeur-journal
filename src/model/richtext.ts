@@ -2,6 +2,7 @@ import { resolveCrossEcho, resolveCrossKeyword, type CampaignIndex } from './cam
 import { refName } from './data';
 import { elementName, LEGACY_STATS } from './player';
 import type { DataRef, DefeatSymbol, Inline, Mark, PackData, RichText } from './types';
+import { wordsOf } from './universe';
 
 /** Plain text run. */
 export function text(value: string, marks?: Mark[]): RichText {
@@ -69,14 +70,16 @@ export function resolveInline(
       }
       return { cls: 'keyword', text: (item.ref && ctx && refName(ctx.data, item.ref)) || item.label };
     }
-    case 'test':
-      return { cls: 'test-tag', text: `Test ${elementName(item.stat, ctx?.data)} ND ${item.nd}` };
+    case 'test': {
+      const words = wordsOf(ctx?.data);
+      return { cls: 'test-tag', text: `${words.test} ${elementName(item.stat, ctx?.data)} ${words.threshold} ${item.nd}` };
+    }
     case 'env': {
       const env = ctx?.data.environments.find((e) => e.id === item.ref);
       return { cls: 'env-badge', text: env ? [env.icon.trim(), env.name.trim()].filter(Boolean).join(' ') : '?' };
     }
     case 'defeat':
-      return { cls: 'defeat-badge', text: `0 PV : encart ${item.symbol}` };
+      return { cls: 'defeat-badge', text: `${wordsOf(ctx?.data).defeat} ${item.symbol}` };
     case 'symbol':
       return { cls: 'box-symbol', text: item.symbol };
     case 'stepRef':

@@ -8,11 +8,12 @@
  * storage in the editor). This module holds the current game, read by the
  * pack model when a pack is created or opened.
  */
-import { createBlock, createSheet } from './pack';
+import { createBlock, createSheet, newId } from './pack';
 import { rich, text, toPlain } from './richtext';
 import type { LibraryItem } from './library';
 import { completeElement, defaultPlayer, linkStats } from './player';
-import type { Block, PlayerElement, RichText, Sheet } from './types';
+import type { Block, PlayerElement, RichText, Sheet, Universe } from './types';
+import { completeUniverse, CREUXVAL, defaultUniverse } from './universe';
 
 /** Echo of a published pack, as the following packs refer to it. */
 export interface PublishedEcho {
@@ -24,6 +25,8 @@ export interface PublishedEcho {
 }
 
 export interface Game {
+  /** Univers: its name, printed words, look and first night rows (see universe.ts). */
+  universe: Universe;
   /** Éléments du joueur: what the character sheet is made of (see player.ts). */
   player: PlayerElement[];
   characterFlap: Sheet;
@@ -34,8 +37,11 @@ export interface Game {
 }
 
 export const GAME_FILE_KIND = 'editeur-journal/game';
-/** 3: the player elements are declared (lot 12a); before, they were those of Creuxval. */
-export const GAME_FILE_VERSION = 3;
+/**
+ * 3: the player elements are declared (lot 12a); before, they were those of Creuxval.
+ * 4: the game is a universe (lot 12c); before, it was Creuxval's.
+ */
+export const GAME_FILE_VERSION = 4;
 
 /**
  * Character flap of the prototype (#flapL), as printed: what only makes
@@ -153,19 +159,51 @@ export function defaultCreationSheet(): Sheet {
 }
 
 export function defaultGame(): Game {
-  return { player: defaultPlayer(), characterFlap: defaultCharacterFlap(), creationSheet: defaultCreationSheet(), echoes: [], library: [] };
+  return { universe: defaultUniverse(), player: defaultPlayer(), characterFlap: defaultCharacterFlap(), creationSheet: defaultCreationSheet(), echoes: [], library: [] };
 }
 
 let current: Game | undefined;
+/** The universes known, by id: the current one and those the editor keeps. */
+const known = new Map<string, Game>();
 
 /** The current game (the default one until the editor loads the saved game). */
 export function getGame(): Game {
-  current ??= defaultGame();
-  return current;
+  if (!current) setGame(gameOf({ id: CREUXVAL })!);
+  return current!;
 }
 
 export function setGame(game: Game): void {
   current = game;
+  known.set(game.universe.id, game);
+}
+
+/** Keeps a universe at hand without making it the current one. */
+export function keepGame(game: Game): void {
+  known.set(game.universe.id, game);
+  if (current?.universe.id === game.universe.id) current = game;
+}
+
+export function forgetGame(id: string): void {
+  if (id !== current?.universe.id) known.delete(id);
+}
+
+/** The game of the universe a pack names, if it is known; a pack that names none belongs to Creuxval's, always known. */
+export function gameOf(universe: { id?: string } | undefined): Game | undefined {
+  const id = universe?.id || CREUXVAL;
+  if (id === CREUXVAL && !known.has(id)) known.set(id, defaultGame());
+  return known.get(id);
+}
+
+/** Every universe known, by name. */
+export function knownGames(): Game[] {
+  gameOf(undefined);
+  return [...known.values()].sort((a, b) => a.universe.name.localeCompare(b.universe.name, 'fr'));
+}
+
+/** A universe that starts as a copy of another: its own id, and no published echo yet. */
+export function newGame(name: string, from: Game = getGame()): Game {
+  const copy = structuredClone(from);
+  return { ...copy, universe: { ...copy.universe, id: newId(), name }, echoes: [] };
 }
 
 /** A copy of the game's character flap, to hold in a pack being edited. */
@@ -176,6 +214,11 @@ export function characterFlapCopy(): Sheet {
 /** A copy of the game's creation sheet, held the same way. */
 export function creationSheetCopy(): Sheet {
   return structuredClone(getGame().creationSheet);
+}
+
+/** A copy of the game's universe, held in the data of a pack being edited. */
+export function universeCopy(): Universe {
+  return structuredClone(getGame().universe);
 }
 
 /** A copy of the game's player elements, held in the data of a pack being edited. */
@@ -248,6 +291,7 @@ export function parseGame(json: string): Game {
     linkStats(data.game);
   }
   return {
+    universe: completeUniverse(data.game.universe),
     player: Array.isArray(data.game.player) ? data.game.player.map(completeElement) : defaultPlayer(),
     characterFlap: flap,
     creationSheet: creation ?? defaultCreationSheet(),

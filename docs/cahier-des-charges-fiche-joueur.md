@@ -12,7 +12,7 @@ Avant ce lot, la fiche du joueur était celle d’un héros seul : ses caractér
 - Tout élément déclaré peut être sélectionné dans les composants de jeu.
 - Dans Creuxval, Force, Agilité et Esprit deviennent des blocs de quatre cases, la première seule cochée, au lieu d’un chiffre.
 - Un gain au-delà des quatre cases est **perdu**, et la campagne donne moins de gains : les récompenses des deux expéditions n’en donnent plus.
-- Les lots 12a (éléments simples) et 12b (groupes et emplacements) sont développés. Les points à trancher sont dans « Questions ouvertes ».
+- Les lots 12a (éléments simples), 12b (groupes et emplacements) et 12c (reste de l’univers) sont développés. Les points à trancher sont dans « Questions ouvertes ».
 
 ## Principes
 

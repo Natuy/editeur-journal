@@ -576,7 +576,51 @@ export interface Aim {
   copy?: GroupCopy;
 }
 
+/** Words the editor prints by itself (see universe.ts). */
+export interface Words {
+  pack: string;
+  hub: string;
+  expedition: string;
+  day: string;
+  /** With its article: « la ville ». */
+  town: string;
+  /** Technical sheet of a new hub. */
+  setting: string;
+  place: string;
+  /** « la feuille du », before the place a replacement sheet is for. */
+  placeSheet: string;
+  firstVisit: string;
+  nextVisits: string;
+  beforeVisit: string;
+  defeat: string;
+  character: string;
+  quests: string;
+  test: string;
+  threshold: string;
+  attack: string;
+  intent: string;
+  enemyLife: string;
+}
+
+/** Look of the faces: colours (#rrggbb) and a pair of fonts, over the charter. */
+export interface Look {
+  colors: Record<'paper' | 'ink' | 'mute' | 'acc' | 'ore' | 'card' | 'line' | 'chem' | 'pocket' | 'cover' | 'coverInk' | 'coverMute' | 'coverAcc', string>;
+  font: 'alegreya' | 'barlow';
+}
+
+/** Univers: what the packs that share one character have in common, besides the character. */
+export interface Universe {
+  id: string;
+  name: string;
+  words: Words;
+  look: Look;
+  /** Night rows a new pack starts with. */
+  nightRows: NightRow[];
+}
+
 export interface PackData {
+  /** The universe: a copy of the game's; its file keeps only what tells it from Creuxval's. */
+  universe: Universe;
   /** The character sheet's elements: a copy of the game's, not saved with the pack (its file keeps those it uses). */
   player: PlayerElement[];
   landmarks: Landmark[];

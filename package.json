@@ -25,6 +25,8 @@
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",
     "@fontsource/alegreya-sc": "^5.3.1",
+    "@fontsource/barlow": "^6.0.0",
+    "@fontsource/barlow-condensed": "^6.0.0",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-bold": "^3.35.2",
     "@tiptap/extension-document": "^3.35.2",

@@ -232,7 +232,7 @@ async function walk(browser, formatName) {
     });
     await step('éléments du joueur', async () => {
       await pane('Pack');
-      await page.locator('.tree-common .tree-data').click();
+      await page.locator('.tree-common .tree-data', { hasText: 'Éléments du joueur' }).click();
       await page.locator('.player-element summary', { hasText: 'Fatigue' }).click();
       await screen('éléments du joueur');
     });
@@ -245,6 +245,14 @@ async function walk(browser, formatName) {
       await screen('emplacement');
       // The sheet is the game's: leave it as it was.
       for (let i = 0; i < 2; i++) await page.locator('.toolbar button[title^="Annuler"]').click();
+    });
+    await step('univers', async () => {
+      await pane('Pack');
+      await page.locator('.tree-common .tree-data', { hasText: 'Univers' }).click();
+      await screen('univers');
+      await page.locator('.panel summary', { hasText: 'Mots imprimés' }).click();
+      await page.locator('.panel summary', { hasText: 'Nuit' }).click();
+      await screen('univers, mots et nuit');
     });
     await step('fiche du pack', async () => {
       await pane('Pack');

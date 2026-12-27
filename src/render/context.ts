@@ -3,6 +3,7 @@ import { useContext } from 'preact/hooks';
 import type { CampaignIndex } from '../model/campaign';
 import { replacementLines, type FaceDirectory, type ReplacementLine } from '../model/hub';
 import { emptyData } from '../model/data';
+import { wordsOf } from '../model/universe';
 import { technicalSheet, technicalSheetText } from '../model/pack';
 import type { Block, Location, NightRow, Pack, PackData, Sheet } from '../model/types';
 
@@ -98,13 +99,14 @@ export const useRender = () => useContext(RenderContext);
  * of its hub (« Expédition 1 »), when the hub is open; else by its own number.
  */
 export function numberLabel(pack: Pack, campaign?: CampaignIndex): string {
-  if (pack.type === 'hub') return `Pack ${pack.number} · hub`;
+  const words = wordsOf(pack.data);
+  if (pack.type === 'hub') return `${words.pack} ${pack.number} · ${words.hub}`;
   if (pack.type === 'expedition') {
     const hub = pack.links.hub && campaign?.packs.get(pack.links.hub.pack);
     const rank = hub ? hub.data.expeditions.findIndex((e) => e.pack === pack.id) + 1 : 0;
-    return `Expédition ${rank || pack.number}`;
+    return `${words.expedition} ${rank || pack.number}`;
   }
-  return `Pack ${pack.number}`;
+  return `${words.pack} ${pack.number}`;
 }
 
 /** The pack sheet as the chemise components read it. */

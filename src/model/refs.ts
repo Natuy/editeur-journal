@@ -18,11 +18,15 @@ import { apartSteps, creationNumbers, dayNumbers, stepNumbers } from './pack';
 import { normalize, REF_TOKEN as TOKEN } from './richtext';
 export { showRefs } from './richtext';
 export { dayNumbers } from './pack';
+import { dayWord, wordsOf } from './universe';
 import type { Block, Inline, Pack, PackData, RichText } from './types';
 
 const WRITTEN_STEP = /§\s?(\d+)/g;
-/** « jour 3 », « jours 2 à 4 », « jours 2, 3 et 4 ». */
-const WRITTEN_DAYS = /\b(jours?\s+)(\d+(?:\s*(?:,|à|et|-|–)\s*\d+)*)/gi;
+/** « jour 3 », « jours 2 à 4 », « jours 2, 3 et 4 »; also « cycle 3 » where the universe calls a day so. */
+function writtenDays(word: string): RegExp {
+  const names = [...new Set(['jour', word])].map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  return new RegExp(`(?<![\\p{L}\\p{N}_])((?:${names})s?\\s+)(\\d+(?:\\s*(?:,|à|et|-|–)\\s*\\d+)*)`, 'giu');
+}
 
 /** Numbers shown by the renvois: steps (§N) and day headers (jour N), by block id. */
 export function refNumbers(pack: Pack): Map<string, number> {
@@ -33,6 +37,8 @@ export function refNumbers(pack: Pack): Map<string, number> {
 export interface RefIndex {
   steps: Map<number, string>;
   days: Map<number, string>;
+  /** How a day is written in a text. */
+  written: RegExp;
 }
 
 export function refIndex(pack: Pack): RefIndex {
@@ -42,7 +48,7 @@ export function refIndex(pack: Pack): RefIndex {
   for (const [id, n] of stepNumbers(pack)) if (!apart.has(id)) steps.set(n, id);
   const days = new Map<number, string>();
   for (const [id, n] of dayNumbers(pack)) if (!days.has(n)) days.set(n, id);
-  return { steps, days };
+  return { steps, days, written: writtenDays(dayWord(wordsOf(pack.data))) };
 }
 
 // ---- Plain texts ----
@@ -60,7 +66,7 @@ export function linkText(value: string, index: RefIndex): string {
       const id = index.steps.get(Number(n));
       return id ? `{§:${id}}` : all;
     })
-    .replace(WRITTEN_DAYS, (_, head: string, list: string) => {
+    .replace(index.written, (_, head: string, list: string) => {
       return (
         head +
         list.replace(/\d+/g, (n) => {
@@ -185,7 +191,7 @@ export function linkPack(pack: Pack): Pack {
 export function brokenRefs(value: string, index: RefIndex, numbers: Map<string, number>, calendarDays: ReadonlySet<number> = new Set()): string[] {
   const out: string[] = [];
   for (const m of value.matchAll(WRITTEN_STEP)) if (!index.steps.has(Number(m[1]))) out.push(`« §${m[1]} » ne renvoie à aucune étape du pack.`);
-  for (const m of value.matchAll(WRITTEN_DAYS))
+  for (const m of value.matchAll(index.written))
     for (const n of m[2].match(/\d+/g) ?? []) if (!index.days.has(Number(n)) && !calendarDays.has(Number(n))) out.push(`« jour ${n} » ne renvoie à aucun jour du pack (pas d'en-tête de jour ${n}).`);
   for (const ref of tokenRefs(value))
     if (!numbers.has(ref.id)) out.push(ref.kind === 'step' ? "Un renvoi d'étape vise une étape supprimée." : "Un renvoi de jour vise un en-tête de jour supprimé.");

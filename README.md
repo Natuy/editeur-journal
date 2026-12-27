@@ -105,7 +105,9 @@ Les PV de départ, un modificateur des jets (−2 dans l'Obscur) et un bonus aux
 
 ## Fichier du jeu
 
-Les éléments du joueur, le rabat personnage, la feuille de création et la bibliothèque des échos des packs publiés sont communs à tous les packs : ils ne sont pas dans `pack.json`. Le navigateur les garde ; le panneau du rabat personnage les exporte et les importe dans un fichier `jeu.json`.
+Les éléments du joueur, le rabat personnage, la feuille de création et la bibliothèque des échos des packs publiés sont communs à tous les packs d'un même univers : ils ne sont pas dans `pack.json`. Le navigateur les garde ; les panneaux *Univers* et *Rabat personnage* les exportent et les importent dans un fichier `jeu.json`.
+
+**Univers** (arborescence, *Commun à tous les packs*) : un univers réunit les packs qui partagent le même personnage. Son panneau règle son nom, les couleurs et la police des pages, les mots que l'éditeur imprime tout seul (« Jour », « Lieu », « 0 PV : encart »…) et les lignes de nuit d'un nouveau pack. Il prévient quand un texte devient difficile à lire sur son fond. *Fichier → Nouveau pack* demande dans quel univers le créer, ou en crée un, copie de celui qui est ouvert. Un pack dit dans quel univers il est : l'ouvrir ramène le bon. Un pack qui ne dit rien est de l'univers de Creuxval. Une campagne n'a qu'un univers, celui de son `jeu.json`. Si le navigateur ne connaît pas l'univers d'un pack, les contrôles demandent d'importer son `jeu.json`. L'arborescence suit les mots de l'univers ; le reste de l'éditeur (contrôles, carte des étapes) garde les mots habituels.
 
 **Éléments du joueur** (arborescence, *Commun à tous les packs*) : l'auteur y compose la fiche de sa campagne avec des valeurs, des jauges (maximum, défaite à 0, surplus retiré à un autre élément), des blocs de cases (cochées pour gagner, ou pour perdre), des cases, des groupes (un équipage, des aventuriers : les mêmes éléments pour chaque membre) et des emplacements (un poste, et qui l'occupe). Chacun peut servir aux tests, avec sa valeur ou un bonus par paliers. Les menus des tests, des combats, des effets et des composants de rabat les proposent. *Placer sur le rabat* ajoute le composant qui convient. Avant une suppression, l'éditeur dit combien de fois chaque pack utilise l'élément. La fiche de départ est celle de Creuxval. Quand un test, un combat ou un effet vise l'élément d'un groupe, un second menu dit de qui il s'agit : un membre, au choix du joueur, celui qui occupe un poste, celui qui a fait le test, ou tous.
 
@@ -116,7 +118,7 @@ La feuille de création n'est jouée qu'une fois : elle est rangée sous *Commun
 | Chemin | Rôle |
 | --- | --- |
 | `src/config/formats.ts` | Formats (A4, A5), marges, zone de sécurité, gabarits : seul endroit où sont écrites les dimensions |
-| `src/model/` | Modèle du pack (JSON), catalogue des composants, données du pack, effets, règles de placement, numérotation, historique, format de fichier et migrations ; `game.ts` : niveau du jeu (éléments du joueur, rabat personnage, échos publiés) ; `player.ts` : règles des éléments du joueur, et fiche de Creuxval |
+| `src/model/` | Modèle du pack (JSON), catalogue des composants, données du pack, effets, règles de placement, numérotation, historique, format de fichier et migrations ; `game.ts` : niveau du jeu (éléments du joueur, rabat personnage, échos publiés) ; `player.ts` : règles des éléments du joueur, et fiche de Creuxval ; `universe.ts` : mots, couleurs, polices et nuit d'un univers, ceux de Creuxval par défaut |
 | `src/render/` | Rendu des faces (Preact), commun à l'aperçu et à l'impression |
 | `src/styles/components.css` | Charte graphique des composants, reprise du prototype, en pt et mm |
 | `src/styles/app.css` | Interface de l'éditeur (écran seulement) |

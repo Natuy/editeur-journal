@@ -4,7 +4,7 @@
  * « not saved » state while another one is shown.
  */
 import { campaignIndex, packsReferringTo, refreshCrossRefs } from '../model/campaign';
-import { characterFlapCopy, creationSheetCopy, getGame } from '../model/game';
+import { characterFlapCopy, creationSheetCopy, getGame, universeCopy } from '../model/game';
 import { refreshPlayer } from '../model/player';
 import { initHistory } from '../model/history';
 import { createPack } from '../model/pack';
@@ -41,15 +41,19 @@ export function revokeEverything(): void {
   s.campaign?.entries.forEach((e, i) => i !== s.campaign!.current && revokeAll(e.assets));
 }
 
-/** The other packs of the campaign with the player elements as they are now: their tests show the current names, in test mode too. */
+/**
+ * The other packs of the campaign with the universe and the player elements as they are now: their tests show the current
+ * names, in test mode too. A campaign has one universe: a pack that comes from another one takes it, and is to be saved.
+ */
 export function sharePlayer(campaign: CampaignState): CampaignState {
-  const { player } = getGame();
+  const { player, universe } = getGame();
   return {
     ...campaign,
     entries: campaign.entries.map((e, i) => {
       if (i === campaign.current) return e;
       const present = e.history.present;
-      return { ...e, history: { ...e.history, present: { ...present, data: { ...present.data, player: refreshPlayer(player, present) } } } };
+      const data = { ...present.data, universe: structuredClone(universe), player: refreshPlayer(player, present) };
+      return { ...e, dirty: e.dirty || present.data.universe.id !== universe.id, history: { ...e.history, present: { ...present, data } } };
     }),
   };
 }
@@ -65,7 +69,7 @@ function enter(campaign: CampaignState, index: number, keepPage = false): void {
   const refreshed = refreshCrossRefs(entry.history.present, index_);
   const present = {
     ...refreshed,
-    data: { ...refreshed.data, player: refreshPlayer(getGame().player, refreshed) },
+    data: { ...refreshed.data, universe: universeCopy(), player: refreshPlayer(getGame().player, refreshed) },
     characterFlap: characterFlapCopy(),
     creationSheet: creationSheetCopy(),
   };

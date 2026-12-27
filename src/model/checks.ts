@@ -3,6 +3,7 @@
  * block the export; warnings do not. Each issue points to the face, and to
  * the component when there is one, so that the list can lead to it.
  */
+import { gameOf } from './game';
 import type { OverflowResult } from '../layout/overflow';
 import { describe } from '../layout/overflow';
 import { conditionChoices, effectFlow, enemyOf, listTests, lowAfter, perCopy, type FlowItem } from './balance';
@@ -141,6 +142,16 @@ export function runChecks(pack: Pack, overflow: ReadonlyMap<string, OverflowResu
   }
   const linkIssue = (level: IssueLevel, message: string) =>
     issues.push({ level, message, where: 'Fiche du pack · dépendances', data: true, sheetId: pack.sheets[0]?.id ?? '', faceIndex: 0 });
+  // ---- L'univers du pack n'est pas celui qui est ouvert ----
+  if (!gameOf(data.universe))
+    issues.push({
+      level: 'warning',
+      message: `Ce pack appartient à l'univers « ${data.universe.name} », inconnu de ce navigateur : importe son fichier du jeu dans « Univers ».`,
+      where: 'Univers',
+      data: true,
+      sheetId: pack.sheets[0]?.id ?? '',
+      faceIndex: 0,
+    });
   const links = [...(pack.links.hub ? [{ ...pack.links.hub, role: 'Le hub', e: '' }] : []), ...pack.data.expeditions.map((x) => ({ ...x, role: "L'expédition", e: 'e' }))];
   for (const link of links) {
     if (!link.pack) linkIssue('error', `${link.role} déclaré${link.e} ne vise aucun pack.`);

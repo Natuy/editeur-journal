@@ -5,10 +5,12 @@
 import { DEFAULT_FORMAT, FORMATS, TEMPLATES, type FormatId, type PageFormat } from '../config/formats';
 import { CATALOG } from './catalog';
 import { emptyData } from './data';
-import { characterFlapCopy, creationSheetCopy, playerCopy } from './game';
+import { characterFlapCopy, creationSheetCopy, playerCopy, universeCopy } from './game';
+import { dayCount, daysTitle, DEFAULT_WORDS, ofPlace, wordsOf } from './universe';
+export { defaultNightRows } from './universe';
 import { newId } from './ids';
 import { showRefs } from './richtext';
-import type { Block, BlockParams, BlockType, Effect, Face, FightLink, HubEvent, Location, NightRow, Pack, PackData, PackType, Sheet, SheetRole, TemplateId } from './types';
+import type { Block, BlockParams, BlockType, Effect, Face, FightLink, HubEvent, Location, Pack, PackData, PackType, Sheet, SheetRole, TemplateId, Words } from './types';
 
 export { newId };
 
@@ -46,21 +48,12 @@ export function createBlock<T extends BlockType>(type: T, params?: Partial<Block
   return block;
 }
 
-/** Night rows of the prototype, common to every night. */
-export function defaultNightRows(): NightRow[] {
-  return [
-    { action: 'Journée', status: 'mandatory', effect: '+2 fatigue', quest: false },
-    { action: 'Ration', status: 'optional', effect: '+1 PV', quest: false },
-    { action: 'Torche', status: 'optional', effect: '−3 fatigue', quest: false },
-  ];
-}
-
 export function createQuestFlap(): Sheet {
   return createSheet('questFlap', 'questFlap');
 }
 
 /** Chemise with its usual components on each face; a hub's has the departure as face 3. */
-export function createFolder(type: PackType = 'linear'): Sheet {
+export function createFolder(type: PackType = 'linear', words: Words = DEFAULT_WORDS): Sheet {
   const folder = createSheet(type === 'hub' ? 'hubFolder' : 'folder', 'folder');
   const [cover, defeat, third, back] = folder.faces;
   cover.blocks = [
@@ -85,7 +78,7 @@ export function createFolder(type: PackType = 'linear'): Sheet {
     createBlock('faceNote', { text: type === 'linear' ? 'Face 4 · dos, visible chemise fermée' : 'Face 4 · dos' }),
     createBlock('pageTitle', { text: 'Titre du pack' }),
     createBlock('sectionTitle', { text: 'Échos' }),
-    ...(type === 'hub' ? [createBlock('sectionTitle', { text: 'État de la ville' }), createBlock('faceNote', { text: 'Coché au fil des retours.' })] : []),
+    ...(type === 'hub' ? [createBlock('sectionTitle', { text: `État ${ofPlace(words.town)}` }), createBlock('faceNote', { text: 'Coché au fil des retours.' })] : []),
     createBlock('sectionTitle', { text: 'Journal' }),
     createBlock('freeText', { placeholder: "Ce qui s'est passé, en quelques lignes…", lines: 3 }),
   ];
@@ -233,14 +226,14 @@ export function sheetLabel(pack: Pack, sheet: Sheet): string {
     }
     case 'location': {
       const l = sheetLocation(pack, sheet);
-      return l ? `Lieu ${l.number} · ${l.name}` : 'Lieu non déclaré';
+      return l ? `${wordsOf(pack.data).place} ${l.number} · ${l.name}` : 'Lieu non déclaré';
     }
     case 'event': {
       const e = sheetEvent(pack, sheet);
       return e ? `${e.code.trim() ? `${e.code.trim()} · ` : ''}${e.name}` : 'Événement non déclaré';
     }
     default:
-      return formatDays(sheet.days);
+      return formatDays(sheet.days, wordsOf(pack.data));
   }
 }
 
@@ -267,11 +260,13 @@ export function hubGroups(pack: Pack): { role: SheetRole; label: string; sheets:
 
 /** A new pack of a type: a hub starts with its reference sheet and the arrival (the event of day 1). */
 export function createPack(type: PackType = 'linear'): Pack {
+  const universe = universeCopy();
+  const words = wordsOf({ universe });
   let pack: Pack = {
     id: newId(),
     format: DEFAULT_FORMAT,
     type,
-    setting: type === 'hub' ? 'ville semi-ouverte' : '',
+    setting: type === 'hub' ? words.setting : '',
     number: 1,
     title: 'Nouveau pack',
     shortTitle: '',
@@ -279,10 +274,10 @@ export function createPack(type: PackType = 'linear'): Pack {
     newRule: '',
     links: { hub: null },
     firstStepNumber: 1,
-    nightRows: defaultNightRows(),
-    data: { ...emptyData(), player: playerCopy() },
+    nightRows: structuredClone(universe.nightRows),
+    data: { ...emptyData(), universe, player: playerCopy() },
     sheets: type === 'hub' ? [{ ...createSheet('double', 'reference'), name: 'La carte' }] : [createSheet('double', 'day', [1])],
-    folder: createFolder(type),
+    folder: createFolder(type, words),
     questFlap: createQuestFlap(),
     characterFlap: characterFlapCopy(),
     creationSheet: creationSheetCopy(),
@@ -591,11 +586,11 @@ export function parseDays(input: string): number[] {
 }
 
 /** [2, 3, 4] → « Jours 2–4 »; [1] → « Jour 1 ». */
-export function formatDays(days: number[]): string {
+export function formatDays(days: number[], words: Words = DEFAULT_WORDS): string {
   if (days.length === 0) return 'Sans jour';
-  if (days.length === 1) return `Jour ${days[0]}`;
+  if (days.length === 1) return `${words.day} ${days[0]}`;
   const contiguous = days.every((d, i) => i === 0 || d === days[i - 1] + 1);
-  return contiguous ? `Jours ${days[0]}–${days[days.length - 1]}` : `Jours ${days.join(', ')}`;
+  return `${daysTitle(words)} ${contiguous ? `${days[0]}–${days[days.length - 1]}` : days.join(', ')}`;
 }
 
 // ---- Generated: step numbers, folios, technical sheet ----
@@ -686,7 +681,7 @@ export function technicalSheet(pack: Pack): { days: number; sheets: number } {
  */
 export function technicalSheetText(pack: Pack): string {
   const { days, sheets } = technicalSheet(pack);
-  const daysText = `${days} jour${days > 1 ? 's' : ''}`;
+  const daysText = dayCount(wordsOf(pack.data), days);
   const parts =
     pack.type === 'hub'
       ? [daysText, ...(pack.setting.trim() ? [pack.setting.trim()] : [])]

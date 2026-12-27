@@ -11,8 +11,9 @@ import { CATALOG } from './catalog';
 import { emptyData } from './data';
 import { filePlayer, linkStats, refreshPlayer, savedPlayer } from './player';
 import { newId } from './ids';
-import { characterFlapCopy, creationSheetCopy, getGame } from './game';
-import { allSheets, createBlock, createFolder, createQuestFlap, defaultNightRows } from './pack';
+import { gameOf, getGame } from './game';
+import { allSheets, createBlock, createFolder, createQuestFlap } from './pack';
+import { completeUniverse, defaultNightRows, savedUniverse } from './universe';
 import { PACK_TYPES, type Block, type Effect, type Pack, type RichText } from './types';
 
 export const FILE_KIND = 'editeur-journal/pack';
@@ -67,9 +68,10 @@ export interface DroppedOutcome {
 
 export function toFile(pack: Pack, assets?: Record<string, string>): Omit<PackFile, 'pack'> & { pack: SavedPack } {
   const { characterFlap: _flap, creationSheet: _creation, ...content } = pack;
-  const { player: _player, ...own } = pack.data;
+  const { player: _player, universe: _universe, ...own } = pack.data;
   const player = savedPlayer(pack);
-  const saved = { ...content, data: { ...own, ...(player.length ? { player } : {}) } as Pack['data'] };
+  const universe = savedUniverse(pack.data.universe);
+  const saved = { ...content, data: { ...own, ...(universe ? { universe } : {}), ...(player.length ? { player } : {}) } as Pack['data'] };
   return assets
     ? { kind: FILE_KIND, version: FILE_VERSION, pack: saved, assets }
     : { kind: FILE_KIND, version: FILE_VERSION, pack: saved };
@@ -109,16 +111,19 @@ export function parse(json: string): ParsedPack {
   migrateV3(pack);
   if (!(typeof pack.format === 'string' && pack.format in FORMATS)) pack.format = DEFAULT_FORMAT;
   pack.data = { ...emptyData(), ...pack.data };
+  const game = gameOf(pack.data.universe);
+  pack.data.universe = structuredClone(game?.universe) ?? completeUniverse(pack.data.universe);
   pack.data.player = filePlayer(pack.data.player);
   linkStats(pack);
   migrateV4(pack);
   pack.nightRows ??= defaultNightRows();
   pack.folder ??= createFolder();
   pack.questFlap ??= createQuestFlap();
-  pack.characterFlap = characterFlapCopy();
-  pack.creationSheet = creationSheetCopy();
+  const { characterFlap, creationSheet, player } = game ?? getGame();
+  pack.characterFlap = structuredClone(characterFlap);
+  pack.creationSheet = structuredClone(creationSheet);
   const migration = migrateV5(pack);
-  pack.data.player = refreshPlayer(getGame().player, pack);
+  pack.data.player = refreshPlayer(player, pack);
   declareDayTracks(pack);
   allSheets(pack).forEach((sheet, s) => {
     if (!Array.isArray(sheet.faces)) throw new PackFileError(`Feuille ${s + 1} sans faces.`);

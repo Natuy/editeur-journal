@@ -9,6 +9,7 @@
  * 2d6 + characteristic, it succeeds when the total reaches the threshold;
  * the enemy's intention is rolled after the player's attack.
  */
+import { wordsOf } from './universe';
 import { enemyCard, enemyCount } from './enemies';
 import { ownEffects } from './hub';
 import { effectTargetName, findResource, playerResources } from './data';
@@ -228,10 +229,14 @@ export function proposeCombat(block: BlockOf<'enemy'>, data: PackData): { combat
   const life = (p.combat?.life && findElement(data, p.combat.life)) || lifeOf(data) || groupLife(data);
   const lifeNames = (life ? [life.name, ...writtenForms(life)] : ['PV']).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const lost = new RegExp(`perds?\\s+(\\d+)\\s*(?:points? de |de |d')?(?:${lifeNames.join('|')})(?!\\p{L})`, 'iu');
+  // Its own points go by the universe's word: « regagne 2 PV », « 3 Blindage ou moins ».
+  const own = ['PV', wordsOf(data).enemyLife].map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const few = new RegExp(`(\\d+)\\s*(?:points? de |de |d')?(?:${own})\\s+ou\\s+moins`, 'i');
+  const regains = new RegExp(`regagne\\w*\\s+(\\d+)\\s*(?:points? de |de |d')?(?:${own})`, 'i');
   const intents = p.intents.map((row): ResultRow => {
     const text = toPlain(row.text);
     if (!parseRange(row.range)) {
-      const at = /(\d+)\s*PV\s+ou\s+moins/i.exec(text)?.[1];
+      const at = few.exec(text)?.[1];
       const bonus = /\+\s*(\d+)\s*dégâts?/.exec(text)?.[1];
       if (at && bonus) return { ...row, state: { hpAtMost: num(at), bonusDamage: num(bonus) } };
       unread.push(`${row.range} : « ${text} »`);
@@ -241,7 +246,7 @@ export function proposeCombat(block: BlockOf<'enemy'>, data: PackData): { combat
       ...row,
       effect: {
         damage: num(lost.exec(text)?.[1]),
-        heal: num(/regagne\w*\s+(\d+)\s*PV/i.exec(text)?.[1]),
+        heal: num(regains.exec(text)?.[1]),
         nextAttack: 0 - num(/prochaine attaque prend\s*[−-]\s*(\d+)/i.exec(text)?.[1]) || 0,
       },
     };

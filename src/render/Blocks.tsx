@@ -14,7 +14,8 @@ import { aimAt, copyName, copyNameKey, findElement, maxValue, plainName, playedN
 import { isEmpty, resolveInline, showRefs } from '../model/richtext';
 import { echoKey, faceTarget, lockDayLabel, lockNoticeText, packTarget, parseTarget } from '../model/hub';
 import { sheetLocation, stepPrefix } from '../model/pack';
-import type { Block, BlockOf, NightRow, NumberedItem, PackData, PlayerElement } from '../model/types';
+import type { Block, BlockOf, NightRow, NumberedItem, PackData, PlayerElement, Words } from '../model/types';
+import { dayCount, dayWord, toPlace, wordsOf } from '../model/universe';
 import { useFace, useRender, type PlayState } from './context';
 import { Editable } from './Editable';
 import { RichText } from './RichText';
@@ -118,9 +119,10 @@ function DayHeader({ block }: Props<'dayHeader'>) {
   const env = environment && data.environments.some((e) => e.id === environment) ? environment : '';
   // On a return sheet: « Retour à Salicorne · 2 jours », the number being the days spent in town.
   const back = useFace().sheet?.role === 'return';
+  const words = wordsOf(data);
   return (
     <p class="day-header" {...useBlockAttrs(block)}>
-      {back ? `Retour à ${pack.hubName ?? 'la ville'} · ${day} jour${day > 1 ? 's' : ''}` : `Jour ${day}`}
+      {back ? `Retour ${pack.hubName ? `à ${pack.hubName}` : toPlace(words.town)} · ${dayCount(words, day)}` : `${words.day} ${day}`}
       {subtitle ? ' · ' : ''}
       {subtitle && (
         <Editable block={block} path="subtitle">
@@ -132,7 +134,7 @@ function DayHeader({ block }: Props<'dayHeader'>) {
       {defeatSymbol.trim() && (
         <>
           {' '}
-          <span class="defeat-badge">0 PV : encart {defeatSymbol}</span>
+          <span class="defeat-badge">{words.defeat} {defeatSymbol}</span>
         </>
       )}
     </p>
@@ -323,7 +325,7 @@ function ResultTable({ block }: Props<'resultTable'>) {
   );
 }
 
-const SERVICE_LIMIT_LABELS: Record<string, string> = { visit: 'par visite', day: 'par jour', stay: 'par séjour' };
+const SERVICE_LIMIT_LABELS: Record<string, (words: Words) => string> = { visit: () => 'par visite', day: (words) => `par ${dayWord(words)}`, stay: () => 'par séjour' };
 
 /**
  * Boutique. Without effect, the two columns of Creuxval; with an « Effet »
@@ -331,6 +333,7 @@ const SERVICE_LIMIT_LABELS: Record<string, string> = { visit: 'par visite', day:
  */
 function Shop({ block }: Props<'shop'>) {
   const { items, variant, priceNote } = block.params;
+  const words = wordsOf(useRender().data);
   const services = variant === 'services';
   const withEffect = services || items.some((item) => item.effect?.trim());
   const withLimit = services && items.some((item) => item.limit);
@@ -356,7 +359,7 @@ function Shop({ block }: Props<'shop'>) {
             </td>
             <td>{item.price}</td>
             {withEffect && <td>{item.effect ?? ''}</td>}
-            {withLimit && <td>{SERVICE_LIMIT_LABELS[item.limit ?? ''] ?? ''}</td>}
+            {withLimit && <td>{SERVICE_LIMIT_LABELS[item.limit ?? '']?.(words) ?? ''}</td>}
           </tr>
         ))}
       </tbody>
@@ -617,6 +620,7 @@ function Enemy({ block }: Props<'enemy'>) {
   const { countCondition, groupNote, compact } = block.params;
   const { data, faces } = useRender();
   const card = enemyCard(block.params, data);
+  const words = wordsOf(data);
   const { count, max } = enemyCount(block.params);
   const { name, hp, preparation, attack, intentDie, intentNote, intents } = card;
   // A text of the card is edited where it is written: in the block, or in the pack data for a renvoi.
@@ -635,7 +639,9 @@ function Enemy({ block }: Props<'enemy'>) {
   return (
     <div class="enemy" {...useBlockAttrs(block)}>
       <h3>{own && max <= count ? <Editable block={block} path="name">{name}</Editable> : title}</h3>
-      <div>PV {hpRows}</div>
+      <div>
+        {words.enemyLife} {hpRows}
+      </div>
       {groupNote?.trim() && <p class="face-note enemy-note">{groupNote.trim()}</p>}
       {preparation.map((line, i) => (
         <div key={i}>
@@ -649,7 +655,7 @@ function Enemy({ block }: Props<'enemy'>) {
         </div>
       ))}
       <div>
-        <b>Ton attaque :</b>{' '}
+        <b>{words.attack} :</b>{' '}
         {own ? (
           <Editable block={block} path="attack" rich>
             <RichText value={attack} />
@@ -675,7 +681,7 @@ function Enemy({ block }: Props<'enemy'>) {
           <tr>
             <td>{intentDie}</td>
             <td>
-              <b>Son intention</b>
+              <b>{words.intent}</b>
               {intentNote ? `, ${intentNote}` : ''}
             </td>
           </tr>
@@ -935,10 +941,11 @@ function DefeatBox({ block }: Props<'defeatBox'>) {
 
 function NextPack({ block }: Props<'nextPack'>) {
   const { number, title, text } = block.params;
+  const words = wordsOf(useRender().data);
   return (
     <div class="next-pack" {...useBlockAttrs(block)}>
       <h3>
-        Pack {number} ·{' '}
+        {words.pack} {number} ·{' '}
         <Editable block={block} path="title">
           {title}
         </Editable>
@@ -1142,13 +1149,14 @@ function LocationHeader({ block }: Props<'locationHeader'>) {
   const { sheet, faceIndex } = useFace();
   const location = data.locations.find((l) => l.id === block.params.location) ?? (sheet && sheetLocation({ data }, sheet));
   const recto = faceIndex === 0;
+  const words = wordsOf(data);
   return (
     <p class="day-header location-header" {...useBlockAttrs(block)}>
-      Lieu {location?.number ?? '?'} · {recto ? 'première visite' : 'visites courantes'}
+      {words.place} {location?.number ?? '?'} · {recto ? words.firstVisit : words.nextVisits}
       {recto && location && (
         <>
           {' '}
-          <span class="defeat-badge">0 PV : encart {location.defeatSymbol}</span>
+          <span class="defeat-badge">{words.defeat} {location.defeatSymbol}</span>
         </>
       )}
     </p>
@@ -1218,14 +1226,15 @@ function DaySlots({ block }: Props<'daySlots'>) {
 
 function Calendar({ block }: Props<'calendar'>) {
   const { data, faces } = useRender();
+  const words = wordsOf(data);
   const last = Math.max(0, ...data.events.map((e) => e.day));
   const days = Array.from({ length: last }, (_, i) => i + 1);
   return (
     <table class="shop shop--effects calendar" {...useBlockAttrs(block)}>
       <thead>
         <tr>
-          <th>Jour</th>
-          <th>À lire avant la première visite</th>
+          <th>{words.day}</th>
+          <th>{words.beforeVisit}</th>
           <th>Effet</th>
         </tr>
       </thead>
@@ -1287,13 +1296,14 @@ function NumberedList({ block }: Props<'numberedList'>) {
 function ExpeditionChoice({ block }: Props<'expeditionChoice'>) {
   const { data } = useRender();
   const { expeditions: chosen, steps, fallback } = block.params;
+  const words = wordsOf(data);
   const offered = data.expeditions
     .map((e, i) => ({ e, rank: i + 1 }))
     .filter(({ e }) => !chosen.length || chosen.includes(e.id));
   const buttons = (
     <span class="expedition-links">
       {offered.map(({ e, rank }) => (
-        <LinkButton key={e.id} target={e.pack ? packTarget(e.pack) : ''} label={`${e.title || 'Expédition'} · Expédition ${rank}`} />
+        <LinkButton key={e.id} target={e.pack ? packTarget(e.pack) : ''} label={`${e.title || words.expedition} · ${words.expedition} ${rank}`} />
       ))}
     </span>
   );

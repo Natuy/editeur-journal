@@ -12,6 +12,7 @@
  * the return of an expedition has been read, its replacement sheets take the
  * place of the hub's (when their condition is ticked).
  */
+import { wordsOf } from '../model/universe';
 import type { ComponentChildren } from 'preact';
 import { stacksPages } from '../layout/spread';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -164,7 +165,7 @@ function Dice({ play, data, children }: { play: PlayState; data: PackData; child
         <input type="number" value={mod} onInput={(e) => setMod(Number(e.currentTarget.value) || 0)} />
       </label>
       <label>
-        ND
+        {wordsOf(data).threshold}
         <input type="number" value={nd} placeholder="—" onInput={(e) => setNd(e.currentTarget.value)} />
       </label>
       <button type="button" onClick={() => roll(1)}>
@@ -358,6 +359,7 @@ export function Player({
   }, [view.sheet, play, campaign, packs, shared, pack]);
 
   const format = packFormat(pack);
+  const words = wordsOf(pack.data);
   const numbers = useMemo(() => refNumbers(pack), [pack]);
   const sheetInfo = useMemo(() => packSheetOf(pack, index), [pack, index]);
   const faces = useMemo(() => faceDirectory(pack, index), [pack, index]);
@@ -496,13 +498,13 @@ export function Player({
         <Dice play={shared} data={pack.data}>
           <nav class="player-jump" aria-label="Aller aux rabats ou aux pages">
             <button type="button" onClick={() => jump('Rabat personnage')}>
-              Personnage
+              {words.character}
             </button>
             <button type="button" onClick={() => jump()}>
               Pages
             </button>
             <button type="button" onClick={() => jump('Rabat quêtes')}>
-              Quêtes
+              {words.quests}
             </button>
           </nav>
         </Dice>

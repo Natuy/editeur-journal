@@ -186,7 +186,7 @@ Un fichier de pack créé avec la version actuelle doit s’ouvrir sans action d
 
 ## Univers
 
-Décidé le 24 décembre 2026 : le joueur a un personnage par univers. Le reste de cette section est une proposition pour le lot 12, à confirmer après l’essai papier.
+Décidé le 24 décembre 2026 : le joueur a un personnage par univers. Le reste de cette section est développé (lot 12), à confirmer après l’essai papier.
 
 Un **univers** regroupe les packs qui partagent un même personnage. Creuxval, Salicorne, le Gué-Noir et les Varlet forment le premier.
 
@@ -195,7 +195,7 @@ L’univers est le fichier du jeu actuel (`jeu.json`), étendu. Il contient déj
 - **Un nom**, pour distinguer les univers dans l’éditeur.
 - **Les éléments du joueur** : caractéristiques, jauges, ressources et cases de la fiche, aujourd’hui fixés dans le code (Force, Agilité, Esprit, or, rations, torches…). L’auteur les déclare et compose sa fiche ; les tests, les effets, la carte des étapes et l’équilibrage lisent cette liste. Voir `cahier-des-charges-fiche-joueur.md`.
 - **Les mots imprimés par l’éditeur** qui supposent un décor, comme « ville » sur une feuille de retour.
-- **L’apparence** : couleurs, et peut-être polices.
+- **L’apparence** : couleurs, et une police à choisir parmi celles que fournit l’éditeur.
 - **Les lignes de nuit** qu’un nouveau pack reçoit au départ.
 
 Le **jet** ne change pas d’un univers à l’autre : 2d6 + un bonus contre un seuil. La fiche, elle, peut changer : PV et fatigue sont des jauges de l’univers de Creuxval, qu’un autre univers remplace par les siennes.
@@ -225,5 +225,5 @@ Les lots 6 à 10 sont décrits tels qu’ils ont été définis ; le lot 11 en r
 - [ ] Le format de la chemise est toujours à trancher, et la chemise de hub reste ouverte pendant les expéditions : faut-il un format différent ?
 - [x] Univers : le nombre de caractéristiques est-il fixe (trois) ou libre ? Libre : l’auteur déclare les éléments du joueur (décidé le 26 décembre 2026).
 - [x] Univers : les PV et la fatigue peuvent-ils changer de nom (« Oxygène » au lieu de « Fatigue ») en gardant leurs règles ? Oui : ce sont des jauges déclarées par l’auteur (décidé le 26 décembre 2026).
-- [ ] Univers : un univers par campagne, ou plusieurs campagnes dans le même univers ?
+- [ ] Univers : un univers par campagne, ou plusieurs campagnes dans le même univers ? Proposition, suivie par l’éditeur en attendant : une campagne n’a qu’un univers, et plusieurs campagnes peuvent partager le même.
 - [ ] Le prochain hub de la campagne (« une caravane vers le nord ») : un hub peut-il dépendre d’un autre hub, et faut-il le prévoir dès le lot 6 ?
